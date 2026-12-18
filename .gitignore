@@ -24,3 +24,6 @@ tmp.*proj
 # generated chrono-relay demo artifacts (rebuild with node demo/chrono-relay/run.mjs)
 /demo/*/steps/
 /demo/*/run/
+
+# generated series site output (build with node site/build.mjs)
+/site/dist/

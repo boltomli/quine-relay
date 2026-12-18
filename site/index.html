@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Quine Relay 视频系列：128 种语言，一个环；在自打印里插进一种语言。">
+<meta name="color-scheme" content="dark">
+<title>Quine Relay 视频系列</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#episodes">跳到视频列表</a>
+
+<header class="topbar">
+  <div class="wrap nav">
+    <a class="brand" href="#top">
+      <span class="brand-mark" aria-hidden="true">∞</span>
+      <span class="brand-text">Quine Relay<small>视频系列</small></span>
+    </a>
+    <nav class="links" aria-label="页面导航">
+      <a href="#about">系列介绍</a>
+      <a href="#episodes">视频</a>
+      <a href="#teaser">预告与原型</a>
+      <a href="#scenes">HTML 预览</a>
+      <a href="#resources">资料</a>
+      <a class="ext" id="nav-repo" href="#" target="_blank" rel="noopener">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero wrap">
+    <div class="hero-copy">
+      <p class="kicker" id="hero-kicker"></p>
+      <h1 id="hero-title"></h1>
+      <p class="tagline" id="hero-tagline"></p>
+      <div class="actions">
+        <a class="btn primary" href="#episodes">看视频</a>
+        <a class="btn ghost" href="#scenes">HTML 实时预览</a>
+        <a class="btn ghost" id="hero-repo" href="#" target="_blank" rel="noopener">仓库 ↗</a>
+      </div>
+      <dl class="stats" id="hero-stats"></dl>
+    </div>
+    <figure class="ring-card">
+      <img id="hero-image" src="assets/langs.png" alt="128 种语言首尾相接的环形图" width="750" height="750">
+      <figcaption id="hero-caption"></figcaption>
+    </figure>
+  </section>
+
+  <section class="section wrap" id="about">
+    <header class="sec-head">
+      <p class="kicker" id="about-kicker"></p>
+      <h2 id="about-title"></h2>
+      <p class="lead" id="about-lead"></p>
+    </header>
+    <div class="about-grid">
+      <div class="prose" id="about-prose"></div>
+      <ol class="thread" id="about-thread"></ol>
+    </div>
+  </section>
+
+  <section class="section wrap" id="episodes">
+    <header class="sec-head">
+      <p class="kicker">EPISODES</p>
+      <h2>视频</h2>
+      <p class="lead">每支视频一个卡片：视频链接位置已经预留；发布后填上链接，卡片会直接变成播放入口。</p>
+    </header>
+    <div class="episode-list" id="episode-list"></div>
+  </section>
+
+  <section class="section wrap" id="teaser">
+    <header class="sec-head">
+      <p class="kicker">TEASER &amp; PROTOTYPES</p>
+      <h2 id="teaser-title"></h2>
+      <p class="lead" id="teaser-body"></p>
+    </header>
+    <div class="proto-grid" id="teaser-cards"></div>
+  </section>
+
+  <section class="section wrap" id="scenes">
+    <header class="sec-head">
+      <p class="kicker">IN-BROWSER PREVIEW</p>
+      <h2>HTML 实时预览</h2>
+      <p class="lead">所有视频都是单文件 HTML + Canvas：浏览器里直接实时渲染分镜，零依赖。构建站点时会从仓库源码重新生成 data.js。</p>
+    </header>
+    <div class="scene-grid" id="scene-grid"></div>
+  </section>
+
+  <section class="section wrap" id="resources">
+    <header class="sec-head">
+      <p class="kicker">RESOURCES</p>
+      <h2>资料与源码</h2>
+      <p class="lead">站点上的数字与片段都来自仓库；以下链接指向生成此站点的那个版本。</p>
+    </header>
+    <ul class="res-list" id="res-list"></ul>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap foot">
+    <p>基于 <a id="foot-upstream" href="https://github.com/mame/quine-relay" target="_blank" rel="noopener">mame/quine-relay</a> · 视频与玩法规划站点</p>
+    <p class="mono" id="foot-build"></p>
+  </div>
+</footer>
+
+<script src="series.js"></script>
+<script src="build-info.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
