@@ -1,0 +1,1486 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>在自打印里插进一种语言 — Quine Relay 视频系列 02 (260s)</title>
+<style>
+  html,body{margin:0;height:100%;background:#05070a;color:#dfe9e5;font-family:Consolas,"Microsoft YaHei",monospace;overflow:hidden}
+  #stage{position:absolute;inset:0 0 62px 0;display:flex;align-items:center;justify-content:center}
+  #c{display:block;max-width:100%;max-height:100%;background:#0B0E11;box-shadow:0 20px 80px rgba(0,0,0,.6)}
+  #ui{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:10px 18px;border-radius:999px;background:rgba(8,12,16,.82);border:1px solid rgba(120,160,175,.22);backdrop-filter:blur(8px);font-size:13px;width:min(980px,94vw);box-sizing:border-box}
+  #ui button{all:unset;cursor:pointer;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(92,255,157,.14);color:#5CFF9D;font-size:13px}
+  #seek{flex:1;accent-color:#5CFF9D}
+  #tc{font-variant-numeric:tabular-nums;min-width:128px;text-align:right;color:#9fd9bf}
+  .hint{color:#6b8794;font-size:12px;white-space:nowrap}
+  body.export{overflow:hidden;background:#000}
+  body.export #stage{position:static;display:block}
+  body.export #c{position:absolute;left:0;top:0;width:1920px;height:1080px;max-width:none;max-height:none;box-shadow:none}
+  body.export #ui{display:none}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c" width="1920" height="1080"></canvas></div>
+<div id="ui"><button id="play" title="播放/暂停 (空格)">❚❚</button><input id="seek" type="range" min="0" max="7799" value="0" step="1"><span id="tc">000.00 / 260.00</span><span class="hint">空格播放/暂停 · 拖动逐帧查看</span></div>
+<script src="data.js"></script>
+<script>
+'use strict';
+(function(){
+const EXPORT = new URLSearchParams(location.search).has('export');
+if(EXPORT) document.body.classList.add('export');
+const D = window.ILI;
+const W = 1920, H = 1080, FPS = D.fps, DUR = D.duration, TOTAL = Math.round(FPS * DUR);
+const MONO = '"Consolas","Cascadia Mono","Courier New",monospace';
+const ZH = '"Microsoft YaHei","Microsoft YaHei UI","PingFang SC",sans-serif';
+const COL = {
+  bg:'#0B0E11', mint:'#5CFF9D', amber:'#FFB454', cyan:'#6CC7FF', pink:'#FF7D9C',
+  violet:'#B79CFF', text:'#EAF5F0', dim:'#8FA6AF', faint:'#566B74'
+};
+const LC = { C:COL.cyan, Bash:COL.mint, Java:COL.amber, JavaScript:COL.pink, Go:COL.violet };
+const YEAR = { C:'1972', Bash:'1989', Java:'1995', JavaScript:'1995', Go:'2009' };
+const langCol = function(n){ return LC[n] || COL.text; };
+
+// ---------- math ----------
+const clamp = function(x,a,b){ if(a===undefined)a=0; if(b===undefined)b=1; return Math.max(a,Math.min(b,x)); };
+const lerp = function(a,b,t){ return a+(b-a)*t; };
+const smooth = function(a,b,x){ const t=clamp((x-a)/(b-a)); return t*t*(3-2*t); };
+const easeOutCubic = function(t){ t=clamp(t); return 1-Math.pow(1-t,3); };
+const easeInOutCubic = function(t){ t=clamp(t); return t<0.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2; };
+const easeOutQuint = function(t){ t=clamp(t); return 1-Math.pow(1-t,5); };
+const mulberry32 = function(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; };
+const pad3 = function(n){ return String(n).padStart(3,'0'); };
+const fmtInt = function(n){ return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
+const hexA = function(hex,a){
+  const h=hex.replace('#',''); const n=parseInt(h,16);
+  return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+(a===undefined?1:a)+')';
+};
+const fade = function(t,a,b,fi,fo){
+  if(t<a||t>b) return 0;
+  const i=fi===undefined?0.35:fi, o=fo===undefined?0.35:fo;
+  return Math.min(smooth(a,a+i,t), 1-smooth(b-o,b,t));
+};
+const slideY = function(t,t0,d){ return (1-easeOutCubic(clamp((t-t0)/(d||0.5))))*24; };
+
+// ---------- canvas ----------
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let bgCanvas = null;
+
+function rr(x,y,w,h,r){
+  ctx.beginPath();
+  if(Array.isArray(r)) ctx.roundRect(x,y,w,h,r);
+  else ctx.roundRect(x,y,w,h,r===undefined?12:r);
+}
+function txt(s,x,y,o){
+  o=o||{};
+  ctx.save();
+  ctx.font=(o.w||400)+' '+o.s+'px '+(o.f||MONO);
+  ctx.letterSpacing=(o.ls||0)+'px';
+  ctx.textAlign=o.a||'left';
+  ctx.textBaseline=o.b||'alphabetic';
+  ctx.fillStyle=o.c||'#fff';
+  if(o.glow){ ctx.shadowColor=o.glow.c; ctx.shadowBlur=o.glow.b; }
+  ctx.fillText(s,x,y);
+  ctx.restore();
+}
+function meas(s,o){
+  o=o||{};
+  ctx.save();
+  ctx.font=(o.w||400)+' '+(o.s||20)+'px '+(o.f||MONO);
+  ctx.letterSpacing=(o.ls||0)+'px';
+  const w=ctx.measureText(s).width;
+  ctx.restore();
+  return w;
+}
+function truncText(s,max){
+  s=String(s);
+  if(s.length<=max) return s;
+  return s.slice(0,max-1)+'…';
+}
+function fitText(s,maxW,o){
+  o=o||{};
+  if(meas(s,o)<=maxW) return s;
+  let out=String(s);
+  while(out.length>1 && meas(out+'…',o)>maxW) out=out.slice(0,-1);
+  return out+'…';
+}
+function fitSize(s,maxW,o,minS){
+  o=Object.assign({},o);
+  let sz=o.s||21; const mn=minS||13;
+  while(sz>mn && meas(s,Object.assign({},o,{s:sz}))>maxW) sz-=0.5;
+  return sz;
+}
+function card(x,y,w,h,o){
+  o=o||{};
+  ctx.save();
+  if(o.alpha!==undefined) ctx.globalAlpha*=o.alpha;
+  if(o.shadow){ ctx.shadowColor='rgba(0,0,0,0.55)'; ctx.shadowBlur=o.shadow; ctx.shadowOffsetY=o.shadowOffsetY===undefined?10:o.shadowOffsetY; }
+  rr(x,y,w,h,o.r===undefined?18:o.r);
+  const g=ctx.createLinearGradient(0,y,0,y+h);
+  g.addColorStop(0,o.fill0||'rgba(19,28,34,0.92)');
+  g.addColorStop(1,o.fill1||'rgba(12,18,22,0.92)');
+  ctx.fillStyle=g; ctx.fill();
+  ctx.shadowColor='transparent'; ctx.shadowBlur=0; ctx.shadowOffsetY=0;
+  ctx.lineWidth=o.lw||1.5;
+  ctx.strokeStyle=o.stroke||'rgba(130,170,180,0.20)';
+  ctx.stroke();
+  if(o.accent){
+    ctx.fillStyle=o.accent;
+    ctx.fillRect(x+22,y,72,3);
+  }
+  ctx.restore();
+}
+function pill(text,x,y,o){
+  o=o||{};
+  const s=o.s||18, w=o.w||600, f=o.f||(o.zh?ZH:MONO), padX=o.px===undefined?14:o.px, h=o.h||Math.round(s*1.75);
+  const tw=meas(text,{s:s,w:w,f:f});
+  const ww=tw+padX*2;
+  const a=o.a===undefined?1:o.a;
+  ctx.save(); ctx.globalAlpha*=a;
+  ctx.fillStyle=o.bg||hexA(o.c||COL.mint,0.12);
+  rr(x,y,ww,h,h/2); ctx.fill();
+  ctx.strokeStyle=o.stroke||hexA(o.c||COL.mint,0.48); ctx.lineWidth=1.2; ctx.stroke();
+  txt(text,x+padX,y+h/2+s*0.35,{s:s,w:w,f:f,c:o.c||COL.mint});
+  ctx.restore();
+  return ww;
+}
+function drawPara(text,x,y,maxW,o){
+  o=o||{};
+  const size=o.s||26, lh=o.lh||Math.round(size*1.5), f=o.f||ZH, w=o.w||500, c=o.c||COL.text;
+  const st={s:size,w:w,f:f};
+  const punct='，。；：、）》」』！？…,.;:!?)';
+  const wordCh='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_$#@%&+-=./:[]()\'"';
+  const isWord=function(ch){ return !!ch && wordCh.indexOf(ch)>=0; };
+  let line='', yy=y;
+  const flush=function(){ if(line){ txt(line,x,yy,{s:size,w:w,f:f,c:c}); yy+=lh; line=''; } };
+  const paras=String(text).split('\n');
+  for(const para of paras){
+    line='';
+    for(let i=0;i<para.length;i++){
+      const ch=para[i];
+      if(ch==='\n'){ flush(); continue; }
+      const test=line+ch;
+      if(line && meas(test,st)>maxW){
+        if(punct.indexOf(ch)>=0){ line=test; flush(); continue; }
+        if(isWord(ch) && isWord(line[line.length-1])){
+          let cut=line.length;
+          while(cut>0 && isWord(line[cut-1])) cut--;
+          if(cut>0 && cut<line.length){
+            const carry=line.slice(cut);
+            line=line.slice(0,cut);
+            flush();
+            line=carry;
+            if(meas(line+ch,st)>maxW){ flush(); line=ch; } else line+=ch;
+            continue;
+          }
+        }
+        flush(); line=ch;
+      }else line=test;
+    }
+    flush();
+  }
+  return yy;
+}
+function buildBackground(){
+  bgCanvas=document.createElement('canvas'); bgCanvas.width=W; bgCanvas.height=H;
+  const b=bgCanvas.getContext('2d');
+  b.fillStyle='#0B0E11'; b.fillRect(0,0,W,H);
+  let g=b.createRadialGradient(W/2,470,60,W/2,470,980);
+  g.addColorStop(0,'rgba(26,52,60,0.42)'); g.addColorStop(0.55,'rgba(14,26,32,0.18)'); g.addColorStop(1,'rgba(11,14,17,0)');
+  b.fillStyle=g; b.fillRect(0,0,W,H);
+  b.fillStyle='rgba(255,255,255,0.012)';
+  for(let y=0;y<H;y+=4) b.fillRect(0,y,W,1);
+  g=b.createRadialGradient(W/2,H/2,520,W/2,H/2,1180);
+  g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,0.5)');
+  b.fillStyle=g; b.fillRect(0,0,W,H);
+}
+
+// ---------- dust ----------
+let DUST = [];
+function buildDust(){
+  const r=mulberry32(20261219);
+  for(let i=0;i<70;i++) DUST.push({x:r()*W,y:r()*H,vx:(r()-0.5)*18,vy:-4-r()*10,r:1+r()*1.6,a:0.04+r()*0.10});
+}
+function drawDust(t){
+  ctx.save();
+  for(const d of DUST){
+    const x=((d.x + d.vx*t)%W+W)%W, y=((d.y + d.vy*t)%H+H)%H;
+    ctx.fillStyle='rgba(140,200,190,'+d.a+')';
+    ctx.beginPath(); ctx.arc(x,y,d.r,0,Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+// ---------- code rendering ----------
+function splitNeedles(line, needles){
+  if(!needles || !needles.length) return [{t:line}];
+  const out=[]; let i=0;
+  while(i<line.length){
+    let best=null;
+    for(const nd of needles){
+      const p=line.indexOf(nd.s,i);
+      if(p<0) continue;
+      if(!best || p<best.p || (p===best.p && nd.s.length>best.nd.s.length)) best={p:p,nd:nd};
+    }
+    if(!best){ out.push({t:line.slice(i)}); break; }
+    if(best.p>i) out.push({t:line.slice(i,best.p)});
+    out.push({t:best.nd.s,c:best.nd.c,w:best.nd.w});
+    i=best.p+best.nd.s.length;
+  }
+  return out.filter(p=>p.t.length>0);
+}
+function drawCodeBlock(lines,x,y,o){
+  o=o||{};
+  const s=o.s||21, lh=o.lh||Math.round(s*1.55);
+  const needles=[];
+  if(o.hl){ for(const h of (Array.isArray(o.hl)?o.hl:[o.hl])) needles.push({s:h,c:o.hlc||COL.amber,w:700}); }
+  let yy=y;
+  ctx.save();
+  if(o.alpha!==undefined) ctx.globalAlpha*=o.alpha;
+  for(let i=0;i<lines.length;i++){
+    const raw=lines[i];
+    if(raw===''){ yy+=lh; continue; }
+    if(o.numbers){
+      const ln=(o.startLine||1)+i;
+      txt(String(ln),x,yy,{s:Math.round(s*0.76),w:500,c:o.numColor||'#5E7680'});
+    }
+    const tx=x+(o.numbers?(o.numW||52):0);
+    let cx=tx;
+    const parts=splitNeedles(raw,needles);
+    for(const p of parts){
+      const st={s:s,c:p.c||o.color||'#D9EAE3',w:p.w||500};
+      if(o.maxW && cx-tx+meas(p.t,st)>o.maxW){
+        let t=p.t;
+        while(t.length>1 && cx-tx+meas(t+'…',st)>o.maxW) t=t.slice(0,-1);
+        txt(t+'…',cx,yy,st); break;
+      }
+      txt(p.t,cx,yy,st);
+      cx+=meas(p.t,st);
+    }
+    if(o.alpha!==undefined){}
+    yy+=lh;
+  }
+  ctx.restore();
+  return yy;
+}
+function drawOrderLine(order,cx,y,s,a){
+  const arr=[];
+  for(let i=0;i<order.length;i++){
+    arr.push({t:order[i],c:langCol(order[i]),w:700});
+    if(i<order.length-1) arr.push({t:' → ',c:COL.faint,w:500});
+  }
+  let total=0; for(const p of arr) total+=meas(p.t,{s:s,w:p.w});
+  let x=cx-total/2;
+  ctx.save(); if(a!==undefined) ctx.globalAlpha*=a;
+  for(const p of arr){ const st={s:s,w:p.w,c:p.c}; txt(p.t,x,y,st); x+=meas(p.t,st); }
+  ctx.restore();
+}
+
+// ---------- common scene chrome ----------
+const CHAPTERS = D.chapters;
+function chapterAt(t){
+  for(let i=CHAPTERS.length-1;i>=0;i--){ if(t>=CHAPTERS[i].a) return {i:i,c:CHAPTERS[i]}; }
+  return {i:0,c:CHAPTERS[0]};
+}
+function drawChrome(t){
+  const a=smooth(0.15,0.5,t);
+  if(a<=0.002) return;
+  ctx.save(); ctx.globalAlpha=a;
+  ctx.fillStyle=COL.mint; ctx.fillRect(72,56,8,8);
+  txt('QUINE RELAY · 02 — INSERTION', 94, 67, {s:20,w:600,c:'rgba(160,195,205,0.66)',ls:3});
+  const ch=chapterAt(t);
+  txt(ch.c.no+' · '+ch.c.title, 1824, 46, {s:19,w:600,a:'right',c:'rgba(175,205,210,0.82)',ls:1.5,f:ZH});
+  const bx=1824-380, by=62, bw=380, gap=5, n=CHAPTERS.length;
+  const usable=bw-gap*(n-1);
+  let px=bx;
+  for(let i=0;i<n;i++){
+    const c=CHAPTERS[i];
+    const w=usable*((c.b-c.a)/DUR);
+    ctx.fillStyle='rgba(140,180,190,0.18)';
+    rr(px,by,w,5,2.5); ctx.fill();
+    const p=clamp((t-c.a)/(c.b-c.a),0,1);
+    if(p>0){ ctx.fillStyle=i===ch.i?COL.mint:'rgba(92,255,157,0.55)'; rr(px,by,Math.max(2,w*p),5,2.5); ctx.fill(); }
+    px+=w+gap;
+  }
+  ctx.restore();
+}
+function drawCurtain(t){
+  let a=0;
+  if(t<0.5) a=Math.max(a,1-smooth(0,0.5,t));
+  for(const c of CHAPTERS){
+    if(c.a<=0) continue;
+    if(t>=c.a-0.02 && t<c.a+0.36) a=Math.max(a,1-smooth(c.a-0.02,c.a+0.36,t));
+    if(t>c.b-0.30 && t<=c.b+0.02) a=Math.max(a,smooth(c.b-0.30,c.b,t));
+  }
+  if(t>DUR-0.8) a=Math.max(a,smooth(DUR-0.8,DUR,t));
+  if(a>0.002){ ctx.save(); ctx.fillStyle='rgba(5,7,9,'+a.toFixed(3)+')'; ctx.fillRect(0,0,W,H); ctx.restore(); }
+}
+function subhead(kicker,title,t,t0,accent,t1){
+  let a=smooth(t0,t0+0.35,t);
+  if(t1!==undefined) a*=1-smooth(t1-0.35,t1,t);
+  if(a<=0.002) return;
+  const dy=(1-easeOutCubic(clamp((t-t0)/0.55)))*22;
+  txt(kicker,96,148+dy,{s:22,w:600,c:hexA(accent||COL.mint,a),ls:3});
+  txt(title,96,202+dy,{s:50,w:700,f:ZH,c:hexA('#F4F9F7',a)});
+  ctx.save(); ctx.globalAlpha=a;
+  ctx.fillStyle=accent||COL.mint;
+  ctx.fillRect(96,222+dy,72,4);
+  ctx.restore();
+}
+function drawSourceChip(t,a){
+  if(a<=0.002) return;
+  const label='源码阅读 · 本机无 Ruby，未运行 128 步';
+  const st={s:17,w:600,f:ZH};
+  const w=meas(label,st)+34, h=32, x=1824-w, y=92;
+  ctx.save(); ctx.globalAlpha*=a;
+  const pulse=0.7+0.3*Math.sin(t*2.2);
+  rr(x,y,w,h,h/2); ctx.fillStyle=hexA(COL.amber,0.12); ctx.fill();
+  ctx.strokeStyle=hexA(COL.amber,0.55); ctx.lineWidth=1.2; ctx.stroke();
+  ctx.beginPath(); ctx.arc(x+17,y+h/2,4,0,Math.PI*2); ctx.fillStyle=hexA(COL.amber,pulse); ctx.fill();
+  txt(label,x+28,y+h/2+6,{s:17,w:600,f:ZH,c:COL.amber});
+  ctx.restore();
+}
+function drawSubs(t){
+  let active=null, bandA=0;
+  for(let i=0;i<D.subs.length;i++){
+    const s=D.subs[i];
+    if(t<s.t0 || t>s.t1) continue;
+    let a=1;
+    if(t<s.t0+0.22) a=smooth(s.t0,s.t0+0.22,t);
+    else if(t>s.t1-0.22) a=1-smooth(s.t1-0.22,s.t1,t);
+    if(a<=0.002) continue;
+    active={s:s,a:a}; if(a>bandA) bandA=a;
+  }
+  if(!active) return;
+  const full=active.s.zh;
+  const maxW=1720;
+  let size=40, lines=[full];
+  if(meas(full,{s:size,w:600,f:ZH})>maxW){
+    size=36;
+    if(meas(full,{s:size,w:600,f:ZH})>maxW){
+      const mid=Math.floor(full.length/2);
+      let best=mid, bestD=1e9;
+      for(let i=8;i<full.length-8;i++){
+        const ch=full[i-1];
+        const pen=('，；：、。'.indexOf(ch)>=0?0:(ch===' '?3:8));
+        const d=Math.abs(i-mid)+pen*2;
+        if(d<bestD){ bestD=d; best=i; }
+      }
+      const l1=full.slice(0,best).trim(), l2=full.slice(best).trim();
+      size=36;
+      if(meas(l1,{s:size,w:600,f:ZH})>maxW || meas(l2,{s:size,w:600,f:ZH})>maxW) size=32;
+      lines=[l1,l2];
+    }
+  }
+  const en=active.s.en||'';
+  const enSize=fitSize(en,1720,{s:21,w:500},14);
+  if(bandA>0.002){
+    ctx.save(); ctx.globalAlpha=bandA;
+    const top=lines.length>1?830:868;
+    const g=ctx.createLinearGradient(0,top,0,H);
+    g.addColorStop(0,'rgba(7,10,13,0)'); g.addColorStop(0.42,'rgba(7,10,13,0.68)'); g.addColorStop(1,'rgba(7,10,13,0.94)');
+    ctx.fillStyle=g; ctx.fillRect(0,top,W,H-top);
+    ctx.restore();
+  }
+  ctx.save(); ctx.globalAlpha=active.a;
+  if(lines.length===1){
+    txt(lines[0],W/2,994,{w:600,s:size,f:ZH,a:'center',c:'#F4F9F7',glow:{c:'rgba(0,0,0,0.85)',b:12}});
+    if(en) txt(en,W/2,1040,{w:500,s:enSize,f:MONO,a:'center',c:'#A9C2C8'});
+  }else{
+    txt(lines[0],W/2,948,{w:600,s:size,f:ZH,a:'center',c:'#F4F9F7',glow:{c:'rgba(0,0,0,0.85)',b:12}});
+    txt(lines[1],W/2,948+Math.round(size*1.44),{w:600,s:size,f:ZH,a:'center',c:'#F4F9F7',glow:{c:'rgba(0,0,0,0.85)',b:12}});
+    if(en) txt(en,W/2,1054,{w:500,s:Math.min(enSize,19),f:MONO,a:'center',c:'#A9C2C8'});
+  }
+  ctx.restore();
+}
+
+// ---------- language ring / nodes ----------
+function polar(cx,cy,r,deg){ const a=deg*Math.PI/180; return [cx+r*Math.cos(a), cy+r*Math.sin(a)]; }
+function drawArcArrow(cx,cy,R,a0,a1,color,lw,alpha){
+  ctx.save(); if(alpha!==undefined) ctx.globalAlpha*=alpha;
+  ctx.strokeStyle=color; ctx.lineWidth=lw||2.4; ctx.lineCap='round';
+  const a0r=a0*Math.PI/180, a1r=a1*Math.PI/180;
+  ctx.beginPath(); ctx.arc(cx,cy,R,a0r,a1r,false); ctx.stroke();
+  const tip=polar(cx,cy,R,a1), prev=polar(cx,cy,R,a1-2.2);
+  const dx=tip[0]-prev[0], dy=tip[1]-prev[1]; const len=Math.hypot(dx,dy)||1;
+  const ux=dx/len, uy=dy/len, px=-uy, py=ux;
+  const hl=14, hw=8.5;
+  ctx.beginPath();
+  ctx.moveTo(tip[0],tip[1]);
+  ctx.lineTo(tip[0]-ux*hl+px*hw, tip[1]-uy*hl+py*hw);
+  ctx.lineTo(tip[0]-ux*hl-px*hw, tip[1]-uy*hl-py*hw);
+  ctx.closePath(); ctx.fillStyle=color; ctx.fill();
+  ctx.restore();
+}
+function nodeWidth(name,r,fs){
+  const f=fs||Math.round(r*1.02*0.37);
+  return Math.max(r*1.95, meas(name,{s:f,w:700})+26);
+}
+function drawLangNode(x,y,name,r,opts){
+  opts=opts||{};
+  const col=langCol(name);
+  const a=opts.alpha===undefined?1:opts.alpha;
+  ctx.save(); ctx.globalAlpha*=a;
+  const w=opts.w||nodeWidth(name,r,opts.fs), h=opts.h||(r*1.02);
+  if(opts.shadow){ ctx.shadowColor='rgba(0,0,0,0.5)'; ctx.shadowBlur=18; ctx.shadowOffsetY=6; }
+  rr(x-w/2,y-h/2,w,h,opts.rr===undefined?14:opts.rr);
+  const g=ctx.createLinearGradient(0,y-h/2,0,y+h/2);
+  g.addColorStop(0,hexA(col,opts.fresh?0.30:0.20)); g.addColorStop(1,'rgba(10,16,20,0.96)');
+  ctx.fillStyle=g; ctx.fill();
+  ctx.shadowColor='transparent'; ctx.shadowBlur=0; ctx.shadowOffsetY=0;
+  ctx.lineWidth=opts.fresh?2.6:1.6; ctx.strokeStyle=hexA(col,opts.fresh?0.95:0.55);
+  ctx.stroke();
+  if(opts.fresh){ ctx.strokeStyle=hexA(col,0.32); ctx.lineWidth=6; rr(x-w/2-5,y-h/2-5,w+10,h+10,18); ctx.stroke(); }
+  const fs=opts.fs||Math.round(h*0.37);
+  const sub=opts.sub!==undefined?opts.sub:(YEAR[name]||'');
+  txt(name, x, y+(sub?-4:7), {s:fs,w:700,a:'center',c:opts.fresh?'#FFFFFF':hexA(col,0.95)});
+  if(sub) txt(sub, x, y+Math.round(h*0.30), {s:Math.max(11,Math.round(fs*0.56)),w:500,a:'center',c:'rgba(200,215,215,0.62)'});
+  ctx.restore();
+}
+function drawLangRing(cx,cy,R,langs,opts){
+  opts=opts||{};
+  const n=langs.length, nodeR=opts.nodeR||48;
+  const alpha=opts.alpha===undefined?1:opts.alpha;
+  const startDeg=opts.startDeg===undefined?-90:opts.startDeg;
+  if(alpha<=0.002) return;
+  if(n===1){
+    const c=langCol(langs[0]);
+    const topY=cy-R;
+    const halfH=(nodeR*1.02)/2;
+    ctx.save(); ctx.globalAlpha*=alpha;
+    ctx.strokeStyle=hexA(c,0.85); ctx.lineWidth=2.8; ctx.lineCap='round';
+    const sy=topY-halfH-3, spread=nodeR*0.9, lift=nodeR*2.3;
+    ctx.beginPath();
+    ctx.moveTo(cx+spread, sy);
+    ctx.bezierCurveTo(cx+spread+nodeR*1.4, sy-lift, cx-spread-nodeR*1.4, sy-lift, cx-spread, sy);
+    ctx.stroke();
+    const ex=cx-spread, ey=sy;
+    ctx.beginPath(); ctx.moveTo(ex,ey); ctx.lineTo(ex+20,ey-11); ctx.lineTo(ex+7,ey-30); ctx.closePath();
+    ctx.fillStyle=hexA(c,0.92); ctx.fill();
+    ctx.restore();
+    drawLangNode(cx, topY, langs[0], nodeR, opts);
+    return;
+  }
+  let maxHalf=0;
+  for(const l of langs){ const hw=nodeWidth(l,nodeR,opts.fs)/2; if(hw>maxHalf) maxHalf=hw; }
+  const delta=Math.asin(Math.min(0.84, (maxHalf+14)/R))*180/Math.PI;
+  for(let i=0;i<n;i++){
+    const a0=startDeg + i*360/n + delta;
+    const a1=startDeg + (i+1)*360/n - delta;
+    const fromLang=langs[i];
+    const closing=(i===n-1);
+    const hot=(opts.hotEdge===i);
+    const col=langCol(fromLang);
+    drawArcArrow(cx,cy,R,a0,a1, hot?COL.amber:hexA(col,closing?0.85:0.55), hot?4.2:2.6, alpha);
+    if(opts.edgeLabels){
+      const mid=(a0+a1)/2;
+      const lp=polar(cx,cy,R,mid);
+      const ox=lp[0]-cx, oy=lp[1]-cy, ol=Math.hypot(ox,oy)||1;
+      if(!opts.edgeOnly || opts.edgeOnly.indexOf(i)>=0){
+        const lab=opts.edgeLabels[i];
+        if(lab){
+          const off=opts.labelOff||42;
+          txt(lab.t, lp[0]+ox/ol*off, lp[1]+oy/ol*off+6, {s:opts.labelSize||16,w:700,a:'center',c:lab.c||hexA(col,0.9),f:lab.zh?ZH:MONO});
+        }
+      }
+    }
+  }
+  for(let i=0;i<n;i++){
+    const p=polar(cx,cy,R,startDeg+i*360/n);
+    const isFresh=(opts.fresh===langs[i]);
+    drawLangNode(p[0],p[1],langs[i],nodeR,Object.assign({},opts,{fresh:isFresh}));
+  }
+}
+
+// ---------- C0: cold open ----------
+function sceneC0(t){
+  if(t>=20) return;
+  const st1=D.q.stages[0], h1=st1.hops[0];
+  // A: terminal
+  const aA=fade(t,0.25,6.05,0.55,0.45);
+  if(aA>0.002){
+    ctx.save(); ctx.globalAlpha=aA;
+    const dy=slideY(t,0.25,0.6);
+    const TX=360, TY=206, TW=1200, TH=500;
+    card(TX,TY+dy,TW,TH,{r:18,shadow:30,accent:COL.mint});
+    const dots=[COL.pink,COL.amber,COL.mint];
+    for(let k=0;k<3;k++){ ctx.beginPath(); ctx.arc(TX+34+k*24,TY+dy+30,6.5,0,Math.PI*2); ctx.fillStyle=hexA(dots[k],0.7); ctx.fill(); }
+    txt('ring_c — 终端 · 本机实测', TX+112, TY+dy+37, {s:20,w:600,c:'rgba(190,215,215,0.8)',f:MONO});
+    txt('demo/chrono-relay · stage1', TX+TW-30, TY+dy+37, {s:16,w:500,a:'right',c:COL.faint});
+    ctx.strokeStyle='rgba(130,170,180,0.16)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(TX+24,TY+dy+60); ctx.lineTo(TX+TW-24,TY+dy+60); ctx.stroke();
+    // command typing
+    const cmd='$ ./ring_c';
+    const n=clamp(Math.floor((t-0.7)/0.085)+1,0,cmd.length);
+    const cmdY=TY+dy+104;
+    if(n>0){
+      txt(cmd.slice(0,1), TX+34, cmdY, {s:26,w:700,c:COL.mint});
+      txt(cmd.slice(1,n), TX+34+meas(cmd.slice(0,1),{s:26,w:700}), cmdY, {s:26,w:600,c:'#EAF5F0'});
+    }
+    const typed=meas(cmd.slice(0,n),{s:26,w:600});
+    if(t<2.1 && (Math.floor(t*2.5)%2===0 || t<1.85)){
+      ctx.fillStyle=hexA(COL.mint,0.85);
+      ctx.fillRect(TX+34+typed+4, cmdY-22, 12, 26);
+    }
+    // output lines
+    const head=D.q.stage1Head || [];
+    for(let i=0;i<head.length;i++){
+      const t0=1.9+i*0.32;
+      const a=smooth(t0,t0+0.12,t);
+      if(a<=0.002) continue;
+      const line=head[i];
+      const isHex=(i===4);
+      txt(line, TX+34, TY+dy+150+i*32, {s:19,w:isHex?600:500,c:isHex?hexA(COL.amber,0.95):'rgba(214,232,226,0.92)'});
+    }
+    // status
+    const aS=smooth(4.7,5.1,t);
+    if(aS>0.002){
+      ctx.save(); ctx.globalAlpha*=aS;
+      rr(TX+24,TY+dy+424,TW-48,48,12);
+      ctx.fillStyle=hexA(COL.mint,0.08); ctx.fill();
+      ctx.strokeStyle=hexA(COL.mint,0.30); ctx.lineWidth=1.2; ctx.stroke();
+      txt('✓ 输出 ≡ 源码 · 逐字节相同', TX+46, TY+dy+455, {s:22,w:700,f:ZH,c:COL.mint});
+      txt(fmtInt(h1.bytes)+' B · sha256 '+h1.sha256, TX+TW-46, TY+dy+454, {s:20,w:600,a:'right',c:'rgba(200,225,215,0.85)'});
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  // B: series title
+  const aB=fade(t,6.05,11.9,0.5,0.45);
+  if(aB>0.002){
+    ctx.save(); ctx.globalAlpha=aB;
+    const dy=slideY(t,6.05,0.7);
+    txt('QUINE RELAY · 视频系列 02', W/2, 356+dy, {s:24,w:600,a:'center',c:COL.mint,ls:4});
+    txt('在自打印里插进一种语言', W/2, 486+dy, {s:112,w:700,f:ZH,a:'center',c:'#F4F9F7'});
+    ctx.fillStyle=hexA(COL.mint,0.8); ctx.fillRect(W/2-60, 516+dy, 120, 4);
+    txt('把 128 层套娃拆开，只讲一个操作：插入', W/2, 590+dy, {s:36,w:500,f:ZH,a:'center',c:COL.dim});
+    const pills=[['1 个操作 · 插入',COL.mint],['2 条闭环路线',COL.cyan],['4 种方案对比',COL.amber]];
+    const ps=22, ph=44, gap=18, px=22;
+    let total=0;
+    for(const p of pills) total+=meas(p[0],{s:ps,w:600,f:ZH})+px*2;
+    total+=gap*(pills.length-1);
+    let px0=W/2-total/2;
+    for(const p of pills){
+      const ww=pill(p[0],px0,640+dy,{s:ps,zh:true,px:px,h:ph,c:p[1]});
+      px0+=ww+gap;
+    }
+    ctx.restore();
+  }
+  // C: the question
+  const aC=fade(t,12.0,19.95,0.5,0.45);
+  if(aC>0.002){
+    ctx.save(); ctx.globalAlpha=aC;
+    const cx=1410, cy=498, R=195;
+    const p1=smooth(14.0,14.6,t);
+    if(p1<0.999){
+      ctx.save(); ctx.globalAlpha=aC*(1-p1);
+      drawLangRing(cx,cy,R,['C'],{nodeR:50});
+      txt('C → C', cx, cy+8, {s:32,w:700,a:'center',c:hexA(COL.cyan,0.9)});
+      txt('1 种：打印自己', cx, cy+46, {s:20,w:500,a:'center',f:ZH,c:COL.dim});
+      ctx.restore();
+    }
+    if(p1>0.001){
+      ctx.save(); ctx.globalAlpha=aC*p1;
+      drawLangRing(cx,cy,R,['C','Bash'],{nodeR:50,fresh:'Bash'});
+      txt('C → Bash → C', cx, cy+8, {s:28,w:700,a:'center',c:hexA(COL.mint,0.95)});
+      txt('2 种：中间插进 Bash', cx, cy+46, {s:20,w:500,a:'center',f:ZH,c:COL.dim});
+      ctx.restore();
+    }
+    txt('在它的中间，', 120, 392, {s:56,w:700,f:ZH,c:'#F4F9F7'});
+    txt('插进另一种语言，', 120, 472, {s:56,w:700,f:ZH,c:'#F4F9F7'});
+    txt('它还能打印回自己吗？', 120, 552, {s:56,w:700,f:ZH,c:COL.mint});
+    txt('起点：1 个 C 程序 · '+fmtInt(h1.bytes)+' B · 打印自己', 122, 624, {s:24,w:500,f:ZH,c:COL.dim});
+    ctx.restore();
+  }
+}
+
+// ---------- C1: insertion operation ----------
+const C1_T=[20,28,40,46,52,64,75];
+const C1_FRESH=['','Bash','Java','JavaScript','Go','Go'];
+const C1_LABELS=['1 种 · C 自打印','2 种 · 插入 Bash','3 种 · 插入 Java','4 种 · 插入 JavaScript','5 种 · 插入 Go · 环闭合','对照 · 插到中间'];
+function drawLedgerRow(st,h,k,lt,RX,RW){
+  const ra=smooth(k*0.10, k*0.10+0.28, lt);
+  if(ra<=0.002) return;
+  const dx=(1-easeOutCubic(clamp((lt-k*0.10)/0.35)))*14;
+  const ry=706+k*28;
+  const col=langCol(h.lang);
+  ctx.save(); ctx.globalAlpha*=ra;
+  if(k%2===0){ rr(RX+18,ry-18,RW-36,26,7); ctx.fillStyle='rgba(140,180,190,0.05)'; ctx.fill(); }
+  txt('#'+h.hop, RX+28+dx, ry, {s:16,w:600,c:COL.faint});
+  const lw=meas(h.lang,{s:19,w:700});
+  txt(h.lang, RX+68+dx, ry, {s:19,w:700,c:col});
+  txt('('+h.year+')', RX+68+dx+lw+6, ry, {s:14,w:500,c:COL.faint});
+  txt('→', RX+262+dx, ry, {s:18,w:600,c:COL.dim});
+  const tx=RX+290+dx;
+  txt(h.target, tx, ry, {s:16,w:500,c:'rgba(196,216,216,0.86)'});
+  if(h.closes){
+    const tw=meas(h.target,{s:16,w:500});
+    txt('↺ 闭合', tx+tw+10, ry, {s:15,w:700,f:ZH,c:COL.amber});
+  }
+  txt(fmtInt(h.bytes)+' B', RX+RW-196, ry, {s:18,w:700,a:'right',c:'#E8F4EF'});
+  txt(h.sha256, RX+RW-92, ry, {s:14,w:500,a:'right',c:'rgba(140,170,178,0.78)'});
+  txt(h.match?'✓':'✗', RX+RW-30, ry, {s:17,w:700,a:'right',c:h.match?COL.mint:COL.pink});
+  ctx.restore();
+}
+function sceneC1(t){
+  if(t<20||t>=75) return;
+  let i=0;
+  for(let k=0;k<C1_T.length-1;k++){ if(t>=C1_T[k]) i=k; }
+  const lt=t-C1_T[i];
+  const st=D.q.stages[i];
+  const CX=450, CY=562, R=204;
+  const RX=760, RW=1064;
+  // ring crossfade
+  if(i>0 && lt<0.24){
+    drawLangRing(CX,CY,R,D.q.stages[i-1].order,{nodeR:50,fresh:C1_FRESH[i-1],alpha:1-smooth(0,0.22,lt)});
+  }
+  drawLangRing(CX,CY,R,st.order,{nodeR:50,fresh:C1_FRESH[i],alpha:smooth(0,0.28,lt)});
+  const cA=smooth(0.04,0.34,lt);
+  if(st.order.length>1) drawOrderLine(st.order.concat([st.order[0]]), CX, 306, 19, cA);
+  ctx.save(); ctx.globalAlpha=cA;
+  txt('共享表 Q', CX, CY-56, {s:24,w:600,a:'center',f:ZH,c:hexA(COL.cyan,0.85)});
+  txt(fmtInt(st.tableBytes)+' B', CX, CY+8, {s:58,w:700,a:'center',c:'#F4F9F7'});
+  const okN=st.hops.filter(h=>h.match).length;
+  txt(st.order.length+' 种语言 · '+okN+'/'+st.hops.length+' 逐字节相同', CX, CY+46, {s:18,w:600,a:'center',f:ZH,c:hexA(COL.mint,0.9)});
+  txt('环内源码合计 '+fmtInt(st.totalBytes)+' B', CX, CY+78, {s:18,w:500,a:'center',f:ZH,c:COL.dim});
+  ctx.restore();
+
+  // header
+  ctx.save(); ctx.globalAlpha=smooth(0,0.3,lt);
+  txt('STAGE '+String(i+1).padStart(2,'0')+' / 06', RX, 152, {s:20,w:700,c:COL.amber,ls:2});
+  txt('本机实测 · 编译 + 运行 + sha256 比对', 1824, 152, {s:16,w:500,a:'right',f:ZH,c:COL.faint});
+  const title=st.title;
+  const tSize=fitSize(title,RW,{s:34,w:700,f:ZH},22);
+  txt(title, RX, 198, {s:tSize,w:700,f:ZH,c:'#F4F9F7'});
+  const action='插入：'+(i===5?'C 与 Bash 之间插入 Go（非闭合边）':st.insert.replace(/->/g,'→'));
+  const aSize=fitSize(action,RW,{s:22,w:500,f:ZH},17);
+  txt(action, RX, 236, {s:aSize,w:500,f:ZH,c:COL.mint});
+  ctx.restore();
+
+  // Q card
+  ctx.save(); ctx.globalAlpha=smooth(0.05,0.35,lt);
+  card(RX,262,RW,150,{accent:COL.cyan});
+  txt('共享表 Q', RX+26, 296, {s:22,w:700,f:ZH,c:COL.cyan});
+  txt(fmtInt(st.tableBytes)+' B', RX+RW-26, 296, {s:22,w:700,a:'right',c:'#F4F9F7'});
+  const bx=RX+26, by=310, bw=RW-52, bh=18;
+  rr(bx,by,bw,bh,6); ctx.fillStyle='rgba(140,180,190,0.14)'; ctx.fill();
+  const fill=Math.max(10,bw*st.tableBytes/3913);
+  const nL=st.order.length;
+  let cumQ=0;
+  for(let k=0;k<nL;k++){
+    const share=(st.qShares && st.qShares[k]) ? st.qShares[k] : st.tableBytes/nL;
+    const x0=bx+fill*cumQ/st.tableBytes, x1=bx+fill*(cumQ+share)/st.tableBytes;
+    cumQ+=share;
+    const colr=langCol(st.order[k]);
+    const ww=(x1-x0)/2;
+    for(let sIdx=0;sIdx<2;sIdx++){
+      ctx.fillStyle=hexA(colr,sIdx?0.40:0.85);
+      rr(x0+ww*sIdx+(sIdx?1.5:0.5), by, Math.max(1,ww-2), bh, 3);
+      ctx.fill();
+    }
+  }
+  txt('每插入一种语言：Q += 2 段 hex 模板 → 所有语言程序全部重算', RX+26, 362, {s:18,w:500,f:ZH,c:COL.text});
+  const pct=Math.round(nL*st.tableBytes/st.totalBytes*1000)/10;
+  txt('Q 被抄进每个程序：'+nL+' × '+fmtInt(st.tableBytes)+' = '+fmtInt(nL*st.tableBytes)+' B（占 '+pct.toFixed(1)+'%）', RX+26, 390, {s:17,w:500,f:ZH,c:COL.dim});
+  ctx.restore();
+
+  // stage progress card
+  ctx.save(); ctx.globalAlpha=smooth(0.08,0.38,lt);
+  card(RX,428,RW,190,{accent:COL.amber});
+  txt('阶段进度 · 6 阶段', RX+26, 460, {s:20,w:700,f:ZH,c:COL.amber});
+  txt('插入只让 Q 变长 · 闭合边换了，仍然闭合', RX+RW-26, 460, {s:16,w:500,a:'right',f:ZH,c:COL.faint});
+  for(let k=0;k<6;k++){
+    const ry=486+k*21;
+    const cur=(k===i), done=(k<i);
+    if(cur){ rr(RX+16, ry-16, RW-32, 21, 6); ctx.fillStyle=hexA(COL.amber,0.12); ctx.fill(); }
+    txt(String(k+1).padStart(2,'0'), RX+28, ry, {s:15,w:600,c:cur?COL.amber:(done?COL.mint:COL.faint)});
+    txt(C1_LABELS[k], RX+66, ry, {s:17,w:cur?700:500,f:ZH,c:cur?'#F4F9F7':(done?COL.dim:COL.faint)});
+    txt(done?'✓':(cur?'●':'○'), RX+RW-34, ry, {s:16,w:700,a:'right',c:cur?COL.amber:(done?COL.mint:COL.faint)});
+  }
+  ctx.restore();
+
+  // ledger card
+  ctx.save(); ctx.globalAlpha=smooth(0.10,0.40,lt);
+  card(RX,634,RW,210,{accent:COL.mint});
+  txt('逐跳核对 · 编译运行 · 逐字节 sha256 比对', RX+26, 666, {s:19,w:700,f:ZH,c:COL.mint});
+  if(st.lap2) txt('lap 2 ✓ '+st.lap2.sha256+' · 第二圈仍相同', RX+RW-26, 666, {s:16,w:600,a:'right',c:COL.mint});
+  else if(i===5) txt('同一张表 '+fmtInt(st.tableBytes)+' B · 换个位置仍然闭合', RX+RW-26, 666, {s:16,w:600,a:'right',f:ZH,c:COL.amber});
+  else txt('目标文件 = 下一棒源码', RX+RW-26, 666, {s:15,w:500,a:'right',f:ZH,c:COL.faint});
+  for(let k=0;k<st.hops.length;k++) drawLedgerRow(st,st.hops[k],k,lt,RX,RW);
+  ctx.restore();
+}
+
+// ---------- C2: escaping constraints ----------
+function flowBox(cx,cy,w,h,text,color,alpha){
+  if(alpha<=0.002) return;
+  ctx.save(); ctx.globalAlpha*=alpha;
+  rr(cx-w/2,cy-h/2,w,h,12);
+  ctx.fillStyle=hexA(color,0.10); ctx.fill();
+  ctx.strokeStyle=hexA(color,0.60); ctx.lineWidth=1.6; ctx.stroke();
+  const fs=fitSize(text,w-32,{s:23,w:600,f:ZH},16);
+  txt(text,cx,cy+8,{s:fs,w:600,a:'center',f:ZH,c:'rgba(244,249,247,0.95)'});
+  ctx.restore();
+}
+function downArrow(cx,y0,y1,color,alpha){
+  if(alpha<=0.002) return;
+  ctx.save(); ctx.globalAlpha*=alpha;
+  ctx.strokeStyle=hexA(color,0.8); ctx.lineWidth=2.2; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(cx,y0); ctx.lineTo(cx,y1-8); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx,y1); ctx.lineTo(cx-8,y1-13); ctx.lineTo(cx+8,y1-13); ctx.closePath();
+  ctx.fillStyle=hexA(color,0.85); ctx.fill();
+  ctx.restore();
+}
+function sceneC2(t){
+  if(t<75||t>=115) return;
+  subhead('第 2 幕 · 转义约束','插进去的难点：每门语言的字面量限制',t,75.35,COL.amber,103.9);
+  drawSourceChip(t, fade(t,75.5,104.0,0.4,0.4));
+
+  // 2.1 Rust template card + flow
+  const a1=fade(t,75.4,87.0,0.45,0.4);
+  if(a1>0.002){
+    ctx.save(); ctx.globalAlpha=a1;
+    const dy=slideY(t,75.4,0.6);
+    // left code card
+    card(96,268+dy,860,470,{accent:COL.amber});
+    txt('src/code-gen.rb · class Rust < CodeGen（本机源码摘录，带行号）', 122, 306+dy, {s:17,w:600,f:ZH,c:COL.dim});
+    const rc=D.snippets.rustClass;
+    const rl=D.snippets.rustCode;
+    drawCodeBlock([rc.text],122,376+dy,{s:25,lh:42,numbers:true,startLine:rc.line,numW:66,hl:['class Rust < CodeGen'],hlc:COL.amber,maxW:740});
+    txt('⋮', 122+66+8, 422+dy, {s:24,c:COL.faint});
+    drawCodeBlock([rl.text],122,468+dy,{s:23,lh:42,numbers:true,startLine:rl.line,numW:66,hl:['E[PREV]'],hlc:COL.pink,maxW:740,color:'#D9EAE3'});
+    // notes
+    const notes=[
+      'CodeGen 子类只写一个 Code 模板，PREV 是上一棒源码的洞。',
+      'E[PREV]：按本语言字符串字面量规则转义，再填进字符串里。',
+      '程序跑起来后，print!("…") 原样打印出上一棒源码 S。'
+    ];
+    for(let i=0;i<notes.length;i++){
+      const na=smooth(76.4+i*0.5,76.8+i*0.5,t);
+      if(na<=0.002) continue;
+      ctx.save(); ctx.globalAlpha*=na;
+      ctx.beginPath(); ctx.arc(130, 548+dy+i*40, 4, 0, Math.PI*2);
+      ctx.fillStyle=COL.amber; ctx.fill();
+      txt(notes[i], 146, 556+dy+i*40, {s:23,w:500,f:ZH,c:'rgba(226,238,234,0.95)'});
+      ctx.restore();
+    }
+    // right flow card
+    card(996,268+dy,828,470,{accent:COL.cyan});
+    txt('PREV 洞怎么变成一棒程序', 1022, 306+dy, {s:20,w:700,f:ZH,c:COL.cyan});
+    const FX=1410;
+    const boxes=[
+      {cy:372, text:'上一棒源码 S（普通文本）', c:COL.dim, t0:78.2},
+      {cy:466, text:'E 转义 → 填进 PREV 洞', c:COL.amber, t0:79.4},
+      {cy:560, text:'本棒程序源码（本语言）', c:COL.cyan, t0:80.6},
+      {cy:654, text:'编译运行 → 原样打印 S', c:COL.mint, t0:81.8}
+    ];
+    for(let i=0;i<boxes.length;i++){
+      const b=boxes[i];
+      const ba=smooth(b.t0,b.t0+0.4,t);
+      flowBox(FX,b.cy+dy,430,60,b.text,b.c,ba);
+      if(i<boxes.length-1) downArrow(FX,b.cy+34+dy,boxes[i+1].cy-34+dy,COL.dim,smooth(b.t0+0.35,b.t0+0.75,t));
+    }
+    txt('S 里的引号、反斜杠、换行：都要先按当前语言的规则转义', 1022, 712+dy, {s:17,w:500,f:ZH,c:COL.faint});
+    ctx.restore();
+  }
+
+  // 2.2 three constraint cards
+  const a2=fade(t,87.2,103.9,0.4,0.4);
+  if(a2>0.002){
+    ctx.save(); ctx.globalAlpha=a2;
+    const psParsed=D.snippets.parensDef.text.replace(/^PARENS\s*=\s*/,'');
+    const checks=[
+      { t0:88.0, name:'PostScript', cite:'code-gen.rb:150 · class PostScript', col:COL.amber,
+        lines:['raise unless prev.match?(PARENS)','PARENS = '+psParsed],
+        hl:['PARENS'], hlc:COL.amber,
+        desc:'PostScript 用 (…) 表示字符串。上一棒源码里的括号必须配平，否则字面量会被提前关掉。',
+        pill:'check · 括号平衡' },
+      { t0:91.4, name:'JVM · Jasmin', cite:'code-gen.rb:664 · JVM 常量池限制', col:COL.cyan,
+        lines:['raise if prev.bytesize > 65535','# it becomes one JVM CONSTANT_Utf8 via ldc'],
+        hl:['65535'], hlc:COL.cyan,
+        desc:'JVM 的 CONSTANT_Utf8 常量池单条上限 65,535 字节：上一棒源码要能整个塞进一个 ldc 字符串。',
+        pill:'check · 单条 ≤ 65,535 B' },
+      { t0:94.8, name:'Python / R / Ratfor / REXX', cite:'code-gen.rb:117 · 字节范围限制', col:COL.mint,
+        lines:['raise unless prev.bytes.all? {|c| c < 128 }'],
+        hl:['128'], hlc:COL.mint,
+        desc:'这几种语言的字面量只接受 ASCII：上一棒的每一个字节都必须小于 128。',
+        pill:'check · 仅 ASCII（< 128）' }
+    ];
+    for(let k=0;k<checks.length;k++){
+      const c=checks[k];
+      const ca=smooth(c.t0,c.t0+0.38,t);
+      if(ca<=0.002) continue;
+      const x=96+k*582, y=300+ (1-easeOutCubic(clamp((t-c.t0)/0.55)))*30;
+      ctx.save(); ctx.globalAlpha*=ca;
+      card(x,y,564,400,{accent:c.col});
+      const nSize=fitSize(c.name,512,{s:30,w:700,f:ZH},21);
+      txt(c.name,x+26,y+48,{s:nSize,w:700,f:ZH,c:c.col});
+      txt(c.cite,x+26,y+80,{s:16,w:500,c:COL.dim});
+      // code box
+      rr(x+18,y+98,528,132,12);
+      ctx.fillStyle='rgba(5,9,12,0.78)'; ctx.fill();
+      ctx.strokeStyle='rgba(130,170,180,0.18)'; ctx.lineWidth=1.2; ctx.stroke();
+      const ln=c.lines.length, lh=32, cs=ln>1?16:18;
+      const startY=y+98+ (ln>1?50:78);
+      drawCodeBlock(c.lines,x+34,startY,{s:cs,lh:lh,hl:c.hl,hlc:c.hlc,maxW:494,color:'#D9EAE3'});
+      // description
+      drawPara(c.desc,x+26,y+272,512,{s:21,lh:34,w:500,c:'rgba(226,238,234,0.95)'});
+      // pill
+      const pa=smooth(c.t0+0.4,c.t0+0.75,t);
+      if(pa>0.002) pill(c.pill,x+26,y+344,{s:17,zh:true,px:16,h:34,c:c.col,a:pa,w:600});
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  // 2.3 wrap-up
+  const a3=fade(t,103.9,114.95,0.45,0.45);
+  if(a3>0.002){
+    ctx.save(); ctx.globalAlpha=a3;
+    txt('每多套一层，就多过一道 check', W/2, 318, {s:56,w:700,f:ZH,a:'center',c:'#F4F9F7'});
+    const cards=[
+      {x:260, t0:104.6, col:COL.violet, title:'嵌套路线（QR.rb 的 127 层）',
+       lines:['每层都把下一棒源码塞进本语言字面量','每层都要过自己的 check','尽头必须是自引用端点，否则闭不了环']},
+      {x:980, t0:105.6, col:COL.mint, title:'共享表路线（chrono-relay）',
+       lines:['Q 单独存 hex 模板，程序里只放数据和小壳','绕开字面量转义，每棒都能直接重算','代价：Q 被抄进每个程序，5 份占 90.9%']}
+    ];
+    for(const c of cards){
+      const ca=smooth(c.t0,c.t0+0.45,t);
+      if(ca<=0.002) continue;
+      ctx.save(); ctx.globalAlpha*=ca;
+      const dy=(1-easeOutCubic(clamp((t-c.t0)/0.55)))*26;
+      card(c.x,388+dy,680,200,{accent:c.col});
+      txt(c.title,c.x+28,432+dy,{s:24,w:700,f:ZH,c:c.col});
+      for(let i=0;i<c.lines.length;i++){
+        ctx.beginPath(); ctx.arc(c.x+34, 480+dy+i*34, 4, 0, Math.PI*2); ctx.fillStyle=c.col; ctx.fill();
+        txt(c.lines[i],c.x+50,488+dy+i*34,{s:21,w:500,f:ZH,c:'rgba(226,238,234,0.95)'});
+      }
+      ctx.restore();
+    }
+    const qa=smooth(107.0,107.5,t);
+    if(qa>0.002){
+      ctx.save(); ctx.globalAlpha*=qa;
+      const sc=0.88+0.12*easeOutCubic(clamp((t-107.0)/0.55));
+      ctx.translate(W/2,712); ctx.scale(sc,sc);
+      txt('Q 是必需的吗？', 0, 0, {s:78,w:700,f:ZH,a:'center',c:COL.amber});
+      ctx.restore();
+    }
+    const sa=smooth(108.4,108.9,t);
+    if(sa>0.002) txt('三种不要 Q 的尝试，逐一验证', W/2, 782, {s:26,w:500,f:ZH,a:'center',c:COL.dim});
+    ctx.restore();
+  }
+}
+
+// ---------- C3: is Q necessary? ----------
+function c31(t){
+  const a=fade(t,115.0,129.95,0.3,0.45);
+  if(a<=0.002) return;
+  subhead('03 · 3.1 纯字面嵌套','先证明：纯字面嵌套闭不了环',t,115.35,COL.amber,129.9);
+  ctx.save(); ctx.globalAlpha=a;
+  const widths=[700,590,485,395,320];
+  for(let i=0;i<5;i++){
+    const t0=116.0+i*0.42;
+    const ba=smooth(t0,t0+0.38,t);
+    if(ba<=0.002) continue;
+    const y=300+i*92;
+    const w=Math.max(70,widths[i]*easeOutCubic(clamp((t-t0)/0.65)));
+    ctx.save(); ctx.globalAlpha*=ba;
+    rr(96,y,w,64,12);
+    const g=ctx.createLinearGradient(96,0,96+widths[i],0);
+    g.addColorStop(0,hexA(COL.amber,0.20)); g.addColorStop(1,hexA(COL.amber,0.05));
+    ctx.fillStyle=g; ctx.fill();
+    ctx.strokeStyle=hexA(COL.amber,0.55); ctx.lineWidth=1.5; ctx.stroke();
+    txt('P'+(i+1), 120, y+42, {s:28,w:700,c:COL.amber});
+    const label=(i<4)?('装着 P'+(i+2)+' 的完整源码'):'…一直套到 Pk';
+    txt(label, 190, y+40, {s:24,w:600,f:ZH,c:'rgba(235,244,240,0.95)'});
+    if(i<4){
+      const ia=smooth(t0+0.55,t0+0.95,t);
+      if(ia>0.002) txt('|P'+(i+1)+'| > |P'+(i+2)+'|', 96+widths[i]+16, y+40, {s:14,w:600,c:hexA(COL.amber,0.85*ia)});
+    }
+    ctx.restore();
+  }
+  const fa=smooth(118.8,119.2,t);
+  if(fa>0.002) txt('|Pi| ≥ |P(i+1)| + c     (c > 0)', 96, 802, {s:26,w:700,c:hexA(COL.amber,fa)});
+  const ca1=smooth(116.4,116.8,t);
+  if(ca1>0.002){
+    ctx.save(); ctx.globalAlpha*=ca1;
+    card(900,300,924,235,{accent:COL.amber});
+    txt('绕一圈回到 P1 · 长度必须严格递减', 930, 340, {s:20,w:600,f:ZH,c:COL.dim});
+    const f1=smooth(117.4,117.9,t);
+    if(f1>0.002) txt('|P1| > |P2| > … > |Pk| > |P1|', 930, 424, {s:36,w:700,c:hexA('#F4F9F7',f1)});
+    const f2=smooth(119.2,119.7,t);
+    if(f2>0.002) txt('⟹ 矛盾：不存在这样的环', 930, 496, {s:32,w:700,f:ZH,c:hexA(COL.amber,f2)});
+    ctx.restore();
+  }
+  const ca2=smooth(121.4,121.8,t);
+  if(ca2>0.002){
+    ctx.save(); ctx.globalAlpha*=ca2;
+    card(900,556,924,245,{accent:COL.amber});
+    txt('所以：纯字面嵌套只能做线性接力', 930, 598, {s:25,w:700,f:ZH,c:'rgba(235,244,240,0.95)'});
+    const c3=smooth(122.4,122.8,t);
+    if(c3>0.002) txt('P1  →  P2  →  …  →  Pk', 1362, 652, {s:30,w:700,a:'center',c:hexA(COL.amber,c3)});
+    const e3=smooth(124.0,124.5,t);
+    if(e3>0.002){
+      ctx.save(); ctx.globalAlpha*=e3;
+      rr(926,680,872,96,14);
+      ctx.fillStyle=hexA(COL.amber,0.08); ctx.fill();
+      ctx.strokeStyle=hexA(COL.amber,0.38); ctx.lineWidth=1.4; ctx.stroke();
+      txt('端点必须是自打印程序', 948, 718, {s:23,w:700,f:ZH,c:COL.amber});
+      txt('不携带下一棒全文，运行时重建自己（自引用）', 948, 754, {s:21,w:500,f:ZH,c:'rgba(235,244,240,0.95)'});
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function c32(t){
+  if(t<130||t>=158) return;
+  subhead('03 · 3.2 方案 B · 无 Q 原型（本机实测）','qfree-ring：去掉共享表，仍然闭合',t,130.35,COL.cyan,157.9);
+  const a=fade(t,130.25,157.95,0.35,0.45);
+  if(a<=0.002) return;
+  ctx.save(); ctx.globalAlpha=a;
+
+  // left code card
+  const ca=smooth(130.6,131.0,t);
+  if(ca>0.002){
+    ctx.save(); ctx.globalAlpha*=ca;
+    const dy=slideY(t,130.6,0.6);
+    card(96,252+dy,700,318,{accent:COL.cyan});
+    txt('demo/qfree-ring/run.mjs · JS 生成器（摘录）', 124, 286+dy, {s:16,w:600,f:ZH,c:COL.dim});
+    const code=[
+      'f=()=>{',
+      "const F='f='+f.toString()+';f()\\n';",
+      'const cW=…, bashW=…, javaW=…, goW=…;',
+      'process.stdout.write(goW(cW(bashW(javaW(F)))));',
+      '};f()'
+    ];
+    drawCodeBlock(code,124,330+dy,{s:19,lh:32,maxW:644,hl:['f.toString()'],hlc:COL.pink,color:'#D9EAE3'});
+    ctx.restore();
+  }
+  const na=smooth(132.6,133.0,t);
+  if(na>0.002){
+    ctx.save(); ctx.globalAlpha*=na;
+    txt('f.toString()：运行时取回 f 自己的源码，重建整圈程序', 124, 512, {s:20,w:500,f:ZH,c:'rgba(226,238,234,0.95)'});
+    txt('其余 4 种语言只做字面量包装：cW / bashW / javaW / goW', 124, 546, {s:20,w:500,f:ZH,c:COL.dim});
+    ctx.restore();
+  }
+  const wraps=[['cW → C','C'],['bashW → Bash','Bash'],['javaW → Java','Java'],['goW → Go','Go']];
+  let wx=96;
+  for(let k=0;k<wraps.length;k++){
+    const wa=smooth(133.4+k*0.16,133.75+k*0.16,t);
+    const ww=pill(wraps[k][0],wx,582,{s:18,px:16,h:36,c:langCol(wraps[k][1]),a:wa});
+    wx+=ww+12;
+  }
+
+  // right ring
+  const ra=smooth(130.55,131.05,t);
+  if(ra>0.002){
+    const cx=1370, cy=420, R=160;
+    const langs=D.qfChain.map(x=>x.lang);
+    const subs=D.qfChain.map(x=>fmtInt(x.bytes)+' B');
+    const labels=[
+      {t:'字面包装', c:hexA(COL.pink,0.80), zh:true},
+      {t:'字面包装', c:hexA(COL.violet,0.82), zh:true},
+      {t:'字面包装', c:hexA(COL.cyan,0.82), zh:true},
+      {t:'字面包装', c:hexA(COL.mint,0.82), zh:true},
+      {t:'f.toString()', c:COL.pink, zh:false}
+    ];
+    drawLangRing(cx,cy,R,langs,{nodeR:44,fs:15,startDeg:-54,alpha:ra,subs:subs,edgeLabels:labels,labelOff:40,labelSize:15,hotEdge:4});
+    ctx.save(); ctx.globalAlpha*=smooth(131.0,131.5,t);
+    txt('无共享表', cx, cy-48, {s:19,w:700,a:'center',f:ZH,c:COL.cyan});
+    txt('7,147 B', cx, cy+2, {s:42,w:700,a:'center',c:'#F4F9F7'});
+    txt('5 份源码合计', cx, cy+34, {s:16,w:500,a:'center',f:ZH,c:COL.dim});
+    ctx.restore();
+  }
+  // bottom comparison card
+  const ba=smooth(136.0,136.4,t);
+  if(ba>0.002){
+    ctx.save(); ctx.globalAlpha*=ba;
+    card(96,640,1728,204,{accent:COL.cyan});
+    txt('qfree-ring：6 阶段（本机实测）', 126, 672, {s:18,w:700,f:ZH,c:COL.cyan});
+    const qs=D.qfree.stages;
+    const baseY=802, maxH=102, maxV=7147;
+    const x0=140, bw=54, gap=30;
+    for(let k=0;k<qs.length;k++){
+      const v=qs[k].totalBytes;
+      const ga=easeOutCubic(clamp((t-(136.4+k*0.18))/0.55));
+      const h=Math.max(5,(v/maxV)*maxH*ga);
+      const bx=x0+k*(bw+gap);
+      const colr=(k===5)?COL.amber:COL.cyan;
+      ctx.fillStyle=hexA(colr,(k===4||k===5)?0.82:0.34);
+      rr(bx,baseY-h,bw,h,5); ctx.fill();
+      if(k===4||k===5){ ctx.strokeStyle=hexA(colr,0.8); ctx.lineWidth=1.2; rr(bx,baseY-h,bw,h,5); ctx.stroke(); }
+      txt(fmtInt(v), bx+bw/2, baseY-h-8, {s:12.5,w:600,a:'center',c:hexA(colr,0.95)});
+      txt('q'+(k+1), bx+bw/2, baseY+22, {s:15,w:600,a:'center',c:COL.dim});
+    }
+    txt('q5 · 5 语言完整环', 664, 694, {s:17,w:600,f:ZH,c:COL.cyan});
+    txt('7,147 B', 664, 724, {s:24,w:700,c:'#F4F9F7'});
+    txt('q6 · 把 Go 插到中间', 664, 762, {s:17,w:600,f:ZH,c:COL.amber});
+    txt('6,914 B · 仍然闭合', 664, 792, {s:20,w:700,f:ZH,c:'#F4F9F7'});
+    ctx.strokeStyle='rgba(130,170,180,0.18)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(996,656); ctx.lineTo(996,828); ctx.stroke();
+    txt('和方案 A 比体积（5 种语言）', 1024, 672, {s:18,w:700,f:ZH,c:COL.mint});
+    const rowA=smooth(141.0,141.4,t), rowB=smooth(141.8,142.2,t);
+    const BX=1172, BW=480;
+    if(rowA>0.002){
+      ctx.save(); ctx.globalAlpha*=rowA;
+      txt('A · 共享表 Q', 1024, 709, {s:17,w:600,f:ZH,c:COL.mint});
+      rr(BX,691,BW,24,6); ctx.fillStyle='rgba(140,180,190,0.12)'; ctx.fill();
+      const wA=BW*easeOutCubic(clamp((t-141.0)/0.6));
+      rr(BX,691,Math.max(4,wA),24,6); ctx.fillStyle=hexA(COL.mint,0.78); ctx.fill();
+      txt('21,517 B', BX+BW+14, 710, {s:20,w:700,c:COL.mint});
+      ctx.restore();
+    }
+    if(rowB>0.002){
+      ctx.save(); ctx.globalAlpha*=rowB;
+      txt('B · 无 Q 生成器', 1024, 761, {s:17,w:600,f:ZH,c:COL.cyan});
+      rr(BX,743,BW,24,6); ctx.fillStyle='rgba(140,180,190,0.12)'; ctx.fill();
+      const fullW=BW*7147/21517;
+      const wB=Math.max(4,fullW*easeOutCubic(clamp((t-141.8)/0.6)));
+      rr(BX,743,wB,24,6); ctx.fillStyle=hexA(COL.cyan,0.85); ctx.fill();
+      txt('7,147 B（33%）', BX+fullW+14, 762, {s:20,w:700,c:COL.cyan});
+      ctx.restore();
+    }
+    const na2=smooth(142.8,143.2,t);
+    if(na2>0.002){
+      txt('Q = 3,913 B × 5 份 = 19,565 B（占环内源码 90.9%）', 1024, 800, {s:17,w:600,f:ZH,c:hexA(COL.amber,na2)});
+      txt('qfree：7,147 B = 方案 A 的 33%', 1024, 826, {s:17,w:500,f:ZH,c:hexA(COL.dim,na2)});
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawNestStack(cx,cy,p){
+  const N=10;
+  for(let i=0;i<N;i++){
+    const s=lerp(1.0,0.30,i/(N-1));
+    const w=720*s, h=286*s;
+    const la=smooth(i*0.075, i*0.075+0.12, p);
+    if(la<=0.002) continue;
+    ctx.save(); ctx.globalAlpha*=la;
+    rr(cx-w/2,cy-h/2,w,h,Math.max(6,18*s));
+    if(i===0){ ctx.fillStyle=hexA(COL.violet,0.07); }
+    else { ctx.fillStyle='rgba(12,18,24,0.92)'; }
+    ctx.fill();
+    ctx.strokeStyle=hexA(i%2===0?COL.violet:COL.cyan, 0.82 - i*0.03);
+    ctx.lineWidth=i===0?2.2:1.6;
+    ctx.stroke();
+    ctx.restore();
+  }
+  const sa=smooth(0.70,0.88,p);
+  if(sa>0.002){
+    const w=228,h=46;
+    ctx.save(); ctx.globalAlpha*=sa;
+    rr(cx-w/2,cy-h/2,w,h,12);
+    ctx.fillStyle='rgba(8,12,16,0.92)'; ctx.fill();
+    ctx.strokeStyle=hexA(COL.mint,0.75); ctx.lineWidth=1.6; ctx.stroke();
+    txt('eval$s=%q(#$s)', cx, cy+7, {s:19,w:700,a:'center',c:COL.mint});
+    ctx.restore();
+  }
+}
+
+function c33(t){
+  if(t<158||t>=186) return;
+  subhead('03 · 3.3 方案 D · QR.rb（源码阅读）','QR.rb 本来就没有共享表',t,158.35,COL.violet,185.9);
+  drawSourceChip(t, fade(t,158.4,185.6,0.4,0.4));
+  const a=fade(t,158.3,185.95,0.35,0.45);
+  if(a<=0.002) return;
+  ctx.save(); ctx.globalAlpha=a;
+
+  // left code card
+  const ca=smooth(158.5,158.9,t);
+  if(ca>0.002){
+    ctx.save(); ctx.globalAlpha*=ca;
+    const dy=slideY(t,158.5,0.6);
+    card(96,258+dy,880,244,{accent:COL.violet});
+    txt('src/QR.rb.gen.rb · 生成脚本（本机源码摘录，带行号）', 124, 292+dy, {s:16,w:600,f:ZH,c:COL.dim});
+    const inj=D.snippets.inject, sc=D.snippets.seedComment;
+    drawCodeBlock([inj.text],124,344+dy,{s:19,lh:36,numbers:true,startLine:inj.line,numW:58,hl:['"eval$s=%q(#$s)"'],hlc:COL.violet,maxW:762});
+    txt('⋮', 124+58+8, 382+dy, {s:22,c:COL.faint});
+    drawCodeBlock([sc.text],124,420+dy,{s:17,lh:36,numbers:true,startLine:sc.line,numW:58,maxW:762,color:'rgba(170,196,204,0.86)'});
+    txt('由内向外套 127 层（第 128 棒不进折叠）：最内层是种子 "eval$s=%q(#$s)"', 124, 474+dy, {s:19,w:500,f:ZH,c:COL.dim});
+    ctx.restore();
+  }
+
+  // three mini cards
+  const minis=[
+    {t0:161.4, title:'ABBREV · 12 项缩写', line1:'ABBREV = {', line2:'?~ => [" ", "g"]', mono:true, col:COL.amber},
+    {t0:162.8, title:'rp · Re-Pair', line1:'code-gen.rb:76 · 字节对编码', line2:'部分语言用它压短上一棒', mono:false, col:COL.mint},
+    {t0:164.2, title:'uroboros.txt', line1:'59 行 × 211 列蛇形模板', line2:'在 # 处挖洞，把代码切段藏进去', mono:false, col:COL.violet}
+  ];
+  for(let k=0;k<minis.length;k++){
+    const m=minis[k];
+    const ma=smooth(m.t0,m.t0+0.4,t);
+    if(ma<=0.002) continue;
+    const x=96+k*292;
+    ctx.save(); ctx.globalAlpha*=ma;
+    card(x,518,276,128,{accent:m.col});
+    txt(fitText(m.title,244,{s:18,w:700,f:ZH}), x+18, 552, {s:fitSize(m.title,244,{s:18,w:700,f:ZH},13),w:700,f:ZH,c:m.col});
+    if(m.mono){
+      txt(m.line1, x+18, 588, {s:16,w:600,c:'rgba(226,238,234,0.95)'});
+      txt(m.line2, x+18, 614, {s:16,w:500,c:COL.dim});
+    }else{
+      txt(fitText(m.line1,240,{s:16,w:500,f:ZH}), x+18, 588, {s:fitSize(m.line1,240,{s:16,w:500,f:ZH},13),w:500,f:ZH,c:'rgba(226,238,234,0.95)'});
+      txt(fitText(m.line2,240,{s:16,w:500,f:ZH}), x+18, 614, {s:fitSize(m.line2,240,{s:16,w:500,f:ZH},13),w:500,f:ZH,c:COL.dim});
+    }
+    ctx.restore();
+  }
+
+  // left bottom notes
+  const n1=smooth(166.0,166.5,t), n2=smooth(167.2,167.7,t);
+  if(n1>0.002){
+    ctx.save(); ctx.globalAlpha*=n1;
+    ctx.beginPath(); ctx.arc(104,702,4,0,Math.PI*2); ctx.fillStyle=COL.violet; ctx.fill();
+    txt('$s 是最内层要打印的内容 → 生成后只检查一次（第 137 行注释）', 120, 710, {s:21,w:500,f:ZH,c:'rgba(226,238,234,0.95)'});
+    ctx.restore();
+  }
+  if(n2>0.002){
+    ctx.save(); ctx.globalAlpha*=n2;
+    ctx.beginPath(); ctx.arc(104,742,4,0,Math.PI*2); ctx.fillStyle=COL.violet; ctx.fill();
+    txt('绕完 128 棒，打印回 QR.rb 自己的 '+fmtInt(D.qr.bytes)+' 字节', 120, 750, {s:21,w:500,f:ZH,c:'rgba(226,238,234,0.95)'});
+    ctx.restore();
+  }
+
+  // right nested stack
+  const sa=smooth(162.0,162.4,t);
+  if(sa>0.002){
+    const p=easeInOutCubic(clamp((t-162.0)/(171.2-162.0)));
+    const nFold=Math.round(p*127);
+    ctx.save(); ctx.globalAlpha*=sa;
+    txt('已折叠 '+pad3(nFold)+' / 127 层', 1422, 244, {s:24,w:700,a:'center',f:ZH,c:COL.violet});
+    drawNestStack(1422,428,p);
+    ctx.restore();
+  }
+
+  // QR card
+  const qa=smooth(173.4,173.9,t);
+  if(qa>0.002){
+    ctx.save(); ctx.globalAlpha*=qa;
+    card(1020,620,804,222,{accent:COL.violet});
+    txt(fmtInt(D.qr.bytes)+' B', 1052, 706, {s:62,w:700,c:'#F4F9F7'});
+    txt('QR.rb 全文 · 1 个 Ruby 文件', 1052, 744, {s:21,w:500,f:ZH,c:COL.dim});
+    txt('sha256 '+D.qr.sha12+'…', 1052, 778, {s:18,w:500,c:COL.dim});
+    pill('本机读文件实测', 1052, 794, {s:16,zh:true,px:14,h:30,c:COL.mint});
+    ctx.strokeStyle='rgba(130,170,180,0.18)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(1348,644); ctx.lineTo(1348,820); ctx.stroke();
+    txt('128', 1586, 712, {s:84,w:700,a:'center',c:COL.violet});
+    txt('种语言 · 127 层嵌套 + 1 棒种子', 1586, 756, {s:18,w:600,f:ZH,a:'center',c:'rgba(226,238,234,0.92)'});
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function c34(t){
+  if(t<186||t>=202) return;
+  subhead('03 · 3.4 四方案对照','四种方案，一张桌子',t,186.35,COL.cyan,201.9);
+  const a=fade(t,186.3,201.95,0.35,0.45);
+  if(a<=0.002) return;
+  ctx.save(); ctx.globalAlpha=a;
+  const X=96, Y=282, CW=[200,380,380,380,388], RH=86, HH=86;
+  const cols=[COL.dim,COL.mint,COL.cyan,COL.amber,COL.violet];
+  const heads=[
+    {t:'维度', sub:''},
+    {t:'A · 共享表 Q', sub:'demo/chrono-relay'},
+    {t:'B · 无 Q 生成器', sub:'demo/qfree-ring'},
+    {t:'C · 纯字面嵌套', sub:'不可闭环'},
+    {t:'D · QR.rb', sub:'嵌套 + 种子 + 压缩'}
+  ];
+  const rows=[
+    [{t:'需要 Q 吗？'},{t:'需要（核心）',c:COL.mint},{t:'不需要',c:COL.cyan},{t:'不需要',c:COL.amber},{t:'不需要',c:COL.violet}],
+    [{t:'闭环机制'},
+      {t:'Q 里的 hex 模板 + 每棒转义',sub:'程序只带数据和最小壳'},
+      {t:'JS 自引用 f.toString() + 字面包装',sub:'5 种语言各一层包装器'},
+      {t:'无：数学证明不可能',sub:'纯字面嵌套严格递减'},
+      {t:'种子自引用 + 127 层嵌套',sub:'CodeGen 的 PREV 洞'}],
+    [{t:'插入一种语言'},
+      {t:'Q += 2 段模板，所有程序重算',sub:'改一处，全环重生成'},
+      {t:'在 f 外再包一层包装器',sub:'只加函数，不改共享数据'},
+      {t:'—',c:COL.faint},
+      {t:'加 1 个 CodeGen 子类',sub:'写模板 + check'}],
+    [{t:'体积'},
+      {t:'5 语言 · 21,517 B',c:COL.mint,sub:'Q 占 90.9%（19,565 B）'},
+      {t:'5 语言 · 7,147 B',c:COL.cyan,sub:'方案 A 的 33%'},
+      {t:'—',c:COL.faint},
+      {t:'128 语言 · 13,725 B',c:COL.violet,sub:'单个 Ruby 文件'}],
+    [{t:'本机状态'},
+      {t:'✓ 实测 6 阶段全过',c:COL.mint},
+      {t:'✓ 实测 6 阶段全过',c:COL.cyan},
+      {t:'数学证明（不可闭环）',c:COL.amber},
+      {t:'源码阅读 · 未运行 128 步',c:COL.violet,sub:'本机无 Ruby'}]
+  ];
+  const colX=[0]; for(let j=1;j<CW.length;j++) colX[j]=colX[j-1]+CW[j-1];
+  card(X,Y,1728,HH+5*RH,{r:16,fill0:'rgba(14,22,27,0.90)',fill1:'rgba(10,16,20,0.90)'});
+  const ha=smooth(186.5,186.9,t);
+  if(ha>0.002){
+    ctx.save(); ctx.globalAlpha*=ha;
+    for(let j=0;j<5;j++){
+      const cx=X+colX[j]+20;
+      txt(heads[j].t, cx, Y+42, {s:22,w:700,f:ZH,c:cols[j]});
+      if(heads[j].sub) txt(heads[j].sub, cx, Y+68, {s:15,w:500,c:COL.faint});
+    }
+    ctx.restore();
+  }
+  ctx.strokeStyle='rgba(130,170,180,0.20)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(X+1,Y+HH); ctx.lineTo(X+1727,Y+HH); ctx.stroke();
+  for(let j=1;j<5;j++){
+    ctx.beginPath(); ctx.moveTo(X+colX[j],Y+HH); ctx.lineTo(X+colX[j],Y+HH+5*RH); ctx.stroke();
+  }
+  for(let i=0;i<5;i++){
+    const t0=187.4+i*0.62;
+    const ra=smooth(t0,t0+0.4,t);
+    if(ra<=0.002) continue;
+    const ry=Y+HH+i*RH;
+    const dy=(1-easeOutCubic(clamp((t-t0)/0.5)))*12;
+    ctx.save(); ctx.globalAlpha*=ra;
+    if(i>0){
+      ctx.strokeStyle='rgba(130,170,180,0.12)';
+      ctx.beginPath(); ctx.moveTo(X+1,ry); ctx.lineTo(X+1727,ry); ctx.stroke();
+    }
+    for(let j=0;j<5;j++){
+      const cell=rows[i][j];
+      const cx=X+colX[j]+20, maxW=CW[j]-40;
+      if(j===0){ txt(cell.t, cx, ry+50+dy, {s:22,w:700,f:ZH,c:COL.dim}); continue; }
+      const mainSize=fitSize(cell.t,maxW,{s:21,w:600,f:ZH},15);
+      txt(cell.t, cx, (cell.sub?ry+40:ry+52)+dy, {s:mainSize,w:600,f:ZH,c:cell.c||'rgba(232,244,239,0.96)'});
+      if(cell.sub){
+        const sub=fitText(cell.sub,maxW,{s:15.5,w:500,f:ZH});
+        txt(sub, cx, ry+66+dy, {s:15.5,w:500,f:ZH,c:'rgba(143,166,175,0.95)'});
+      }
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function c35(t){
+  if(t<202||t>=225) return;
+  subhead('03 · 3.5 落点','Q 不是必需品，是工程折中',t,202.35,COL.cyan,224.9);
+  const a=fade(t,202.3,224.95,0.35,0.45);
+  if(a<=0.002) return;
+  ctx.save(); ctx.globalAlpha=a;
+  const cards=[
+    {x:96, t0:202.7, col:COL.mint, title:'A · 共享表 Q', big:'21,517 B',
+     bullets:['用体积换统一插入','每棒可读，不用写自引用','代价：Q 被抄 5 遍，占 90.9%']},
+    {x:678, t0:203.5, col:COL.cyan, title:'B · 无 Q 原型', big:'7,147 B',
+     bullets:['把自引用交给 JS 的 f.toString()','其余语言只做字面包装','纯字面嵌套闭不了环 → 必须有自重建端点']},
+    {x:1260, t0:204.3, col:COL.violet, title:'D · QR.rb', big:'13,725 B',
+     bullets:['128 种语言，1 个 Ruby 文件','自引用种子 + 127 层嵌套','再靠 ABBREV / Re-Pair / uroboros 压缩']}
+  ];
+  for(const c of cards){
+    const ca=smooth(c.t0,c.t0+0.42,t);
+    if(ca<=0.002) continue;
+    const dy=(1-easeOutCubic(clamp((t-c.t0)/0.55)))*26;
+    ctx.save(); ctx.globalAlpha*=ca;
+    card(c.x,290+dy,564,272,{accent:c.col});
+    txt(c.title, c.x+28, 334+dy, {s:24,w:700,f:ZH,c:c.col});
+    const bs=fitSize(c.big,508,{s:46,w:700},28);
+    txt(c.big, c.x+28, 400+dy, {s:bs,w:700,c:'#F4F9F7'});
+    ctx.strokeStyle=hexA(c.col,0.28); ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(c.x+28,422+dy); ctx.lineTo(c.x+536,422+dy); ctx.stroke();
+    for(let i=0;i<c.bullets.length;i++){
+      ctx.beginPath(); ctx.arc(c.x+34, 456+dy+i*31-6, 4, 0, Math.PI*2); ctx.fillStyle=c.col; ctx.fill();
+      const b=c.bullets[i];
+      const bsz=fitSize(b,484,{s:19,w:500,f:ZH},14);
+      txt(b, c.x+50, 456+dy+i*31, {s:bsz,w:500,f:ZH,c:'rgba(226,238,234,0.95)'});
+    }
+    ctx.restore();
+  }
+  const qa=smooth(206.8,207.3,t);
+  if(qa>0.002){
+    ctx.save(); ctx.globalAlpha*=qa;
+    const sc=0.88+0.12*easeOutCubic(clamp((t-206.8)/0.55));
+    ctx.translate(W/2,664); ctx.scale(sc,sc);
+    txt('Q 是折中，不是必需', 0, 0, {s:68,w:700,f:ZH,a:'center',c:'#F4F9F7'});
+    ctx.restore();
+  }
+  const sa=smooth(208.4,208.9,t);
+  if(sa>0.002) txt('纯字面嵌套闭不了环 · 无 Q 靠自引用端点 · 128 种靠种子 + 压缩', W/2, 734, {s:26,w:500,f:ZH,a:'center',c:hexA(COL.dim,sa)});
+  const fa=smooth(210.6,211.1,t);
+  if(fa>0.002) txt('两个原型都只做到 5 种语言、6 阶段；128 种目前只有 QR.rb 的源码路线。', W/2, 786, {s:20,w:500,f:ZH,a:'center',c:hexA(COL.faint,fa)});
+  ctx.restore();
+}
+
+// ---------- C4: closing + teaser + credits ----------
+function drawYearChain(order, x, y, s, a, centered){
+  const parts=[];
+  for(let i=0;i<order.length;i++){
+    parts.push({t:order[i]+' '+YEAR[order[i]],c:langCol(order[i]),w:700});
+    parts.push({t:' → ',c:COL.faint,w:500});
+  }
+  parts.push({t:order[0],c:langCol(order[0]),w:700});
+  let total=0; for(const p of parts) total+=meas(p.t,{s:s,w:p.w});
+  let xx=centered?(x-total/2):x;
+  ctx.save(); if(a!==undefined) ctx.globalAlpha*=a;
+  for(const p of parts){ const st={s:s,w:p.w,c:p.c}; txt(p.t,xx,y,st); xx+=meas(p.t,st); }
+  ctx.restore();
+}
+function c41(t){
+  if(t<225||t>=240) return;
+  subhead('04 · 闭环','插入之后，它仍然打印回自己',t,225.35,COL.mint,239.9);
+  const a=fade(t,225.3,239.95,0.35,0.45);
+  if(a<=0.002) return;
+  ctx.save(); ctx.globalAlpha=a;
+  const st5=D.q.stages[4];
+  const cx=960, cy=500, R=222;
+  const ra=smooth(225.5,226.3,t);
+  drawLangRing(cx,cy,R,st5.order,{nodeR:54,alpha:ra,fresh:''});
+  if(ra>0.002){
+    ctx.save(); ctx.globalAlpha*=ra;
+    for(let k=0;k<st5.order.length;k++){
+      const off=(((t*46 + k*17) % 72) + 72) % 72 - 36;
+      if(Math.abs(off)>16) continue;
+      const ang=-90 + k*72 + 36 + off;
+      const p=polar(cx,cy,R,ang);
+      const col=langCol(st5.order[k]);
+      ctx.beginPath(); ctx.arc(p[0],p[1],5,0,Math.PI*2);
+      ctx.fillStyle=hexA(col,0.92); ctx.shadowColor=col; ctx.shadowBlur=14; ctx.fill();
+      ctx.shadowBlur=0;
+    }
+    ctx.restore();
+  }
+  const ca=smooth(227.0,227.5,t);
+  if(ca>0.002){
+    ctx.save(); ctx.globalAlpha*=ca;
+    txt('5/5 ✓', cx, cy, {s:60,w:700,a:'center',c:COL.mint});
+    txt('逐字节闭合 · 第二圈仍成立', cx, cy+42, {s:21,w:600,a:'center',f:ZH,c:'rgba(235,244,240,0.95)'});
+    txt('本机实测 6 阶段', cx, cy+72, {s:17,w:500,a:'center',f:ZH,c:COL.dim});
+    ctx.restore();
+  }
+  const ya=smooth(228.4,228.9,t);
+  if(ya>0.002) drawYearChain(st5.order, cx, 800, 24, ya, true);
+  ctx.restore();
+}
+function c42(t){
+  if(t<240||t>=254) return;
+  const a=fade(t,240.0,253.95,0.45,0.45);
+  if(a<=0.002) return;
+  ctx.save(); ctx.globalAlpha=a;
+  const dy=slideY(t,240.0,0.6);
+  const X=240, Y=224, CW=1440, CH=560;
+  card(X,Y+dy,CW,CH,{r:22,shadow:30,accent:COL.amber});
+  txt('片尾预告 · TEASER', X+40, 288+dy, {s:22,w:700,c:COL.amber,ls:4});
+  txt('原型已在本机跑通 · 6 阶段 × 2', X+CW-40, 288+dy, {s:17,w:600,a:'right',f:ZH,c:COL.mint});
+  txt('Chrono-Relay 年代接力', X+40, 376+dy, {s:64,w:700,f:ZH,c:'#F4F9F7'});
+  txt('按首次发布年份排成环：C → Bash → Java → JavaScript → Go → C', X+40, 434+dy, {s:27,w:500,f:ZH,c:COL.dim});
+  drawYearChain(['C','Bash','Java','JavaScript','Go'], X+40, 486+dy, 29, 1, false);
+  // two prototype cards
+  const card1=smooth(241.0,241.5,t), card2=smooth(242.0,242.5,t);
+  const proto=[
+    {x:X+36, ca:card1, col:COL.mint, name:'demo/chrono-relay',
+      l1:'共享表 Q · 6 阶段插入', l2:'5 语言闭环 · Q = 3,913 B', l3:'第二圈仍逐字节相同'},
+    {x:X+740, ca:card2, col:COL.cyan, name:'demo/qfree-ring',
+      l1:'去掉共享表 · JS f.toString() 自源', l2:'5 语言 · 7,147 B（A 的 33%）', l3:'同样是 6 阶段全过'}
+  ];
+  for(const p of proto){
+    if(p.ca<=0.002) continue;
+    ctx.save(); ctx.globalAlpha*=p.ca;
+    const px=p.x, py=506+dy;
+    rr(px,py,660,160,14);
+    ctx.fillStyle=hexA(p.col,0.06); ctx.fill();
+    ctx.strokeStyle=hexA(p.col,0.35); ctx.lineWidth=1.4; ctx.stroke();
+    txt(p.name, px+22, py+44, {s:26,w:700,c:p.col});
+    txt(p.l1, px+22, py+88, {s:21,w:600,f:ZH,c:'rgba(235,244,240,0.95)'});
+    txt(p.l2, px+22, py+118, {s:19,w:500,f:ZH,c:COL.dim});
+    txt(p.l3, px+22, py+146, {s:19,w:500,f:ZH,c:COL.dim});
+    ctx.restore();
+  }
+  const ca=smooth(243.2,243.6,t);
+  if(ca>0.002){
+    ctx.save(); ctx.globalAlpha*=ca;
+    txt('$ node demo/chrono-relay/run.mjs  &&  node demo/qfree-ring/run.mjs', X+40, 716+dy, {s:19,w:500,c:COL.dim});
+    txt('原型只是片尾预告：正片主题仍然是「在自打印里插进一种语言」。', X+40, 756+dy, {s:22,w:600,f:ZH,c:COL.amber});
+    ctx.restore();
+  }
+  ctx.restore();
+}
+function c43(t){
+  if(t<254) return;
+  const a=smooth(254.1,254.6,t);
+  if(a<=0.002) return;
+  ctx.save(); ctx.globalAlpha=a;
+  txt('在自打印里插进一种语言', W/2, 384, {s:74,w:700,f:ZH,a:'center',c:'#F4F9F7'});
+  txt('Quine Relay 视频系列 · 02', W/2, 450, {s:28,w:600,f:ZH,a:'center',c:COL.mint,ls:2});
+  ctx.fillStyle=hexA(COL.mint,0.6); ctx.fillRect(W/2-50,482,100,3);
+  txt('Based on mame/quine-relay', W/2, 536, {s:24,w:500,a:'center',c:COL.dim});
+  txt('github.com/mame/quine-relay', W/2, 574, {s:24,w:600,a:'center',c:COL.mint});
+  txt('MIT License · Yusuke Endoh (@mametter), @hirekoke', W/2, 618, {s:20,w:500,a:'center',c:COL.faint});
+  txt('本机实测：demo/chrono-relay · demo/qfree-ring（各 6 阶段）｜源码阅读：QR.rb 128 步（本机无 Ruby，未运行）', W/2, 716, {s:20,w:500,f:ZH,a:'center',c:COL.dim});
+  ctx.restore();
+}
+function sceneC3(t){
+  if(t>=115 && t<130) c31(t);
+  if(t>=130 && t<158) c32(t);
+  if(t>=158 && t<186) c33(t);
+  if(t>=186 && t<202) c34(t);
+  if(t>=202 && t<225) c35(t);
+}
+function sceneC4(t){
+  if(t>=225 && t<240) c41(t);
+  if(t>=240 && t<254) c42(t);
+  if(t>=254) c43(t);
+}
+
+// ---------- render ----------
+function render(t){
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.globalAlpha=1;
+  ctx.globalCompositeOperation='source-over';
+  ctx.shadowBlur=0; ctx.shadowColor='transparent';
+  ctx.letterSpacing='0px';
+  ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+  ctx.drawImage(bgCanvas,0,0);
+  drawDust(t);
+  sceneC0(t); sceneC1(t); sceneC2(t); sceneC3(t); sceneC4(t);
+  drawCurtain(t);
+  drawChrome(t);
+  drawSubs(t);
+}
+
+// ---------- preview UI ----------
+function setupUI(){
+  const btn=document.getElementById('play'), seek=document.getElementById('seek'), tc=document.getElementById('tc');
+  seek.max=String(TOTAL-1);
+  let playing=true, curT=0, last=performance.now();
+  const sync=function(){ btn.textContent=playing?'❚❚':'▶'; };
+  btn.onclick=function(){ playing=!playing; last=performance.now(); sync(); };
+  seek.oninput=function(){ playing=false; curT=(+seek.value)/FPS; sync(); };
+  window.addEventListener('keydown',function(e){
+    if(e.code==='Space'){ e.preventDefault(); playing=!playing; last=performance.now(); sync(); }
+    if(e.code==='ArrowRight'){ playing=false; curT=clamp(curT+1/FPS,0,DUR-1/FPS); sync(); }
+    if(e.code==='ArrowLeft'){ playing=false; curT=clamp(curT-1/FPS,0,DUR-1/FPS); sync(); }
+  });
+  const loop=function(now){
+    const dt=Math.min(0.1,(now-last)/1000); last=now;
+    if(playing){ curT+=dt; if(curT>=DUR) curT-=DUR; }
+    render(curT);
+    seek.value=String(Math.round(curT*FPS)%TOTAL);
+    tc.textContent=curT.toFixed(2).padStart(6,'0')+' / '+DUR.toFixed(2);
+    requestAnimationFrame(loop);
+  };
+  sync(); requestAnimationFrame(loop);
+}
+
+async function init(){
+  buildBackground();
+  buildDust();
+  try{
+    await Promise.all([
+      document.fonts.load('600 46px Consolas'),
+      document.fonts.load('700 46px Consolas'),
+      document.fonts.load('600 40px "Microsoft YaHei"'),
+      document.fonts.load('700 40px "Microsoft YaHei"')
+    ]);
+    await document.fonts.ready;
+  }catch(e){}
+  render(0);
+  window.__grab=function(frame,fmt,q){ render(frame/FPS); return canvas.toDataURL(fmt||'image/jpeg',q||0.94); };
+  window.__renderAt=function(sec){ render(sec); return true; };
+  window.__frames=TOTAL; window.__fps=FPS; window.__holes=0;
+  window.__ready=true;
+  if(!EXPORT) setupUI();
+}
+init();
+})();
+</script>
+</body>
+</html>

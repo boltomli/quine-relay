@@ -62,14 +62,19 @@
   }).join('');
 
   // ---- episodes ---------------------------------------------------------
-  // 视频链接预留位：videoUrl 为空时显示占位框；填入后自动变成播放入口，
-  // 填了 embedUrl 则直接嵌入播放器。
+  // 视频链接：二者都为空时显示占位框；填了 embedUrl 直接嵌入播放器，
+  // 若同时填了 videoUrl，在播放器下方附“在 B 站打开”的外链。
   function videoSlot(ep) {
     if (ep.embedUrl) {
-      return '<div class="video-slot is-embed">' +
-        '<iframe src="' + esc(ep.embedUrl) + '" title="' + esc(ep.title) + ' 视频" loading="lazy" allowfullscreen ' +
+      var open = ep.videoUrl
+        ? '<a class="video-open" href="' + esc(ep.videoUrl) + '" target="_blank" rel="noopener">' +
+          '<span>在 B 站打开</span><small>' + esc(ep.videoUrl) + '</small><span aria-hidden="true">↗</span></a>'
+        : '';
+      return '<div class="video-embed">' +
+        '<div class="video-slot is-embed">' +
+        '<iframe src="' + esc(ep.embedUrl) + '" title="' + esc(ep.title) + ' 视频" loading="lazy" scrolling="no" frameborder="0" allowfullscreen ' +
         'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"></iframe>' +
-        '</div>';
+        '</div>' + open + '</div>';
     }
     if (ep.videoUrl) {
       return '<a class="video-slot is-link" href="' + esc(ep.videoUrl) + '" target="_blank" rel="noopener">' +

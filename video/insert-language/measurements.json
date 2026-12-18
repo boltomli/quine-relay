@@ -1,0 +1,598 @@
+{
+  "meta": {
+    "measured": "2026-12-18",
+    "platform": "win32",
+    "node": "v22.22.3",
+    "sources": [
+      "demo/chrono-relay/run/report.json",
+      "demo/qfree-ring/run/report.json"
+    ],
+    "note": "Snapshot of locally measured demo runs; extract-data.mjs re-checks live reports when present."
+  },
+  "q": {
+    "stages": [
+      {
+        "id": "stage1",
+        "title": "1 种：起点 = 自打印",
+        "insert": "C 打印它自己（quine）",
+        "order": [
+          "C"
+        ],
+        "tableBytes": 1509,
+        "hops": [
+          {
+            "hop": 1,
+            "lang": "C",
+            "year": "1972",
+            "bytes": 2263,
+            "sha256": "5dfe07115a02",
+            "target": "ring01_c.c",
+            "closes": true,
+            "match": true
+          }
+        ],
+        "totalBytes": 2263,
+        "lap2": null,
+        "ok": true
+      },
+      {
+        "id": "stage2",
+        "title": "2 种：把 Bash 插进自打印中间",
+        "insert": "C -> C 改为 C -> Bash -> C",
+        "order": [
+          "C",
+          "Bash"
+        ],
+        "tableBytes": 1879,
+        "hops": [
+          {
+            "hop": 1,
+            "lang": "C",
+            "year": "1972",
+            "bytes": 2063,
+            "sha256": "8a7caa0c6313",
+            "target": "ring02_bash.sh",
+            "closes": false,
+            "match": true
+          },
+          {
+            "hop": 2,
+            "lang": "Bash",
+            "year": "1989",
+            "bytes": 2633,
+            "sha256": "7d37c5276ed3",
+            "target": "ring01_c.c",
+            "closes": true,
+            "match": true
+          }
+        ],
+        "totalBytes": 4696,
+        "lap2": null,
+        "ok": true
+      },
+      {
+        "id": "stage3",
+        "title": "3 种：插入 Java",
+        "insert": "插到闭合边 Bash -> C 之间",
+        "order": [
+          "C",
+          "Bash",
+          "Java"
+        ],
+        "tableBytes": 3069,
+        "hops": [
+          {
+            "hop": 1,
+            "lang": "C",
+            "year": "1972",
+            "bytes": 3253,
+            "sha256": "f3584a5d4eb3",
+            "target": "ring02_bash.sh",
+            "closes": false,
+            "match": true
+          },
+          {
+            "hop": 2,
+            "lang": "Bash",
+            "year": "1989",
+            "bytes": 3663,
+            "sha256": "dcaa52cb6d56",
+            "target": "Ring03Java.java",
+            "closes": false,
+            "match": true
+          },
+          {
+            "hop": 3,
+            "lang": "Java",
+            "year": "1995",
+            "bytes": 3823,
+            "sha256": "b7ae39bc64df",
+            "target": "ring01_c.c",
+            "closes": true,
+            "match": true
+          }
+        ],
+        "totalBytes": 10739,
+        "lap2": null,
+        "ok": true
+      },
+      {
+        "id": "stage4",
+        "title": "4 种：插入 JavaScript",
+        "insert": "插到闭合边 Java -> C 之间",
+        "order": [
+          "C",
+          "Bash",
+          "Java",
+          "JavaScript"
+        ],
+        "tableBytes": 3367,
+        "hops": [
+          {
+            "hop": 1,
+            "lang": "C",
+            "year": "1972",
+            "bytes": 3551,
+            "sha256": "31fe95ce07c3",
+            "target": "ring02_bash.sh",
+            "closes": false,
+            "match": true
+          },
+          {
+            "hop": 2,
+            "lang": "Bash",
+            "year": "1989",
+            "bytes": 3961,
+            "sha256": "098f2791978a",
+            "target": "Ring03Java.java",
+            "closes": false,
+            "match": true
+          },
+          {
+            "hop": 3,
+            "lang": "Java",
+            "year": "1995",
+            "bytes": 3515,
+            "sha256": "48c9288e30d0",
+            "target": "ring04_javascript.mjs",
+            "closes": false,
+            "match": true
+          },
+          {
+            "hop": 4,
+            "lang": "JavaScript",
+            "year": "1995",
+            "bytes": 4121,
+            "sha256": "8e2ee70691bc",
+            "target": "ring01_c.c",
+            "closes": true,
+            "match": true
+          }
+        ],
+        "totalBytes": 15148,
+        "lap2": null,
+        "ok": true
+      },
+      {
+        "id": "stage5",
+        "title": "5 种：插入 Go（按年份的完整环）",
+        "insert": "插到闭合边 JavaScript -> C 之间",
+        "order": [
+          "C",
+          "Bash",
+          "Java",
+          "JavaScript",
+          "Go"
+        ],
+        "tableBytes": 3913,
+        "hops": [
+          {
+            "hop": 1,
+            "lang": "C",
+            "year": "1972",
+            "bytes": 4097,
+            "sha256": "31b4dc6b3009",
+            "target": "ring02_bash.sh",
+            "closes": false,
+            "match": true
+          },
+          {
+            "hop": 2,
+            "lang": "Bash",
+            "year": "1989",
+            "bytes": 4507,
+            "sha256": "c00d389daaae",
+            "target": "Ring03Java.java",
+            "closes": false,
+            "match": true
+          },
+          {
+            "hop": 3,
+            "lang": "Java",
+            "year": "1995",
+            "bytes": 4061,
+            "sha256": "aa8169513a38",
+            "target": "ring04_javascript.mjs",
+            "closes": false,
+            "match": true
+          },
+          {
+            "hop": 4,
+            "lang": "JavaScript",
+            "year": "1995",
+            "bytes": 4185,
+            "sha256": "635a14ce831a",
+            "target": "ring05_go.go",
+            "closes": false,
+            "match": true
+          },
+          {
+            "hop": 5,
+            "lang": "Go",
+            "year": "2009",
+            "bytes": 4667,
+            "sha256": "74220becf340",
+            "target": "ring01_c.c",
+            "closes": true,
+            "match": true
+          }
+        ],
+        "totalBytes": 21517,
+        "lap2": {
+          "sha256": "31b4dc6b3009",
+          "match": true
+        },
+        "ok": true
+      },
+      {
+        "id": "stage6",
+        "title": "对照：把 Go 插到环的中间",
+        "insert": "C 与 Bash 之间插入 Go（非闭合边）",
+        "order": [
+          "C",
+          "Go",
+          "Bash",
+          "Java",
+          "JavaScript"
+        ],
+        "tableBytes": 3913,
+        "hops": [
+          {
+            "hop": 1,
+            "lang": "C",
+            "year": "1972",
+            "bytes": 4185,
+            "sha256": "374bc9cb0a7e",
+            "target": "ring05_go.go",
+            "closes": false,
+            "match": true
+          },
+          {
+            "hop": 2,
+            "lang": "Go",
+            "year": "2009",
+            "bytes": 4097,
+            "sha256": "090cf6b3faae",
+            "target": "ring02_bash.sh",
+            "closes": false,
+            "match": true
+          },
+          {
+            "hop": 3,
+            "lang": "Bash",
+            "year": "1989",
+            "bytes": 4507,
+            "sha256": "86aaf6c0e518",
+            "target": "Ring03Java.java",
+            "closes": false,
+            "match": true
+          },
+          {
+            "hop": 4,
+            "lang": "Java",
+            "year": "1995",
+            "bytes": 4061,
+            "sha256": "e19f51ec19f4",
+            "target": "ring04_javascript.mjs",
+            "closes": false,
+            "match": true
+          },
+          {
+            "hop": 5,
+            "lang": "JavaScript",
+            "year": "1995",
+            "bytes": 4667,
+            "sha256": "57c29c94c934",
+            "target": "ring01_c.c",
+            "closes": true,
+            "match": true
+          }
+        ],
+        "totalBytes": 21517,
+        "lap2": null,
+        "ok": true
+      }
+    ],
+    "stage1Head": [
+      "#include <stdio.h>",
+      "#include <string.h>",
+      "#include <io.h>",
+      "#include <fcntl.h>",
+      "static const char *q = \"23696e636c756465203c737464696f2e683e0a23696e636c756465…",
+      "static int hv(char c) { return c <= '9' ? c - '0' : c - 'a' + 10; }",
+      "static void put(const char *h, size_t n) {",
+      "    size_t i;",
+      "    for (i = 0; i < n; i += 2) {"
+    ]
+  },
+  "qfree": {
+    "stages": [
+      {
+        "id": "q1",
+        "title": "1 种：JS 自打印（f.toString 自源）",
+        "order": [
+          "JavaScript"
+        ],
+        "expr": "F",
+        "hops": [
+          {
+            "hop": 1,
+            "lang": "JavaScript",
+            "year": "1995",
+            "bytes": 1107,
+            "sha256": "a8de54687d44",
+            "prints": "(closes ring) ring04_javascript.cjs",
+            "match": true
+          }
+        ],
+        "totalBytes": 1107,
+        "ok": true
+      },
+      {
+        "id": "q2",
+        "title": "2 种：插入 C",
+        "order": [
+          "C",
+          "JavaScript"
+        ],
+        "expr": "cW(F)",
+        "hops": [
+          {
+            "hop": 1,
+            "lang": "JavaScript",
+            "year": "1995",
+            "bytes": 1360,
+            "sha256": "c32f54b55555",
+            "prints": "ring01_c.c",
+            "match": true
+          },
+          {
+            "hop": 2,
+            "lang": "C",
+            "year": "1972",
+            "bytes": 1111,
+            "sha256": "4874af83a677",
+            "prints": "(closes ring) ring04_javascript.cjs",
+            "match": true
+          }
+        ],
+        "totalBytes": 2471,
+        "ok": true
+      },
+      {
+        "id": "q3",
+        "title": "3 种：插入 Bash",
+        "order": [
+          "C",
+          "Bash",
+          "JavaScript"
+        ],
+        "expr": "cW(bashW(F))",
+        "hops": [
+          {
+            "hop": 1,
+            "lang": "JavaScript",
+            "year": "1995",
+            "bytes": 1399,
+            "sha256": "86963115bfa6",
+            "prints": "ring01_c.c",
+            "match": true
+          },
+          {
+            "hop": 2,
+            "lang": "C",
+            "year": "1972",
+            "bytes": 1148,
+            "sha256": "33dcc617dc2f",
+            "prints": "ring02_bash.sh",
+            "match": true
+          },
+          {
+            "hop": 3,
+            "lang": "Bash",
+            "year": "1989",
+            "bytes": 1118,
+            "sha256": "46269f564f1a",
+            "prints": "(closes ring) ring04_javascript.cjs",
+            "match": true
+          }
+        ],
+        "totalBytes": 3665,
+        "ok": true
+      },
+      {
+        "id": "q4",
+        "title": "4 种：插入 Java",
+        "order": [
+          "C",
+          "Bash",
+          "Java",
+          "JavaScript"
+        ],
+        "expr": "cW(bashW(javaW(F)))",
+        "hops": [
+          {
+            "hop": 1,
+            "lang": "JavaScript",
+            "year": "1995",
+            "bytes": 1646,
+            "sha256": "0cd23d733d3a",
+            "prints": "ring01_c.c",
+            "match": true
+          },
+          {
+            "hop": 2,
+            "lang": "C",
+            "year": "1972",
+            "bytes": 1331,
+            "sha256": "c0ef2108cea5",
+            "prints": "ring02_bash.sh",
+            "match": true
+          },
+          {
+            "hop": 3,
+            "lang": "Bash",
+            "year": "1989",
+            "bytes": 1301,
+            "sha256": "d6334fd82792",
+            "prints": "Ring03Java.java",
+            "match": true
+          },
+          {
+            "hop": 4,
+            "lang": "Java",
+            "year": "1995",
+            "bytes": 1125,
+            "sha256": "6712dbb356d6",
+            "prints": "(closes ring) ring04_javascript.cjs",
+            "match": true
+          }
+        ],
+        "totalBytes": 5403,
+        "ok": true
+      },
+      {
+        "id": "q5",
+        "title": "5 种：插入 Go（按年份的完整环）",
+        "order": [
+          "C",
+          "Bash",
+          "Java",
+          "JavaScript",
+          "Go"
+        ],
+        "expr": "goW(cW(bashW(javaW(F))))",
+        "hops": [
+          {
+            "hop": 1,
+            "lang": "JavaScript",
+            "year": "1995",
+            "bytes": 1724,
+            "sha256": "07090a69f6b0",
+            "prints": "ring05_go.go",
+            "match": true
+          },
+          {
+            "hop": 2,
+            "lang": "Go",
+            "year": "2009",
+            "bytes": 1651,
+            "sha256": "f4b93356c193",
+            "prints": "ring01_c.c",
+            "match": true
+          },
+          {
+            "hop": 3,
+            "lang": "C",
+            "year": "1972",
+            "bytes": 1336,
+            "sha256": "8e7e1abced8a",
+            "prints": "ring02_bash.sh",
+            "match": true
+          },
+          {
+            "hop": 4,
+            "lang": "Bash",
+            "year": "1989",
+            "bytes": 1306,
+            "sha256": "e9f9c9023e1b",
+            "prints": "Ring03Java.java",
+            "match": true
+          },
+          {
+            "hop": 5,
+            "lang": "Java",
+            "year": "1995",
+            "bytes": 1130,
+            "sha256": "46c5c744f048",
+            "prints": "(closes ring) ring04_javascript.cjs",
+            "match": true
+          }
+        ],
+        "totalBytes": 7147,
+        "ok": true
+      },
+      {
+        "id": "q6",
+        "title": "对照：把 Go 插到 C 与 Bash 之间",
+        "order": [
+          "C",
+          "Go",
+          "Bash",
+          "Java",
+          "JavaScript"
+        ],
+        "expr": "cW(goW(bashW(javaW(F))))",
+        "hops": [
+          {
+            "hop": 1,
+            "lang": "JavaScript",
+            "year": "1995",
+            "bytes": 1733,
+            "sha256": "edd23909a4c7",
+            "prints": "ring01_c.c",
+            "match": true
+          },
+          {
+            "hop": 2,
+            "lang": "C",
+            "year": "1972",
+            "bytes": 1409,
+            "sha256": "f85ccc46da8c",
+            "prints": "ring05_go.go",
+            "match": true
+          },
+          {
+            "hop": 3,
+            "lang": "Go",
+            "year": "2009",
+            "bytes": 1336,
+            "sha256": "00c6259b4d97",
+            "prints": "ring02_bash.sh",
+            "match": true
+          },
+          {
+            "hop": 4,
+            "lang": "Bash",
+            "year": "1989",
+            "bytes": 1306,
+            "sha256": "af2ad4dfc9a6",
+            "prints": "Ring03Java.java",
+            "match": true
+          },
+          {
+            "hop": 5,
+            "lang": "Java",
+            "year": "1995",
+            "bytes": 1130,
+            "sha256": "3f5f0e36d77b",
+            "prints": "(closes ring) ring04_javascript.cjs",
+            "match": true
+          }
+        ],
+        "totalBytes": 6914,
+        "ok": true
+      }
+    ]
+  }
+}

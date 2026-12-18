@@ -49,6 +49,7 @@ embedUrl: "",   // ← 可选：可嵌入播放器地址；填了它就直接在
 
 ## 页面内容来源
 
-- 视频 1 §Uroboros§（30 秒）与旧版 §128 层套娃§（190 秒）的 HTML 分镜：从 §video/uroboros/index.html§、§video/nested-dolls/index.html§ 复制，并在构建时运行各自的 §extract-data.mjs§ 重新生成 §data.js§（断言失败构建即失败）。
-- 视频 2《在自打印里插进一种语言》：规划阶段，卡片上的视频链接与 HTML 场景都预留了位置（§scenes§ 里的 §video-02§ 条目）。
+- 视频 1 Uroboros（30 秒）、旧版 128 层套娃（190 秒）与视频 2《在自打印里插进一种语言》（260 秒）的 HTML 分镜：从 `video/uroboros/index.html`、`video/nested-dolls/index.html`、`video/insert-language/index.html` 复制，并在构建时运行各自的 `extract-data.mjs` 重新生成 `data.js`（断言失败构建即失败）。
+- 视频 2 卡片直接指向 `scenes/insert-language/index.html`（`series.js` 的 `episodes[1].scene` 与 `scenes` 里的 `insert-language` 条目）；视频链接与 embed 仍是预留位。
+- 视频 1《Uroboros》已发布到 B 站（`https://www.bilibili.com/video/BV1wVmZziEqT/`）：卡片里同时填了 `embedUrl`（B 站播放器 iframe）与 `videoUrl`（外链），页面嵌入播放器并在下方附“在 B 站打开”。
 - 页面里的仓库链接通过 §build-info.js§ 里的 §ref§/§sha§ 指向部署时的 tag 或分支。

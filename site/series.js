@@ -1,8 +1,9 @@
 // Quine Relay 视频系列 — 站点数据
 //
 // 更新文案或填入视频链接只需要改这个文件，页面（index.html / app.js）不用动。
-// 视频链接预留位：每个 episode 的 videoUrl（跳转链接）和 embedUrl（可嵌入播放器地址，可选）
-// 目前都是空字符串，页面会显示“视频链接预留位”；填上地址后，卡片会自动变成播放入口。
+// 视频链接槽位：每个 episode 可填 videoUrl（跳转链接）和 embedUrl（可嵌入播放器地址）。
+// 填了 embedUrl 会直接嵌入播放器；若同时填了 videoUrl，播放器下方会附“在 B 站打开”的链接；
+// 两者都为空时显示“视频链接预留位”。
 window.QR_SERIES = {
   site: {
     title: "Quine Relay 视频系列",
@@ -16,7 +17,7 @@ window.QR_SERIES = {
       { value: "128", label: "种语言首尾相接" },
       { value: "13,725 B", label: "QR.rb · 整条接力环" },
       { value: "30 s", label: "视频 01 · 概念短片" },
-      { value: "4:00–4:30", label: "视频 02 · 长片规划" }
+      { value: "4:20", label: "视频 02 · 长片场景" }
     ]
   },
 
@@ -45,16 +46,16 @@ window.QR_SERIES = {
       title: "Uroboros",
       subtitle: "128 种语言，一个环",
       duration: "30 秒 · 1920×1080 / 30fps",
-      status: { label: "已出片", tone: "ready" },
+      status: { label: "已发布 · B 站", tone: "ready" },
       summary: "用 30 秒让人记住一件事：128 种语言首尾相接，每一棒打印下一棒，最后一棒打印回最初的 Ruby 程序。静音可懂，字幕承担全部信息。",
       points: [
         "128 个节点沿环疾驰，8 个 hero beat 放慢看真实转换",
         "蛇头追上蛇尾咬合，diff 无输出、退出码 0",
         "画面里的数字、文件名与代码片段全部从仓库读取"
       ],
-      videoUrl: "",
-      embedUrl: "",
-      placeholder: "视频链接预留位 · 待发布",
+      videoUrl: "https://www.bilibili.com/video/BV1wVmZziEqT/",
+      embedUrl: "https://player.bilibili.com/player.html?isOutside=true&aid=117802144896996&bvid=BV1wVmZziEqT&cid=44535254453&p=1",
+      placeholder: "",
       scene: "scenes/uroboros/index.html",
       sceneLabel: "浏览器内实时预览（30 秒分镜）",
       sourcePaths: ["video/uroboros/index.html", "video/uroboros/extract-data.mjs", "plans/video-01-uroboros.md"]
@@ -65,8 +66,8 @@ window.QR_SERIES = {
       kind: "长片 · 主线",
       title: "在自打印里插进一种语言",
       subtitle: "把 128 层套娃拆开，只讲一个操作：插入",
-      duration: "4:00–4:30 · 4 段 · 规划中",
-      status: { label: "规划中 · 待确认制作", tone: "wip" },
+      duration: "4:20（260 秒）· 5 章 · 1920×1080 / 30fps",
+      status: { label: "场景已出片 · 可播", tone: "ready" },
       summary: "从 1 个 C 自打印程序出发，依次插入 Bash、Java、JavaScript、Go，每一步真实运行并逐字节核对。视频后半追问共享表 Q 是不是必需品，把四种闭环方案摆在一起比较。",
       points: [
         "插入 = 在边 A → B 上加一个节点 X：A → X → B，环仍闭合",
@@ -75,10 +76,16 @@ window.QR_SERIES = {
       ],
       videoUrl: "",
       embedUrl: "",
-      placeholder: "视频链接预留位 · 长片制作中",
-      scene: "",
-      sceneLabel: "分镜 / HTML 场景制作中",
-      sourcePaths: ["plans/video-02-nested-dolls.md", "plans/q-table-necessity.md"]
+      placeholder: "视频链接预留位 · 待发布",
+      scene: "scenes/insert-language/index.html",
+      sceneLabel: "浏览器内实时预览（260 秒 · 5 章）",
+      sourcePaths: [
+        "video/insert-language/index.html",
+        "video/insert-language/extract-data.mjs",
+        "video/insert-language/measurements.json",
+        "plans/video-02-nested-dolls.md",
+        "plans/q-table-necessity.md"
+      ]
     }
   ],
 
@@ -119,11 +126,11 @@ window.QR_SERIES = {
       status: { label: "归档 · 可播", tone: "muted" }
     },
     {
-      id: "video-02",
-      title: "在自打印里插进一种语言（HTML 场景）",
-      desc: "视频 02 第二版的分镜场景尚未制作；这里预留位置，制作完成后放在同一目录下。",
-      href: "",
-      status: { label: "预留位", tone: "wip" }
+      id: "insert-language",
+      title: "在自打印里插进一种语言（260 秒）",
+      desc: "视频 02 的 HTML + Canvas 分镜：5 章 260 秒，冷开场、插入操作、转义约束、Q 表四方案对比与收尾；数字与源码摘录来自仓库，空格暂停、拖动逐帧。",
+      href: "scenes/insert-language/index.html",
+      status: { label: "可播", tone: "ready" }
     }
   ],
 

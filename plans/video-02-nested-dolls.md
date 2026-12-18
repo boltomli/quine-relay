@@ -2,6 +2,8 @@
 
 > 状态：重新规划稿（2026-12-18，第二版；同日第三版把“Q 表是否必要”的四方案对比并入**视频后半**，新增 `demo/qfree-ring` 无 Q 实测与 `plans/q-table-necessity.md` 研究报告）。**主题沿用原《128 层套娃》**——讲仓库 `QR.rb` 的 128 语言 quine 接力环；只换主线，不再按“三层机制清单”展开。**先不做成片**。旧版全文见 git 历史（`plans/video-02-nested-dolls.md` 在 commit `6b1b5b8` 的版本）。
 
+> 制作进度（2026-12-18）：260 秒 / 5 章的 HTML + Canvas 分镜场景已完成，源码在 `video/insert-language/`（`index.html`、`extract-data.mjs`、`measurements.json`、`render.mjs`），站点已接入 `scenes/insert-language/index.html`；成片 MP4 与配乐未入库。
+
 ## 1. 旧版的问题
 
 - **命题不明确**：旧版把三层机制并列讲——包装器、折叠 + Re-Pair 缩写、蛇形图案挖洞。三条都成立，但观众看完不知道片子到底在回答哪一个问题。

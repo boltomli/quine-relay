@@ -32,7 +32,7 @@ function git(args) {
   }
 }
 
-const SCENES = ['uroboros', 'nested-dolls'];
+const SCENES = ['uroboros', 'nested-dolls', 'insert-language'];
 
 // 1. regenerate scene data.js from the repository sources
 for (const scene of SCENES) {
@@ -85,7 +85,8 @@ const REQUIRED = [
   'index.html', 'style.css', 'series.js', 'app.js', 'build-info.js',
   'assets/langs.png', 'assets/thumbnail.png',
   'scenes/uroboros/index.html', 'scenes/uroboros/data.js',
-  'scenes/nested-dolls/index.html', 'scenes/nested-dolls/data.js'
+  'scenes/nested-dolls/index.html', 'scenes/nested-dolls/data.js',
+  'scenes/insert-language/index.html', 'scenes/insert-language/data.js'
 ];
 let checkedBytes = 0;
 for (const f of REQUIRED) {
