@@ -3,36 +3,36 @@
 本目录只放**规划文档**：不包含实现代码，不修改 `QR.rb`、`Makefile`、`README.md`、`langs.png` 等任何生成物，也不动 `src/`。
 
 - 分支：`plan/videos-and-remix`（自 `master` 切出）
-- 目标：围绕 mame/quine-relay（128 种语言的 quine 接力环）规划两支视频和一组"类似玩法"的 remix 方向
-- 当前状态：规划完成，等待确认方向后再进入实现
+- 目标：围绕 mame/quine-relay（128 种语言的 quine 接力环）规划视频与玩法
+- 当前状态：视频 2 长片已于 2026-12-18 重新规划（第二版，主题仍是 128 语言环，主线换成“在自打印里插入一种语言”），待确认，暂不制作；片尾预告新方向（Chrono-Relay）的原型 demo 已完成：5 种语言闭环 + 6 阶段插入实测全部通过
 
 ## 文档索引
 
-| 文档 | 内容 | 对应产出物（后续） |
+| 文档 | 内容 | 状态 |
 | --- | --- | --- |
-| [video-01-uroboros.md](video-01-uroboros.md) | 视频 1：《Uroboros》30 秒概念短片 | 横版 + 竖版 MP4/GIF |
-| [video-02-nested-dolls.md](video-02-nested-dolls.md) | 视频 2：《128 层套娃》3–4 分钟技术解说 | 完整脚本、分镜、章节化 MP4 |
-| [remix-playbook.md](remix-playbook.md) | 玩法 remix 手册：路径/顺序、拓扑、介质、约束游戏化 + 重排可行性与验证方法 | 概念优先级矩阵、后续原型 |
+| [video-01-uroboros.md](video-01-uroboros.md) | 视频 1：《Uroboros》30 秒概念短片 | 已出片（源码在 `video/uroboros/`） |
+| [video-02-nested-dolls.md](video-02-nested-dolls.md) | 视频 2：《在自打印里插进一种语言》长片规划（第二版；主题沿用《128 层套娃》128 语言环） | **现行方案，待确认，暂不制作**（旧版内容见 git 历史） |
+| [remix-playbook.md](remix-playbook.md) | 玩法 remix 手册：路径/顺序、拓扑、介质、约束游戏化 | 参考 |
+| [../demo/chrono-relay/README.md](../demo/chrono-relay/README.md) | 年代接力小 demo：片尾新方向 Chrono-Relay 的提前原型；在自打印里逐次插入新语言的 6 阶段实验 + 最终 5 语言闭环（C→Bash→Java→JavaScript→Go→C） | 已实现并实测：`node demo/chrono-relay/run.mjs` |
 
 ## 推荐推进顺序
 
-1. 确认方向与参数（见下方待拍板问题）
-2. 公共数据提取：只读解析 `README.md` 语言表、`Makefile` 步骤标题、`src/code-gen.rb` 片段，生成视频与图示共用的数据清单
-3. 制作视频 1（概念短片，先出动态分镜/预览再导出）
-4. 制作视频 2（解说，先定稿逐句脚本并核对 repo 事实，再做动画与字幕/旁白）
-5. 选一个 remix 原型动手（建议从 Chrono-Relay 图示版 / Relay Lite 短环 / 解谜小游戏里选）
+1. 确认视频 2 第二版的方向、时长（4:00–4:30、4 段）与旁白形式（见下方待拍板）
+2. demo 已就绪：`node demo/chrono-relay/run.mjs`；6 阶段逐跳结果在 `demo/chrono-relay/run/report.json`（生成物被 gitignore）
+3. 若确认制作：先定稿逐句脚本（demo 数字读 `report.json`，QR.rb 片段标文件与行号），再做真实终端捕获/回放分镜，最后合成导出
+4. 扩展方向（可选）：demo 并入更多本机可用语言；或尝试不靠共享表的压缩式闭环（向 QR.rb 路线靠）
 
-## 本机环境备注（已确认）
+## 本机环境备注（2026-12-18 实测）
 
-- 可用：`node v26`、`Python 3.12`、`ffmpeg 9.1`（含 drawtext/xfade/zoompan）、`chrome`、`dotnet`、`cargo`、`docker`/`wsl` 客户端
-- 字体：`msyh.ttc`、`consola.ttf`、`arial.ttf`
-- 缺失：`ruby`、PIL/numpy/manim、全局 npm 动画包
-- 因此：视频可用"单文件 HTML + Canvas"零依赖制作再导出 MP4；但**当前环境无法运行 `make` / `src/test.rb` / 任何生成器**，涉及真实 128 步运行或重排验证的部分需要 Docker（需构建镜像，体积与耗时未测）或 WSL/Ubuntu 环境
+- 语言运行时：node v22.22.3、Deno 2.9.9、go 1.27.5、OpenJDK 27.0.1、dotnet SDK 9.0.321（`dotnet fsi` 跑 F# 9.0）、rustc 1.100.1、pwsh 7.7.1、Rscript 4.6.2、Git Bash 5.3、zig 0.17.1（只作 `zig cc` / `zig c++` 编译器；zig 0.17 自身的 stdout API 与旧写法不兼容，未作为 Zig 语言使用）
+- 工具：ffmpeg 9.1（full build）、chrome、make、jq、cmake
+- 缺失：`python` / `python3`（WindowsApps 占位 stub，退出码 9009）、ruby、php、perl、lua 均不可用；因此**无法运行 `QR.rb` / `src/*.gen.rb` 的 128 步生成器或测试**（涉及 QR.rb 的影片内容按源码阅读处理并明确标注）
+- 视频制作：沿用“单文件 HTML + Canvas”零依赖路线再导出 MP4（`video/*/` 已有两套可复用场景源码）；成片与临时数据不入库
+- Windows 行尾提醒：MSVCRT/UCRT 文本模式会把 `\n` 写成 `\r\n`；demo 里 C 用 `_setmode(_fileno(stdout), _O_BINARY)` 保证 stdout 二进制输出
 
 ## 待拍板问题
 
-1. 视频画幅与语言：主版 16:9 还是竖屏 9:16 优先？字幕只中文还是中英双语？
-2. 视频 2 旁白：真人录音 / TTS / 纯字幕 + 配乐（先按"脚本先行、字幕可独立成立"规划）
-3. 是否需要"真实跑 128 步"的录屏素材（需要先验证 Docker/WSL 可行性）
-4. Remix 先做哪个原型：Chrono-Relay（年代重排）/ Relay Lite 短环 / 解谜游戏 / 其他
-5. 本目录文档是否提交到 `plan/videos-and-remix` 分支、是否推送
+1. 视频 2 第二版是否按 `video-02-nested-dolls.md` 推进？目标时长 4:00–4:30、可切 4 段是否合适？
+2. 旁白形式：真人录音 / TTS / 纯字幕 + 配乐？
+3. 旧的《128 层套娃》成片（`video/nested-dolls/` 源码，190 s 版）保留为历史，还是之后清理？
+4. demo 是否继续扩展：并入更多本机可用语言，或做压缩式闭环对照？

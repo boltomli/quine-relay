@@ -20,3 +20,7 @@ tmp.*proj
 # generated video data and media outputs (kept out of git)
 /video/*/data.js
 /video/*/out/
+
+# generated chrono-relay demo artifacts (rebuild with node demo/chrono-relay/run.mjs)
+/demo/*/steps/
+/demo/*/run/
