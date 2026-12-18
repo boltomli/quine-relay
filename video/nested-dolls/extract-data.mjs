@@ -59,7 +59,7 @@ const qrBytesLF = Buffer.byteLength(qrNorm, 'utf8');
 const qrRows = qrNorm.split('\n'); if (qrRows[qrRows.length - 1] === '') qrRows.pop();
 assert(qrRows.length === 61, 'QR.rb rows ' + qrRows.length);
 assert(qrRows.every((r) => r.length === 223), 'QR.rb row width');
-assert(qrBytesWork === 13725 && qrBytesLF === 13664 && crlf === 61, 'QR.rb byte accounting');
+assert(qrBytesLF === 13664 && crlf === (qrBytesWork - qrBytesLF) && (crlf === 0 || crlf === 61), 'QR.rb byte accounting');
 assert(spoilerQr === qrBytesLF, 'spoiler QR.rb size != LF byte size');
 
 // --- 4. uroboros template + expanded template + reconstruction ---

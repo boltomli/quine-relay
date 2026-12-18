@@ -27,13 +27,14 @@ assert(steps[127].from === 'REXX' && steps[127].to === 'Ruby' && steps[127].targ
 for (let i = 1; i < 128; i++) assert(steps[i].from === steps[i - 1].to, 'chain break between ' + i + ' and ' + (i + 1));
 
 // --- 2. QR.rb facts ---
-const qrText = fs.readFileSync(path.join(root, 'QR.rb'), 'utf8');
-const qrBytes = fs.statSync(path.join(root, 'QR.rb')).size;
+// Measure the canonical git content (LF), not the Windows CRLF working copy.
+const qrText = fs.readFileSync(path.join(root, 'QR.rb'), 'utf8').replace(/\r\n/g, '\n');
+const qrBytes = Buffer.byteLength(qrText, 'utf8');
 const qrNewlines = (qrText.match(/\n/g) || []).length;
 const firstLine = qrText.split(/\r?\n/)[0];
 const headToken = 'eval$s=%q(eval(%w(';
 assert(firstLine.startsWith(headToken), 'QR.rb does not start with the expected head token');
-assert(qrBytes === 13725, 'QR.rb byte size changed: ' + qrBytes);
+assert(qrBytes === 13664, 'QR.rb byte size changed: ' + qrBytes);
 const excerpt = firstLine.slice(0, 96);
 const qrLines = qrText.split(/\r?\n/).slice(0, qrNewlines);
 assert(qrLines.length === 61, 'QR.rb content lines ' + qrLines.length);
@@ -153,7 +154,7 @@ const HERO_CFG = [
   {
     n: 128, media: 'qr', ext: 'RB', accent: '#FF5C6E', kindLabel: '真实文件原文', note: '最后一棒：回到最初的 Ruby',
     prov: () => 'QR.rb 原文 · ' + qrBytes.toLocaleString('en-US') + ' 字节 · ' + qrNewlines + ' 行（QR2.rb 与之逐字节相同）',
-    caption: 'QR.rb 原文 · 13,725 字节 · 61 行（画面展示前 26 行）'
+    caption: 'QR.rb 原文 · ' + qrBytes.toLocaleString('en-US') + ' 字节 · ' + qrNewlines + ' 行（画面展示前 26 行）'
   }
 ];
 

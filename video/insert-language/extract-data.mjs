@@ -65,14 +65,16 @@ const qrBuf = fs.readFileSync(path.join(root, 'QR.rb'));
 const qrText = qrBuf.toString('utf8');
 const qrHeadToken = 'eval$s=%q(eval(%w(';
 assert(qrText.startsWith(qrHeadToken), 'QR.rb does not start with expected token');
+const qrNorm = qrText.replace(/\r\n/g, '\n');
+const qrNormBuf = Buffer.from(qrNorm, 'utf8');
 const qr = {
-  bytes: qrBuf.length,
-  lines: qrText.split('\n').length - 1,
-  sha12: crypto.createHash('sha256').update(qrBuf).digest('hex').slice(0, 12),
+  bytes: qrNormBuf.length,
+  lines: qrNorm.split('\n').length - 1,
+  sha12: crypto.createHash('sha256').update(qrNormBuf).digest('hex').slice(0, 12),
   headToken: qrHeadToken,
-  excerpt: qrText.split('\n')[0].slice(0, 128)
+  excerpt: qrNorm.split('\n')[0].slice(0, 128)
 };
-assert(qr.bytes === 13725, 'QR.rb byte size changed: ' + qr.bytes);
+assert(qr.bytes === 13664, 'QR.rb byte size changed: ' + qr.bytes);
 
 // ---------- 3. source snippets (with real line numbers) ----------
 function findLine(lines, needle, label) {
@@ -167,7 +169,7 @@ const SUBS = [
   { t0: 130.5, t1: 142.4, zh: '去掉 Q 的第一个实测：qfree-ring。JavaScript 在环中心，用 f.toString() 重建自己。', en: 'Q-free test one: qfree-ring. JavaScript sits at the centre and rebuilds itself with f.toString().' },
   { t0: 142.6, t1: 157.4, zh: '其余语言只是字面包装器。5 棒 1,724→1,651→1,336→1,306→1,130 字节；总计 7,147 vs 21,517。', en: 'The rest are literal wrappers. 1,724→1,651→1,336→1,306→1,130 bytes; 7,147 vs 21,517 in total.' },
   { t0: 158.5, t1: 172.4, zh: 'QR.rb 本来就没有 Q：127 层 PREV 嵌套，从自引用种子 eval$s=%q(#$s) 由内向外套起来。', en: 'QR.rb never had a Q: 127 nested PREV layers folded outward from the self-referential seed.' },
-  { t0: 172.6, t1: 185.4, zh: '再靠 12 项缩写、Re-Pair 压缩和 uroboros.txt 挖洞，128 种语言压到 13,725 字节。', en: 'Then ABBREV, Re-Pair and the uroboros.txt holes squeeze 128 languages into 13,725 bytes.' },
+  { t0: 172.6, t1: 185.4, zh: '再靠 12 项缩写、Re-Pair 压缩和 uroboros.txt 挖洞，128 种语言压到 13,664 字节。', en: 'Then ABBREV, Re-Pair and the uroboros.txt holes squeeze 128 languages into 13,664 bytes.' },
   { t0: 186.5, t1: 201.4, zh: '四种方案放在同一张桌上：共享表 Q、无 Q 生成器、纯字面嵌套、QR.rb。', en: 'Four schemes on one table: shared Q, Q-free generator, plain literal nesting, QR.rb.' },
   { t0: 202.5, t1: 224.5, zh: 'Q 不是必需品，而是工程折中：用体积换统一插入、每棒可读。要 128 种还压得小，仍靠种子加压缩。', en: 'Q is not required — it trades size for uniform insertion and readable hops. 128 languages still need seed + compression.' },
 

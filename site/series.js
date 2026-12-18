@@ -15,7 +15,7 @@ window.QR_SERIES = {
     heroCaption: "langs.png · 128 种语言首尾相接（仓库原图）",
     stats: [
       { value: "128", label: "种语言首尾相接" },
-      { value: "13,725 B", label: "QR.rb · 整条接力环" },
+      { value: "13,664 B", label: "QR.rb · 整条接力环" },
       { value: "30 s", label: "视频 01 · 概念短片" },
       { value: "4:20", label: "视频 02 · 长片场景" }
     ]
@@ -33,7 +33,7 @@ window.QR_SERIES = {
     thread: [
       { label: "概念", title: "Uroboros", text: "30 秒短片：128 种语言，一个环；静音也看得懂。" },
       { label: "操作", title: "插入一种语言", text: "长片《在自打印里插进一种语言》：从 1 个 C 自打印出发，插到 5 种语言。" },
-      { label: "对照", title: "Q 表是不是必需品", text: "视频后半：四方案对比，5 语言 21,517 B vs 7,147 B，QR.rb 13,725 B / 128 语言。" },
+      { label: "对照", title: "Q 表是不是必需品", text: "视频后半：四方案对比，5 语言 21,517 B vs 7,147 B，QR.rb 13,664 B / 128 语言。" },
       { label: "预告", title: "Chrono-Relay 年代接力", text: "片尾预告的新方向；两支原型都已在仓库里跑通。" }
     ]
   },
@@ -72,7 +72,7 @@ window.QR_SERIES = {
       points: [
         "插入 = 在边 A → B 上加一个节点 X：A → X → B，环仍闭合",
         "共享表 Q（demo/chrono-relay）与无 Q 原型（demo/qfree-ring）各 6 个阶段全部通过",
-        "后半：纯字面嵌套为什么闭不了环；QR.rb 如何用嵌套 + 自引用种子 + 压缩做到 128 种语言 13,725 字节"
+        "后半：纯字面嵌套为什么闭不了环；QR.rb 如何用嵌套 + 自引用种子 + 压缩做到 128 种语言 13,664 字节"
       ],
       videoUrl: "",
       embedUrl: "",
@@ -135,7 +135,7 @@ window.QR_SERIES = {
   ],
 
   resources: [
-    { label: "QR.rb（13,725 字节）", path: "QR.rb", kind: "blob" },
+    { label: "QR.rb（13,664 字节）", path: "QR.rb", kind: "blob" },
     { label: "视频 02 规划：《在自打印里插进一种语言》", path: "plans/video-02-nested-dolls.md", kind: "blob" },
     { label: "研究报告：Q 表是不是必需品？", path: "plans/q-table-necessity.md", kind: "blob" },
     { label: "demo/chrono-relay（共享表 Q）", path: "demo/chrono-relay", kind: "tree" },

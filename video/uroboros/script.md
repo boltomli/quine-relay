@@ -24,7 +24,7 @@
 | 2.7–3.0 s | 淡出 | — | 同上（3.00 结束） |
 | 3.0–5.2 s | 8,734 个 `#` 粒子从噪点旋入，汇聚成 `src/uroboros.txt` 的 59×211 掩码；负空间显出蛇形 | 左上角标（8.0 s 起才显示） | 3.00–8.00 s：一个 Ruby 程序，生成…… / One Ruby program generates… |
 | 5.25–6.75 s | 镜头向掩码中蛇身处的代码区域推近 2.55×；点阵渐变为 `QR.rb` 的真实字符 | — | 同上 |
-| 6.45–8.0 s | 底部浮出节选卡片，高亮第 1 行开头的 `eval$s=%q(eval(%w(` | `QR.rb 第 1 行（节选）· 13,725 字节 · 61 行` + 第 1 行前 96 字符 | 同上 |
+| 6.45–8.0 s | 底部浮出节选卡片，高亮第 1 行开头的 `eval$s=%q(eval(%w(` | `QR.rb 第 1 行（节选）· 13,664 字节 · 61 行` + 第 1 行前 96 字符 | 同上 |
 | 8.0–20.0 s | 128 节点彩环疾驰（外圈进度弧 + 节点点亮 + 白色彗星 + 环心 `STEPS nnn / 128`）。每 1.5 s 一个 beat：前 0.45 s 疾驰（右侧 `RUNNING` ticker 显示真实 `from → to` 与输出文件名），后 1.05 s **hero 停顿**——圆环淡成水印，全屏铺开该步产出文件的真实代码或介质具象（见 §3），右上出现文件页眉（扩展名徽标 / 文件名 / 源码出处 / 性质标签），转换卡落在右侧玻璃面板上 | 环心 `STEPS nnn / 128`；页眉 `QR.xx`、`src/code-gen.rb:行号 · class …`、标签 `真实模板源码` / `真实文件原文` / `示意 · 音符即程序` 等；卡片 `STEP nnn / 128`、`A → B`、`输出 QR.xx`、注释 | 8.00–14.00 s：每一棒，输出下一棒的源码。/ Each program prints the source of the next. · 14.00–20.00 s：128 种语言，一棒接一棒。/ 128 languages, one baton after another. |
 | 19.00–20.0 s | 第 128 步停顿，节点全部点亮，双圈闭环脉冲（青绿 + 琥珀） | `128 / 128` | 同上（20.00 结束） |
 | 20.0–20.3 s | 环淡出，终端面板淡入 | — | 20.00–25.00 s：回来了，一模一样。/ Back to the start — byte for byte. |
@@ -48,7 +48,7 @@
 | 5 | 14.45–15.50 s | 111 | Octave → Ook! | `QR.ook` | **Ook! 词法墙（示意）**：QR.ook 的生成式只产出 `Ook.` 与 `Ook!` 两种词，整屏只用这两种词排列，少数词高亮 | `src/code-gen.rb:284` · class Octave_Ook（生成 QR.ook） | Ook! 只有三种词：Ook. Ook? Ook! |
 | 6 | 15.95–17.00 s | 118 | PHP → Piet | `QR.png` | **PNG / Piet 像素色块墙（示意）**：33×11 色块马赛克，`$t="\xc0\0\xff"` 经 `$t[2].$t[$c%3%2].$t[$c%3]` 实际只取到 3 色（#FFC0C0 / #FF0000 / #FFC0FF）+ 黑色空隙，带呼吸脉冲；顶部条 `PNG  89 50 4E 47 0D 0A 1A 0A  IHDR（宽 × 128 · 8-bit RGB）  IDAT  IEND` | `src/code-gen.rb:166` · class PHP_Piet（生成 QR.png） | Piet 程序是一张 PNG 图片 |
 | 7 | 17.45–18.50 s | 124 | Python → R | `QR.R` | 真实模板源码（21 行），蓝色高亮 `R --slave -f QR.R > OUTFILE`、`print('cat("')`、`r=fput(char(%d))` 等 | `src/code-gen.rb:93-113` · class Python_R_Ratfor_Rc_REXX | — |
-| 8 | 18.95–20.00 s | 128 | REXX → Ruby | `QR2.rb` | **真实文件原文**：`QR.rb` 前 26 行（每行 223 字符，共 61 行 / 13,725 字节），第 1 行蛇头 `eval$s=%q(eval(%w(` 琥珀色高亮 | `QR.rb`（第 128 步输出 `QR2.rb`，与之逐字节相同） | 最后一棒：回到最初的 Ruby |
+| 8 | 18.95–20.00 s | 128 | REXX → Ruby | `QR2.rb` | **真实文件原文**：`QR.rb` 前 26 行（每行 223 字符，共 61 行 / 13,664 字节），第 1 行蛇头 `eval$s=%q(eval(%w(` 琥珀色高亮 | `QR.rb`（第 128 步输出 `QR2.rb`，与之逐字节相同） | 最后一棒：回到最初的 Ruby |
 
 设计说明：
 
@@ -80,7 +80,7 @@
 | 128 个步骤、每步 `from → to` 与输出文件名 | `Makefile` 的 `@echo "##  N: A -> B  ##"` 与其所在规则的目标名（第 31 步为小写 `qr.adb`） | 数量 = 128；编号 1..128 连续；相邻步骤 `to` 与下一步 `from` 首尾相接；第 1 步 `Ruby→Rust / QR.rs`，第 19 步 `Vala→Velato / QR.mid`，第 111 步 `Octave→Ook! / QR.ook`，第 118 步 `PHP→Piet / QR.png`，第 128 步 `REXX→Ruby / QR2.rb` |
 | 8 个 hero | 上表的 8 个步骤号 | `HERO_CFG` 逐条与解析结果比对（含 `.mid / .png` 扩展名与 `target` 一致性），不一致即 `extract-data.mjs` 失败退出 |
 | 5 段背景代码（QR.rs / QR.scm / QR.sl / QR.R / QR2.rb） | `src/code-gen.rb`（除 QR.rb 外） | 按锚点切片并断言关键字：`fn main(){print!(`、`((display"#{e[PREV]}"))`、`#[Enter Ajax and Ford]` + `Speak thy mind.` + `variable s="`、`R --slave -f QR.R > OUTFILE` + `r=fput(char(%d))`；行号由脚本实时定位后写入页眉（Rust→1760、Scheme→1733、S-Lang→1676 / 模板段 1699–1722、Python_R→93） |
-| `QR.rb` 13,725 字节 / 61 行 / 223 字符每行 | `QR.rb` | 字节数 = 13725；换行 61；第 1 行以 `eval$s=%q(eval(%w(` 开头；节选为前 96 字符 |
+| `QR.rb` 13,664 字节 / 61 行 / 223 字符每行 | `QR.rb` | 字节数 = 13664；换行 61；第 1 行以 `eval$s=%q(eval(%w(` 开头；节选为前 96 字符 |
 | MIDI 头与音符字段 | `src/code-gen.rb:1587-1591`（class Vala_Velato） | `{19796,26724,0,6,0,1,480,19796,29291,…}` → `4D 54 68 64`(`MThd`)、长度 6、format 0、1 track、division 480；`19796,29291` → `MTrk`；`{144, v=15450+v*256, 384, v}` → note-on `0x90`、音高字节 `60+v`（`15450=0x3C5A`，高位 60、低位 90 即力度）；数组 `a={0,9,7,4,5,c/100*7/6+1,c%100/10*7/6+1,c%10*7/6+1,7}` 共 9 项，内层 `foreach(int v in a=…)` 对每个源字节 c 发 9 个 note-on：固定引子 5 个（0,9,7,4,5 → 60,69,67,64,65）+ 十进制三位派生 3 个（`c/100`、`c%100/10`、`c%10` 各算一次，最大 9*7/6+1=11 → 71）+ 尾音 1 个（7 → 67），全曲音高 60–71，每个源字节 9 个音符；`{255,12032}` → `FF 2F` |
 | PNG 结构 / 调色板 / 行高 | `src/code-gen.rb:166-196`（class PHP_Piet） | `echo"\x89PNG\r\n\x32\n"` → 89 50 4E 47 0D 0A 1A 0A；`$t="\xc0\0\xff"` 取色 `$t[2].$t[$c%3%2].$t[$c%3]`：`$c%3`∈{0,1,2}、`$c%3%2`∈{0,1,0}，枚举只有 `\xff\xc0\xc0`(#FFC0C0) / `\xff\x00\x00`(#FF0000) / `\xff\xc0\xff`(#FFC0FF) 3 色（背景与空位写 `\0\0\0` 黑）；`pack("NNCV",$w+2,128,8,2)` 的 IHDR → 高 128、8-bit、RGB；`IDAT`（`gzcompress`）、`IEND`；`npiet QR.png` 执行 |
 | Ook! 词表与 QR.ook 生成式 | `src/code-gen.rb:284-297`（class Octave_Ook）；`vendor/ook-to-bf.rb` | Octave 模板 `'Ook' char(46-13*(k<0)) ' '`：k 为整数，k≥0 时 `char(46)` = `.`、k<0 时 `char(33)` = `!`（不会出现 `?`），再加固定的 `'Ook! Ook. '`，所以 QR.ook 只含 `Ook.` 与 `Ook!` 两种词；Ook! 语言本身三种词 `Ook.` / `Ook?` / `Ook!` 由 `vendor/ook-to-bf.rb` 的 `T` 词表证实（键 `.? ?. .. !! .! !. !? ?!` 覆盖 `.` `!` `?` 三种字符），卡下注释即此意 |
