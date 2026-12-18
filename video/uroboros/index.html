@@ -1,0 +1,950 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Uroboros — 128-Language Quine Relay (30s)</title>
+<style>
+  html,body{margin:0;height:100%;background:#05070a;color:#dfe9e5;font-family:Consolas,"Microsoft YaHei",monospace;overflow:hidden}
+  #stage{position:absolute;inset:0 0 62px 0;display:flex;align-items:center;justify-content:center}
+  #c{display:block;max-width:100%;max-height:100%;background:#0B0E11;box-shadow:0 20px 80px rgba(0,0,0,.6)}
+  #ui{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:10px 18px;border-radius:999px;background:rgba(8,12,16,.82);border:1px solid rgba(120,160,175,.22);backdrop-filter:blur(8px);font-size:13px;width:min(900px,94vw);box-sizing:border-box}
+  #ui button{all:unset;cursor:pointer;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(92,255,157,.14);color:#5CFF9D;font-size:13px}
+  #seek{flex:1;accent-color:#5CFF9D}
+  #tc{font-variant-numeric:tabular-nums;min-width:118px;text-align:right;color:#9fd9bf}
+  .hint{color:#6b8794;font-size:12px;white-space:nowrap}
+  body.export{overflow:hidden;background:#000}
+  body.export #stage{position:static;display:block}
+  body.export #c{position:absolute;left:0;top:0;width:1920px;height:1080px;max-width:none;max-height:none;box-shadow:none}
+  body.export #ui{display:none}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c" width="1920" height="1080"></canvas></div>
+<div id="ui"><button id="play" title="播放/暂停 (空格)">❚❚</button><input id="seek" type="range" min="0" max="899" value="0" step="1"><span id="tc">00.00 / 30.00</span><span class="hint">空格播放/暂停 · 拖动逐帧查看</span></div>
+<script src="data.js"></script>
+<script>
+'use strict';
+(function(){
+const EXPORT = new URLSearchParams(location.search).has('export');
+if (EXPORT) document.body.classList.add('export');
+const D = window.QR_DATA;
+const W = 1920, H = 1080, FPS = D.fps, DUR = D.duration, TOTAL = Math.round(FPS * DUR);
+const MONO = '"Consolas","Cascadia Mono","Courier New",monospace';
+const ZH = '"Microsoft YaHei","Microsoft YaHei UI","PingFang SC",sans-serif';
+
+// ---------- math ----------
+const clamp = function(x,a,b){ if(a===undefined)a=0; if(b===undefined)b=1; return Math.max(a,Math.min(b,x)); };
+const lerp = function(a,b,t){ return a+(b-a)*t; };
+const smooth = function(a,b,x){ const t=clamp((x-a)/(b-a)); return t*t*(3-2*t); };
+const easeOutCubic = function(t){ t=clamp(t); return 1-Math.pow(1-t,3); };
+const easeInOutCubic = function(t){ t=clamp(t); return t<0.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2; };
+const easeOutQuint = function(t){ t=clamp(t); return 1-Math.pow(1-t,5); };
+const mulberry32 = function(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; };
+const hsl = function(h,s,l,a){ return 'hsla('+h.toFixed(1)+','+s+'%,'+l+'%,'+(a===undefined?1:a)+')'; };
+const pad3 = function(n){ return String(n).padStart(3,'0'); };
+
+// ---------- canvas ----------
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let bgCanvas = null, invLangs = null;
+
+function rr(x,y,w,h,r){ ctx.beginPath(); ctx.roundRect(x,y,w,h,r); }
+function txt(s,x,y,o){
+  ctx.save();
+  ctx.font = (o.w||400)+' '+o.s+'px '+(o.f||MONO);
+  ctx.letterSpacing = (o.ls||0)+'px';
+  ctx.textAlign = o.a||'left';
+  ctx.textBaseline = o.b||'alphabetic';
+  ctx.fillStyle = o.c||'#fff';
+  if(o.glow){ ctx.shadowColor = o.glow.c; ctx.shadowBlur = o.glow.b; }
+  ctx.fillText(s,x,y);
+  ctx.restore();
+}
+function meas(s,o){
+  ctx.save();
+  ctx.font = (o.w||400)+' '+o.s+'px '+(o.f||MONO);
+  ctx.letterSpacing = (o.ls||0)+'px';
+  const w = ctx.measureText(s).width;
+  ctx.restore();
+  return w;
+}
+
+function buildBackground(){
+  bgCanvas = document.createElement('canvas'); bgCanvas.width = W; bgCanvas.height = H;
+  const b = bgCanvas.getContext('2d');
+  b.fillStyle = '#0B0E11'; b.fillRect(0,0,W,H);
+  let g = b.createRadialGradient(W/2,470,60,W/2,470,980);
+  g.addColorStop(0,'rgba(26,52,60,0.42)'); g.addColorStop(0.55,'rgba(14,26,32,0.18)'); g.addColorStop(1,'rgba(11,14,17,0)');
+  b.fillStyle = g; b.fillRect(0,0,W,H);
+  b.fillStyle = 'rgba(255,255,255,0.012)';
+  for(let y=0;y<H;y+=4) b.fillRect(0,y,W,1);
+  g = b.createRadialGradient(W/2,H/2,520,W/2,H/2,1180);
+  g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,0.5)');
+  b.fillStyle = g; b.fillRect(0,0,W,H);
+}
+
+// ---------- particles (from src/uroboros.txt mask + QR.rb stream) ----------
+const CW = 8.2, CH = 14.8;
+const X0 = (W - D.mask.w*CW)/2, Y0 = 38;
+const VIEW_CX = 960, VIEW_CY = 500;
+const AX = X0 + 52.5*CW, AY = Y0 + 15*CH;
+let particles = [], dust = [];
+function buildParticles(){
+  const rnd = mulberry32(20261217);
+  const rows = D.mask.rows, w = D.mask.w, h = D.mask.h, stream = D.qr.stream;
+  for(let row=0;row<h;row++){
+    const line = rows[row];
+    for(let col=0;col<w;col++){
+      if(line[col] !== '#') continue;
+      const gx = X0 + col*CW + CW/2, gy = Y0 + row*CH + CH/2;
+      const sx = rnd()*W, sy = rnd()*H;
+      const hue = 132 + rnd()*34, li = 52 + rnd()*16;
+      let ch = stream[(row*w+col) % stream.length];
+      if(ch === ' ' || ch === '\t') ch = '';
+      particles.push({ col:col, row:row, gx:gx, gy:gy, sx:sx, sy:sy, delay:rnd()*0.5, swirl:(rnd()-0.5)*300, color:hsl(hue,78,li), ch:ch });
+    }
+  }
+  const r2 = mulberry32(777);
+  for(let i=0;i<130;i++) dust.push({ x:r2()*W, y:r2()*H, vx:(r2()-0.5)*30, vy:(r2()-0.5)*30, r:1+r2()*1.8, a:0.05+r2()*0.12 });
+}
+
+// ---------- scene 1: 0–3s terminal + title slam ----------
+function scene1(t){
+  if(t > 3.25) return;
+  const exit = 1 - smooth(2.66,3.00,t);
+  if(exit <= 0) return;
+  const F1 = 46, px = 260, py = 302, enterT = 1.28;
+  const typed = 'ruby QR.rb';
+  const cnt = t < enterT ? Math.floor(clamp((t-0.30)/0.82)*typed.length) : typed.length;
+  const dim = t < enterT ? 1 : lerp(1,0.36,smooth(enterT,enterT+0.3,t));
+  const wDollar = meas('$ ',{w:600,s:F1});
+  ctx.save();
+  ctx.globalAlpha = exit*dim;
+  txt('$ ',px,py,{w:600,s:F1,c:'#FFB454'});
+  const cmd = typed.slice(0,cnt);
+  txt(cmd,px+wDollar,py,{w:600,s:F1,c:'#EAF5F0'});
+  const curOn = t < enterT ? true : (Math.floor(t*2.4)%2 === 0);
+  if(curOn){
+    ctx.save();
+    ctx.globalAlpha = 0.92;
+    ctx.fillStyle = '#5CFF9D';
+    if(t < enterT){
+      const wc = meas(cmd,{w:600,s:F1});
+      ctx.fillRect(px+wDollar+wc+4, py-36, 22, 44);
+    } else {
+      ctx.fillRect(px, py+64-36, 22, 44);
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+  if(t >= 1.45){
+    const ta = smooth(1.45,1.62,t);
+    const sc = lerp(1.16,1,easeOutCubic((t-1.45)/0.34));
+    ctx.save();
+    ctx.globalAlpha = exit*ta;
+    ctx.translate(960,596);
+    ctx.scale(sc,sc);
+    txt('128 languages.',0,-34,{w:700,s:126,ls:-2,a:'center',c:'#F5FAF8'});
+    txt('One loop.',0,108,{w:700,s:126,ls:-2,a:'center',c:'#5CFF9D',glow:{c:'rgba(92,255,157,0.55)',b:36}});
+    ctx.restore();
+  }
+  if(t >= 1.45 && t < 1.85){
+    ctx.save(); ctx.globalAlpha = (1-(t-1.45)/0.4)*0.07; ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,W,H); ctx.restore();
+  }
+}
+
+// ---------- scene 2: 3–8s particles -> uroboros mask -> zoom into source ----------
+function scene2(t){
+  if(t < 3.0 || t > 8.2) return;
+  const env = smooth(3.02,3.14,t) * (1 - smooth(7.70,7.98,t));
+  if(env <= 0.001) return;
+  const ze = easeInOutCubic(clamp((t-5.25)/1.5));
+  const z = 1 + 1.55*ze;
+  const camX = lerp(W/2,AX,ze), camY = lerp(VIEW_CY,AY,ze);
+  const charMix = smooth(1.28,1.78,z);
+  const dotAlpha = 1 - charMix;
+  const ox = VIEW_CX - camX*z, oy = VIEW_CY - camY*z;
+
+  const dustA = 1 - smooth(3.6,4.6,t);
+  if(dustA > 0){
+    ctx.save();
+    ctx.fillStyle = '#9FD9C0';
+    for(let i=0;i<dust.length;i++){
+      const d = dust[i];
+      const x = ((d.x + t*d.vx) % W + W) % W, y = ((d.y + t*d.vy) % H + H) % H;
+      ctx.globalAlpha = env*dustA*d.a;
+      ctx.fillRect(x,y,d.r,d.r);
+    }
+    ctx.restore();
+  }
+
+  if(dotAlpha > 0.002){
+    ctx.save();
+    for(let i=0;i<particles.length;i++){
+      const p = particles[i];
+      const u = clamp((t - 3.06 - p.delay)/1.65);
+      if(u <= 0) continue;
+      const e = easeOutQuint(u);
+      let gx = p.gx, gy = p.gy;
+      if(e < 1){
+        const dx = p.gx - p.sx, dy = p.gy - p.sy;
+        const len = Math.hypot(dx,dy) || 1;
+        const off = Math.sin(Math.PI*e)*p.swirl;
+        gx = p.sx + dx*e + (-dy/len)*off;
+        gy = p.sy + dy*e + (dx/len)*off;
+      }
+      const sx = gx*z + ox, sy = gy*z + oy;
+      if(sx < -20 || sx > W+20 || sy < -20 || sy > H+20) continue;
+      ctx.globalAlpha = env*dotAlpha*0.95*clamp(u*2.4);
+      ctx.fillStyle = p.color;
+      const w = 5.4*z, h = 9.2*z;
+      ctx.fillRect(sx-w/2, sy-h/2, w, h);
+    }
+    ctx.restore();
+  }
+
+  if(charMix > 0.002){
+    ctx.save();
+    ctx.font = '600 '+(12.4*z)+'px '+MONO;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#7CFFB9';
+    ctx.shadowColor = 'rgba(92,255,157,0.35)';
+    ctx.shadowBlur = 6*z;
+    ctx.globalAlpha = env*charMix*0.94;
+    const mX = 14*z, mY = 16*z;
+    for(let i=0;i<particles.length;i++){
+      const p = particles[i];
+      const sx = p.gx*z + ox, sy = p.gy*z + oy;
+      if(sx < -mX || sx > W+mX || sy < -mY || sy > H+mY) continue;
+      ctx.fillText(p.ch, sx, sy+0.6*z);
+    }
+    ctx.restore();
+  }
+
+  const pulse = Math.max(0, 1 - Math.abs(t-5.3)/0.22);
+  if(pulse > 0){
+    ctx.save(); ctx.globalAlpha = env*pulse*0.05; ctx.fillStyle = '#5CFF9D'; ctx.fillRect(0,0,W,H); ctx.restore();
+  }
+
+  // callout with the real first line of QR.rb
+  const ca = smooth(6.45,6.85,t)*env;
+  if(ca > 0.002){
+    const yOff = (1 - easeOutCubic(clamp((t-6.45)/0.42)))*24;
+    const px = 150, py = 736 + yOff, pw = 1620, ph = 172;
+    ctx.save();
+    ctx.globalAlpha = ca;
+    rr(px,py,pw,ph,18); ctx.fillStyle = 'rgba(9,14,18,0.93)'; ctx.fill();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(92,255,157,0.30)'; ctx.stroke();
+    rr(px+22, py+30, 4, ph-60, 2); ctx.fillStyle = '#FFB454'; ctx.fill();
+    const lab = 'QR.rb 第 1 行（节选）';
+    txt(lab, px+50, py+52, {w:600,s:22,f:ZH,c:'#FFB454',ls:0.5});
+    const lw = meas(lab,{w:600,s:22,f:ZH,ls:0.5});
+    const meta = '·  ' + D.qr.bytes.toLocaleString('en-US') + ' 字节 · ' + D.qr.lineCount + ' 行';
+    txt(meta, px+50+lw+14, py+52, {w:500,s:21,f:ZH,c:'#7F99A5'});
+    const tok = D.qr.headToken;
+    const rest = D.qr.excerpt.slice(tok.length) + '…';
+    const cx = px+50, cy = py+126;
+    txt(tok, cx, cy, {w:700,s:27,c:'#FFC268',glow:{c:'rgba(255,180,84,0.45)',b:14}});
+    const tw = meas(tok,{w:700,s:27});
+    txt(rest, cx+tw, cy, {w:500,s:27,c:'#CFE3DC'});
+    ctx.fillStyle = 'rgba(255,180,84,0.55)'; ctx.fillRect(cx, cy+11, tw-6, 2);
+    ctx.restore();
+  }
+}
+
+// ---------- scene 3: 8–20s ring run + hero files ----------
+const RC = { x: 640, y: 478 }, RR = 286;
+const HERO_STEPS = D.heroes.map(function(h){ return h.n; });
+const HERO_SET = new Set(HERO_STEPS);
+const BEAT_FLY = 0.45, BEAT_LEN = 1.5, RUN_T0 = 8.0;
+const BODY_TOP = 248, BODY_BOT = 896;
+const PIET_PAL = ['#FFC0C0','#FF0000','#FFC0FF'];
+const OOK_TOKENS = ['Ook.', 'Ook!'];
+
+function rgba(hex, a){
+  const n = parseInt(hex.slice(1), 16);
+  return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+}
+function hueOf(i){ return (140 + i*1.45) % 360; }
+function angOf(i){ return -Math.PI/2 + i*(Math.PI*2/128); }
+function progAt(t){
+  let prev = 0;
+  for(let k=0;k<HERO_STEPS.length;k++){
+    const b0 = RUN_T0 + k*BEAT_LEN, hero = HERO_STEPS[k];
+    if(t < b0) return prev;
+    if(t < b0+BEAT_FLY){ const u = (t-b0)/BEAT_FLY; return prev + (hero-prev)*easeInOutCubic(u); }
+    if(t < b0+BEAT_LEN) return hero;
+    prev = hero;
+  }
+  return 128;
+}
+
+// ---- hero file backdrop: real template source from src/code-gen.rb ----
+function drawCodeBody(bk, u){
+  const lines = bk.lines || [];
+  const n = lines.length; if(n === 0) return;
+  let maxLen = 0;
+  for(let i=0;i<n;i++) if(lines[i].length > maxLen) maxLen = lines[i].length;
+  const lh = Math.min(46, Math.floor((BODY_BOT - BODY_TOP) / n));
+  let fs = Math.min(27, Math.floor(lh * 0.70), Math.floor(1600 / (maxLen * 0.55 + 0.001)));
+  fs = Math.max(fs, 10);
+  const hls = bk.hlTexts || [];
+  ctx.save();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  for(let i=0;i<n;i++){
+    const la = clamp((u - 0.01 - i * 0.010) / 0.09);
+    if(la <= 0.001) continue;
+    const y = BODY_TOP + fs + i * lh - u * 6;
+    const ln = lines[i];
+    ctx.font = '500 ' + Math.max(14, Math.round(fs*0.68)) + 'px ' + MONO;
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(150,178,188,' + (0.46*la) + ')';
+    ctx.fillText(String(bk.startLine + i), 190, y);
+    ctx.textAlign = 'left';
+    ctx.font = '500 ' + fs + 'px ' + MONO;
+    let tok = null, hIdx = -1;
+    for(let k=0;k<hls.length;k++){
+      const j = ln.indexOf(hls[k]);
+      if(j >= 0){ hIdx = j; tok = hls[k]; break; }
+    }
+    if(tok !== null){
+      const pre = ln.slice(0, hIdx), post = ln.slice(hIdx + tok.length);
+      const wpre = ctx.measureText(pre).width;
+      const wmid = ctx.measureText(tok).width;
+      ctx.fillStyle = rgba(bk.accent, 0.10 * la);
+      ctx.fillRect(214 + wpre - 4, y - fs*0.86, wmid + 8, fs*1.14);
+      ctx.fillStyle = 'rgba(214,232,226,' + (0.9*la) + ')';
+      ctx.fillText(pre, 214, y);
+      ctx.save();
+      ctx.fillStyle = rgba(bk.accent, 0.98*la);
+      ctx.shadowColor = rgba(bk.accent, 0.55*la); ctx.shadowBlur = 14;
+      ctx.fillText(tok, 214 + wpre, y);
+      ctx.restore();
+      ctx.fillStyle = 'rgba(214,232,226,' + (0.9*la) + ')';
+      ctx.fillText(post, 214 + wpre + wmid, y);
+    } else {
+      ctx.fillStyle = 'rgba(194,216,210,' + (0.5*la) + ')';
+      ctx.fillText(ln, 214, y);
+    }
+  }
+  ctx.restore();
+}
+
+// ---- hero file backdrop: the real QR.rb text (61 lines of 223 chars) ----
+function drawQrBody(bk, u){
+  const lines = D.qr.lines || [];
+  const showN = Math.min(26, lines.length);
+  const fs = 13, lh = 22.5;
+  const hl = D.qr.headToken;
+  ctx.save();
+  ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+  for(let i=0;i<showN;i++){
+    const la = clamp((u - 0.01 - i * 0.008) / 0.08);
+    if(la <= 0.001) continue;
+    const y = BODY_TOP + 16 + i * lh - u * 6;
+    const ln = lines[i] || '';
+    ctx.font = '500 11px ' + MONO; ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(150,178,188,' + (0.46*la) + ')';
+    ctx.fillText(String(i + 1), 190, y);
+    ctx.textAlign = 'left';
+    ctx.font = '500 ' + fs + 'px ' + MONO;
+    const j = i === 0 ? ln.indexOf(hl) : -1;
+    if(j >= 0){
+      const pre = ln.slice(0, j), post = ln.slice(j + hl.length);
+      const wpre = ctx.measureText(pre).width, wmid = ctx.measureText(hl).width;
+      ctx.fillStyle = 'rgba(204,226,219,' + (0.78*la) + ')';
+      ctx.fillText(pre, 214, y);
+      ctx.fillStyle = rgba(bk.accent, 0.16*la);
+      ctx.fillRect(214 + wpre - 3, y - 12, wmid + 6, 17);
+      ctx.save(); ctx.fillStyle = '#FFD08A'; ctx.shadowColor = 'rgba(255,190,90,0.6)'; ctx.shadowBlur = 10;
+      ctx.fillText(hl, 214 + wpre, y); ctx.restore();
+      ctx.fillStyle = 'rgba(204,226,219,' + (0.78*la) + ')';
+      ctx.fillText(post, 214 + wpre + wmid, y);
+    } else {
+      ctx.fillStyle = 'rgba(194,216,210,' + (0.5*la) + ')';
+      ctx.fillText(ln, 214, y);
+    }
+  }
+  ctx.restore();
+}
+
+// ---- hero backdrop: Ook! token wall (QR.ook generator emits only Ook. and Ook!) ----
+function drawOoksBody(bk, u){
+  const rnd = mulberry32(4242);
+  ctx.save();
+  ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+  const fs = 31, lh = 43;
+  ctx.font = '600 ' + fs + 'px ' + MONO;
+  let y = BODY_TOP + 26, row = 0;
+  while(y < BODY_BOT - 34){
+    const rowA = clamp((u - 0.01 - row * 0.022) / 0.10);
+    if(rowA > 0.001){
+      let x = 140 - ((row % 3) * 36);
+      while(x < 1810){
+        const tk = OOK_TOKENS[Math.floor(rnd() * OOK_TOKENS.length)];
+        const hot = rnd() < 0.13;
+        if(hot){
+          ctx.save();
+          ctx.fillStyle = rgba(bk.accent, 0.92 * rowA);
+          ctx.shadowColor = rgba(bk.accent, 0.5 * rowA); ctx.shadowBlur = 12;
+          ctx.fillText(tk, x, y);
+          ctx.restore();
+        } else {
+          ctx.fillStyle = 'rgba(206,225,220,' + (0.30 * rowA) + ')';
+          ctx.fillText(tk, x, y);
+        }
+        x += 5 * fs * 0.55 + 22;
+      }
+    }
+    y += lh; row++;
+  }
+  ctx.restore();
+}
+
+// ---- hero backdrop: Piet program as a PNG pixel-codel mosaic (palette from PHP_Piet) ----
+function drawPngBody(bk, u){
+  ctx.save();
+  const strip = 'PNG  89 50 4E 47 0D 0A 1A 0A   IHDR（宽 × 128 · 8-bit RGB）   IDAT   IEND';
+  txt(strip, 140, BODY_TOP + 18, { w: 500, s: 20, c: rgba(bk.accent, 0.95 * smooth(0.02, 0.14, u)), ls: 0.5 });
+  const cols = 33, rows = 11;
+  const gx0 = 132, gy0 = BODY_TOP + 44;
+  const cw = 1764 / cols, chh = (BODY_BOT - gy0 - 26) / rows;
+  for(let r=0;r<rows;r++){
+    for(let c=0;c<cols;c++){
+      const seedv = Math.sin((c + 1) * 12.9898 + (r + 1) * 78.233) * 43758.5453;
+      const fr = seedv - Math.floor(seedv);
+      const colIdx = Math.floor(fr * 4);
+      if(colIdx === 3) continue;
+      const rr0 = (r + 0.5) / rows, cc0 = (c + 0.5) / cols;
+      const wave = Math.sin(cc0 * 8.5 + rr0 * 6.2 + u * 2.2) * 0.5 + 0.5;
+      const blockA = (0.30 + 0.34 * wave) * smooth(0.01 + (c / cols) * 0.10, 0.12 + (c / cols) * 0.10, u);
+      const x = gx0 + c * cw, y = gy0 + r * chh;
+      ctx.fillStyle = rgba(PIET_PAL[colIdx], blockA);
+      ctx.fillRect(x + 2, y + 2, cw - 4, chh - 4);
+      if(wave > 0.86){
+        ctx.save(); ctx.shadowColor = rgba(PIET_PAL[colIdx], 0.55); ctx.shadowBlur = 16;
+        ctx.fillStyle = rgba(PIET_PAL[colIdx], 0.5 * wave);
+        ctx.fillRect(x + 2, y + 2, cw - 4, chh - 4); ctx.restore();
+      }
+    }
+  }
+  ctx.restore();
+}
+
+// ---- hero backdrop: Velato MIDI program as a piano roll ----
+let _midiNotes = null;
+function midiNotes(){
+  if(_midiNotes) return _midiNotes;
+  const s = D.qr.stream;
+  const out = [];
+  let m = 0;
+  // Vala_Velato: a={0,9,7,4,5,c/100*7/6+1,c%100/10*7/6+1,c%10*7/6+1,7} -> 9 notes per source byte, pitch = 60 + v
+  const push = function(byte){
+    const d0 = Math.floor(byte / 100), d1 = Math.floor((byte % 100) / 10), d2 = byte % 10;
+    const seq = [0, 9, 7, 4, 5, Math.floor(d0 * 7 / 6) + 1, Math.floor(d1 * 7 / 6) + 1, Math.floor(d2 * 7 / 6) + 1, 7];
+    for(let j=0;j<seq.length;j++) out.push({ i: m++, pitch: 60 + seq[j] });
+  };
+  for(let k=0; k<s.length && m < 340; k++) push(s.charCodeAt(k) & 255);
+  _midiNotes = out;
+  return out;
+}
+function drawMidiBody(bk, u){
+  ctx.save();
+  const x0 = 140, x1 = 1814, top = BODY_TOP + 30, bot = BODY_BOT - 28;
+  const rows = 12;
+  const rh = (bot - top) / rows;
+  txt('MThd · format 0 · 1 track · 480 ticks/beat    note-on 0x90 · 音高 60–71 · 力度 90    FF 2F', x0, BODY_TOP + 10, { w: 500, s: 20, c: rgba(bk.accent, 0.95), ls: 0.5 });
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  for(let r=0;r<rows;r++){
+    const y = top + r * rh;
+    if(r % 2 === 0){ ctx.fillStyle = 'rgba(255,255,255,0.022)'; ctx.fillRect(x0, y, x1 - x0, rh); }
+    ctx.fillStyle = 'rgba(150,178,188,0.5)';
+    ctx.font = '500 14px ' + MONO;
+    ctx.fillText(String(60 + r), x1 - 30, y + rh / 2);
+  }
+  const scroll = u * 46;
+  for(let gx = x0 - (scroll % 88); gx < x1; gx += 88){
+    ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fillRect(gx, top, 1.5, bot - top);
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1.2;
+  ctx.strokeRect(x0, top, x1 - x0, bot - top);
+  const NOTES = midiNotes();
+  for(let i=0;i<NOTES.length;i++){
+    const nte = NOTES[i];
+    const nx = x0 + 14 + nte.i * 13.2 - scroll + u * 10;
+    if(nx < x0 - 70 || nx > x1 - 8) continue;
+    const row = nte.pitch - 60;
+    const ny = top + row * rh + rh * 0.24;
+    const idxInView = clamp((nx - x0) / (x1 - x0));
+    const la = smooth(0.01 + idxInView * 0.12, 0.10 + idxInView * 0.12, u);
+    const nearHead = Math.max(0, 1 - Math.abs(nx - 1020) / 90);
+    const col = hsl(188 + row * 10.5, 88, 62);
+    ctx.save();
+    ctx.globalAlpha = ctx.globalAlpha * la * (0.42 + 0.5 * nearHead);
+    ctx.fillStyle = col;
+    if(nearHead > 0.15){ ctx.shadowColor = col; ctx.shadowBlur = 18 * nearHead; }
+    ctx.beginPath(); ctx.roundRect(nx, ny, 50, rh * 0.52, 5); ctx.fill();
+    ctx.restore();
+  }
+  const ph = smooth(0.02, 0.16, u);
+  if(ph > 0.002){
+    ctx.save(); ctx.globalAlpha = ctx.globalAlpha * ph;
+    const gg = ctx.createLinearGradient(0, top, 0, bot);
+    gg.addColorStop(0, rgba(bk.accent, 0));
+    gg.addColorStop(0.5, rgba(bk.accent, 0.85));
+    gg.addColorStop(1, rgba(bk.accent, 0));
+    ctx.fillStyle = gg; ctx.fillRect(1020, top, 2.5, bot - top);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+// ---- hero file header (right column, above the card) ----
+function drawFileHeader(h, alpha, slide){
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(slide, 0);
+  const HX = 1040;
+  rr(HX, 104, 58, 58, 12);
+  ctx.fillStyle = rgba(h.accent, 0.16); ctx.fill();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = rgba(h.accent, 0.65); ctx.stroke();
+  txt(h.ext, HX + 29, 141, { w: 700, s: h.ext.length > 3 ? 19 : 23, a: 'center', c: h.accent });
+  txt(h.fileLabel, HX + 76, 150, { w: 700, s: 44, c: '#F4F9F7' });
+  const pt = h.kindLabel;
+  const pw = meas(pt, { w: 600, s: 20, f: ZH, ls: 0.5 }) + 34;
+  const px = 1812 - pw;
+  rr(px, 108, pw, 40, 20);
+  ctx.fillStyle = rgba(h.accent, 0.10); ctx.fill();
+  ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(h.accent, 0.5); ctx.stroke();
+  txt(pt, px + 17, 135, { w: 600, s: 20, f: ZH, c: rgba(h.accent, 0.96), ls: 0.5 });
+  txt(h.prov, HX + 76, 188, { w: 500, s: 20, c: 'rgba(150,176,186,0.88)' });
+  const g = ctx.createLinearGradient(HX, 0, 1812, 0);
+  g.addColorStop(0, rgba(h.accent, 0.8)); g.addColorStop(1, rgba(h.accent, 0.04));
+  ctx.fillStyle = g; ctx.fillRect(HX, 206, 1812 - HX, 2);
+  ctx.restore();
+}
+
+function drawHeroBackdrop(h, u, alpha){
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  const g = ctx.createRadialGradient(1380, 470, 60, 1380, 470, 980);
+  g.addColorStop(0, rgba(h.accent, 0.11)); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  if(h.media === 'code') drawCodeBody(h, u);
+  else if(h.media === 'qr') drawQrBody(h, u);
+  else if(h.media === 'ooks') drawOoksBody(h, u);
+  else if(h.media === 'png') drawPngBody(h, u);
+  else if(h.media === 'midi') drawMidiBody(h, u);
+  ctx.restore();
+  if(h.caption){
+    const ca = smooth(0.06, 0.2, u);
+    ctx.save(); ctx.globalAlpha = alpha * ca;
+    const cg = ctx.createLinearGradient(0, 844, 0, 924);
+    cg.addColorStop(0, 'rgba(8,11,14,0)');
+    cg.addColorStop(0.5, 'rgba(8,11,14,0.84)');
+    cg.addColorStop(1, 'rgba(8,11,14,0)');
+    ctx.fillStyle = cg; ctx.fillRect(0, 844, W, 80);
+    txt(h.caption, 140, 892, { w: 500, s: 21, f: ZH, c: 'rgba(188,212,206,0.92)' });
+    ctx.restore();
+  }
+  drawFileHeader(h, alpha, 18 * (1 - easeOutCubic(clamp(u / 0.2))));
+}
+
+function scene3(t){
+  if(t < 7.97 || t > 20.3) return;
+  const env = smooth(7.97,8.14,t) * (1 - smooth(19.84,19.99,t));
+  if(env <= 0.001) return;
+  const p = progAt(t);
+  const n = Math.min(128, Math.floor(p + 1e-9));
+
+  let cardK = -1;
+  for(let k=0;k<HERO_STEPS.length;k++){
+    const ds = RUN_T0 + k*BEAT_LEN + BEAT_FLY;
+    if(t >= ds && t < RUN_T0 + (k+1)*BEAT_LEN){ cardK = k; break; }
+  }
+  let cardU = 0, backA = 0;
+  if(cardK >= 0){
+    cardU = t - (RUN_T0 + cardK*BEAT_LEN + BEAT_FLY);
+    backA = env * smooth(0, 0.16, cardU) * (1 - smooth(0.90, 1.03, cardU));
+  }
+  if(cardK >= 0 && backA > 0.002){
+    drawHeroBackdrop(D.heroes[cardK], cardU, backA);
+  }
+  const dwellA = backA > 0 ? backA / env : 0;
+  const ringA = 1 - 0.74 * dwellA;
+
+  ctx.save();
+  ctx.globalAlpha = env * ringA;
+
+  let g = ctx.createRadialGradient(RC.x,RC.y,80,RC.x,RC.y,RR+90);
+  g.addColorStop(0,'rgba(60,190,140,0.09)'); g.addColorStop(0.7,'rgba(40,130,110,0.04)'); g.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(RC.x,RC.y,RR+90,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(RC.x,RC.y,RR,0,Math.PI*2); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(148,180,195,0.14)'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(RC.x,RC.y,RR+32,0,Math.PI*2); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,0.07)'; ctx.stroke();
+
+  if(p > 0.02){
+    const aEnd = -Math.PI/2 + (p/128)*Math.PI*2;
+    const cg = ctx.createConicGradient(-Math.PI/2,RC.x,RC.y);
+    for(let k=0;k<=8;k++) cg.addColorStop(k/8, hsl(hueOf(k*16),85,62));
+    ctx.save();
+    ctx.beginPath(); ctx.arc(RC.x,RC.y,RR+32,-Math.PI/2,aEnd); ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.strokeStyle = cg; ctx.shadowColor = 'rgba(92,255,157,0.45)'; ctx.shadowBlur = 16; ctx.stroke();
+    ctx.restore();
+  }
+
+  for(let i=0;i<128;i++){
+    if(!HERO_SET.has(i+1)) continue;
+    const a = angOf(i); const x = RC.x + Math.cos(a)*RR, y = RC.y + Math.sin(a)*RR;
+    ctx.beginPath(); ctx.arc(x,y,10.5,0,Math.PI*2); ctx.lineWidth = 1.2;
+    ctx.strokeStyle = i < n ? hsl(hueOf(i),80,62,0.65) : 'rgba(150,180,195,0.28)';
+    ctx.stroke();
+  }
+  for(let i=0;i<128;i++){
+    const a = angOf(i); const x = RC.x + Math.cos(a)*RR, y = RC.y + Math.sin(a)*RR;
+    if(i < n){
+      const col = hsl(hueOf(i),78,62);
+      ctx.save();
+      ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.arc(x,y,HERO_SET.has(i+1) ? 5.4 : 4.2, 0, Math.PI*2); ctx.fill();
+      ctx.restore();
+    } else {
+      ctx.beginPath(); ctx.arc(x,y,3.2,0,Math.PI*2); ctx.fillStyle = '#22323C'; ctx.fill();
+    }
+  }
+
+  if(n < 128){
+    const a = angOf(n); const cx = RC.x + Math.cos(a)*RR, cy = RC.y + Math.sin(a)*RR;
+    const hh = hueOf(n);
+    for(let k=1;k<=9;k++){
+      const idx = n-k; if(idx < 0) continue;
+      const at = angOf(idx); const tx = RC.x + Math.cos(at)*RR, ty = RC.y + Math.sin(at)*RR;
+      ctx.save(); ctx.globalAlpha = env*ringA*(1-k/10)*0.8;
+      ctx.fillStyle = hsl(hh,90,72); ctx.shadowColor = hsl(hh,90,60); ctx.shadowBlur = 18;
+      ctx.beginPath(); ctx.arc(tx,ty,5.6-(k*0.28),0,Math.PI*2); ctx.fill(); ctx.restore();
+    }
+    g = ctx.createRadialGradient(cx,cy,0,cx,cy,44);
+    g.addColorStop(0,hsl(hh,95,70,0.55)); g.addColorStop(1,hsl(hh,95,60,0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx,cy,44,0,Math.PI*2); ctx.fill();
+    ctx.save(); ctx.fillStyle = '#FFFFFF'; ctx.shadowColor = hsl(hh,95,65); ctx.shadowBlur = 26;
+    ctx.beginPath(); ctx.arc(cx,cy,6.2,0,Math.PI*2); ctx.fill(); ctx.restore();
+  }
+
+  if(t >= 19.0){
+    for(let k=0;k<2;k++){
+      const u = clamp((t-19.0-k*0.14)/0.62); if(u <= 0 || u >= 1) continue;
+      ctx.save(); ctx.globalAlpha = env*ringA*(1-u)*0.85;
+      ctx.beginPath(); ctx.arc(RC.x,RC.y,RR+32+140*easeOutCubic(u),0,Math.PI*2);
+      ctx.lineWidth = 4*(1-u)+0.8; ctx.strokeStyle = k === 0 ? '#7CFFBE' : '#FFD08A'; ctx.stroke(); ctx.restore();
+    }
+  }
+
+  const bigStr = pad3(n);
+  const wBig = meas(bigStr,{w:700,s:104,ls:-2});
+  const suffix = ' / 128';
+  const wSuf = meas(suffix,{w:600,s:36});
+  const gap = 6;
+  const total = wBig + gap + wSuf;
+  const bx = RC.x - total/2, baseY = RC.y + 18;
+  const counterA = 1 - 0.96 * dwellA;
+  ctx.save(); ctx.globalAlpha = env * counterA;
+  txt('STEPS', RC.x, RC.y-76, {w:600,s:19,a:'center',c:'rgba(150,185,196,0.62)',ls:5});
+  txt(bigStr, bx, baseY, {w:700,s:104,ls:-2,c:'#F5FAF8',glow: n===128 ? {c:'rgba(92,255,157,0.5)',b:26} : null});
+  txt(suffix, bx+wBig+gap, baseY, {w:600,s:36,c:'#7D97A3'});
+  ctx.restore();
+
+  // right panel: ticker between beats
+  let tAlpha;
+  if(cardK >= 0){
+    tAlpha = 1 - smooth(0, 0.12, cardU);
+  } else if(t >= RUN_T0){
+    const tb = (t - RUN_T0) - Math.floor((t - RUN_T0)/BEAT_LEN)*BEAT_LEN;
+    tAlpha = smooth(0,0.10,tb);
+  } else {
+    tAlpha = 0;
+  }
+  if(tAlpha > 0.002){
+    ctx.save(); ctx.globalAlpha = env*tAlpha;
+    const idx = Math.min(127,n);
+    const st = D.steps[idx];
+    const frac = p - Math.floor(p + 1e-9);
+    const PX = 1042;
+    txt('RUNNING', PX, 356, {w:600,s:22,c:'#FFB454',ls:5});
+    ctx.fillStyle = 'rgba(255,180,84,0.5)'; ctx.fillRect(PX, 372, 74, 2);
+    const slide = (frac-0.5)*30;
+    txt(st.from+' → '+st.to, PX, 458+slide, {w:700,s:46,c:'#DCEBE6'});
+    txt('输出  '+st.target, PX, 520+slide*0.6, {w:500,s:28,c:'#7F9AA6'});
+    ctx.restore();
+  }
+
+  // hero card on a glass panel
+  if(cardK >= 0){
+    const h = D.heroes[cardK];
+    const u = cardU;
+    const aIn = smooth(0, 0.16, u), aOut = 1 - smooth(0.90, 1.03, u);
+    const a = env*aIn*aOut;
+    if(a > 0.002){
+      const sc = lerp(0.975, 1, easeOutCubic(clamp(u/0.2)));
+      const slide = 26*(1 - easeOutCubic(clamp(u/0.2)));
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.translate(1080+slide, 470);
+      ctx.scale(sc,sc);
+      const ph = h.note ? 452 : 392;
+      rr(-54,-196,700,ph,22);
+      ctx.fillStyle = 'rgba(8,12,16,0.88)'; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = rgba(h.accent,0.34); ctx.stroke();
+      const pg = ctx.createLinearGradient(-54,0,646,0);
+      pg.addColorStop(0, rgba(h.accent,0.55)); pg.addColorStop(0.5, rgba(h.accent,0.10)); pg.addColorStop(1, rgba(h.accent,0));
+      ctx.fillStyle = pg; ctx.fillRect(-54,-196,700,2);
+      rr(-42,-176,4,352,2); ctx.fillStyle = h.accent; ctx.fill();
+      txt('STEP '+pad3(h.n)+' / 128', 0, -140, {w:600,s:25,c:h.accent,ls:4});
+      ctx.fillStyle = rgba(h.accent,0.45); ctx.fillRect(0,-124,84,2);
+      txt(h.from, 0, -28, {w:700,s:64,c:'#F4F9F7',ls:-1});
+      txt('→ '+h.to, 0, 70, {w:700,s:70,c:'#5CFF9D',ls:-1,glow:{c:'rgba(92,255,157,0.4)',b:22}});
+      const pill = '输出  '+h.target;
+      const pw = meas(pill,{w:600,s:28}) + 48;
+      rr(0,112,pw,56,28); ctx.fillStyle = 'rgba(92,255,157,0.08)'; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(92,255,157,0.38)'; ctx.stroke();
+      txt(pill, 24, 149, {w:600,s:28,c:'#DDF8EC'});
+      if(h.note) txt(h.note, 0, 226, {w:500,s:27,f:ZH,c:'#A8C0CA'});
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+
+// ---------- scene 4: 20–25s closure check in a terminal ----------
+function scene4(t){
+  if(t < 20.0 || t > 25.05) return;
+  const env = smooth(20.0,20.18,t) * (1 - smooth(24.82,25.0,t));
+  if(env <= 0.001) return;
+  const yOff = (1 - easeOutCubic(clamp((t-20.0)/0.3)))*28;
+  const PX = 360, PY = 264, PW = 1200, PH = 408;
+  ctx.save();
+  ctx.globalAlpha = env;
+  ctx.translate(0,yOff);
+  rr(PX,PY,PW,PH,18); ctx.fillStyle = '#0C1216'; ctx.fill();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(130,170,185,0.24)'; ctx.stroke();
+  ctx.save(); rr(PX,PY,PW,54,18); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,0.035)'; ctx.fillRect(PX,PY,PW,54); ctx.restore();
+  ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fillRect(PX,PY+54,PW,1);
+  const dots = ['#FF5F57','#FEBC2E','#28C840'];
+  for(let i=0;i<3;i++){
+    ctx.beginPath(); ctx.arc(PX+34+i*26,PY+27,7,0,Math.PI*2);
+    ctx.save(); ctx.globalAlpha = env*0.75; ctx.fillStyle = dots[i]; ctx.fill(); ctx.restore();
+  }
+  txt('QR.rb — bash', PX+PW/2, PY+35, {w:500,s:21,a:'center',c:'#6E8792'});
+
+  const F = 38, X = PX+56;
+  const wD = meas('$ ',{w:600,s:F});
+  const l1 = PY+124, l2 = l1+86, l3 = l2+88;
+  const blink = Math.floor(t*2.4)%2 === 0;
+  const cmdLine = function(y, full, count){
+    txt('$ ',X,y,{w:600,s:F,c:'#FFB454'});
+    txt(full.slice(1,count),X+wD,y,{w:600,s:F,c:'#E8F4EF'});
+  };
+  const cursorAt = function(x,y){
+    if(!blink) return;
+    ctx.save(); ctx.globalAlpha = env*0.92; ctx.fillStyle = '#5CFF9D'; ctx.fillRect(x, y-36, 20, 44); ctx.restore();
+  };
+  const c1 = '$ diff QR.rb QR2.rb', c2 = '$ echo $?';
+  const n1 = t < 20.45 ? 0 : (t < 21.40 ? Math.floor((t-20.45)/0.92*c1.length) : c1.length);
+  cmdLine(l1,c1,n1);
+  if(t < 21.42){ cursorAt(X+wD+meas(c1.slice(1,n1),{w:600,s:F})+6, l1); }
+  else if(t < 22.08){ cursorAt(X,l2); }
+  if(t >= 22.08){
+    const n2 = t < 22.58 ? Math.floor((t-22.08)/0.46*c2.length) : c2.length;
+    cmdLine(l2,c2,n2);
+    if(t < 22.62) cursorAt(X+wD+meas(c2.slice(1,n2),{w:600,s:F})+6, l2);
+  }
+  const w0 = meas('0',{w:700,s:52});
+  if(t >= 22.72){
+    const ra = smooth(22.72,22.86,t);
+    const rsc = lerp(1.3,1,easeOutCubic(clamp((t-22.72)/0.28)));
+    ctx.save();
+    ctx.globalAlpha = env*ra;
+    ctx.translate(X,l3); ctx.scale(rsc,rsc);
+    txt('0',0,0,{w:700,s:52,c:'#5CFF9D',glow:{c:'rgba(92,255,157,0.55)',b:24}});
+    ctx.restore();
+    cursorAt(X+w0+12, l3-4);
+    const ba = smooth(23.0,23.35,t);
+    if(ba > 0.002){
+      ctx.save(); ctx.globalAlpha = env*ba;
+      txt('✓ 两个文件逐字节相同', X+w0+72, l3-4, {w:600,s:30,f:ZH,c:'#86E8B8'});
+      ctx.restore();
+    }
+  } else if(t >= 22.62){
+    cursorAt(X,l3);
+  }
+  ctx.restore();
+}
+
+// ---------- scene 5: 25–30s end card (langs.png, credit) + loop back to prompt ----------
+function scene5(t){
+  if(t < 24.95) return;
+  const fadeOut = 1 - smooth(29.15,29.45,t);
+  const imgA = smooth(25.0,25.45,t)*fadeOut;
+  if(imgA > 0.002 && invLangs){
+    const s = lerp(0.94,1,easeOutCubic(clamp((t-25.0)/0.6))) + 0.02*clamp((t-25.3)/4.0);
+    ctx.save();
+    ctx.globalAlpha = imgA;
+    const g = ctx.createRadialGradient(480,500,60,480,500,460);
+    g.addColorStop(0,'rgba(92,255,157,0.10)'); g.addColorStop(1,'rgba(92,255,157,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(480,500,460,0,Math.PI*2); ctx.fill();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.translate(480,500); ctx.scale(s,s);
+    ctx.drawImage(invLangs,-368,-368,736,736);
+    ctx.restore();
+  }
+  const lines = [
+    { s:'QUINE RELAY', x:960, y:332, o:{w:600,s:24,c:'#FFB454',ls:6}, d:0.00 },
+    { s:'128 languages.', x:960, y:432, o:{w:700,s:78,c:'#F4F9F7',ls:-1}, d:0.06 },
+    { s:'One loop.', x:960, y:526, o:{w:700,s:78,c:'#5CFF9D',ls:-1,glow:{c:'rgba(92,255,157,0.45)',b:26}}, d:0.12 },
+    { s:'Built on mame/quine-relay', x:960, y:648, o:{w:600,s:34,f:ZH,c:'#DDEBE6'}, d:0.20 },
+    { s:'github.com/mame/quine-relay', x:960, y:700, o:{w:500,s:28,c:'#8FB9AC'}, d:0.26 },
+    { s:'MIT License · Yusuke Endoh (@mametter), @hirekoke', x:960, y:744, o:{w:500,s:22,c:'#66818D'}, d:0.32 }
+  ];
+  for(let i=0;i<lines.length;i++){
+    const L = lines[i];
+    const a = smooth(25.12+L.d, 25.12+L.d+0.34, t)*fadeOut;
+    if(a <= 0.002) continue;
+    const dy = (1 - easeOutCubic(clamp((t-25.12-L.d)/0.4)))*16;
+    ctx.save(); ctx.globalAlpha = a;
+    txt(L.s, L.x, L.y+dy, L.o);
+    ctx.restore();
+  }
+  const da = smooth(25.4,25.75,t)*fadeOut;
+  if(da > 0.002){
+    ctx.save(); ctx.globalAlpha = da;
+    const g = ctx.createLinearGradient(960,0,1120,0);
+    g.addColorStop(0,'rgba(92,255,157,0.8)'); g.addColorStop(1,'rgba(92,255,157,0)');
+    ctx.fillStyle = g; ctx.fillRect(960,592,160,2);
+    ctx.restore();
+  }
+  const darkA = smooth(29.05,29.38,t);
+  if(darkA > 0){
+    ctx.save(); ctx.globalAlpha = darkA; ctx.fillStyle = '#0B0E11'; ctx.fillRect(0,0,W,H); ctx.restore();
+  }
+  const cA = smooth(29.30,29.46,t);
+  if(cA > 0.002){
+    ctx.save(); ctx.globalAlpha = cA;
+    const F = 46, px = 260, py = 302;
+    txt('$ ',px,py,{w:600,s:F,c:'#FFB454'});
+    if(Math.floor(t*2.4)%2 === 0){
+      ctx.fillStyle = '#5CFF9D';
+      const wD = meas('$ ',{w:600,s:F});
+      ctx.fillRect(px+wD+4,py-36,22,44);
+    }
+    ctx.restore();
+  }
+}
+
+// ---------- persistent overlays ----------
+function drawBrand(t){
+  const a = smooth(7.9,8.2,t) * (1 - smooth(25.0,25.25,t));
+  if(a <= 0.002) return;
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.fillStyle = '#5CFF9D'; ctx.fillRect(72,56,8,8);
+  txt('QUINE RELAY — 128 LANGUAGES', 94, 67, {w:600,s:20,c:'rgba(160,195,205,0.66)',ls:3});
+  ctx.restore();
+}
+function drawSubs(t){
+  const act = [];
+  let bandA = 0;
+  for(let i=0;i<D.subs.length;i++){
+    const s = D.subs[i];
+    if(t < s.t0 || t > s.t1) continue;
+    let a = 1;
+    if(t < s.t0+0.22) a = smooth(s.t0,s.t0+0.22,t);
+    else if(t > s.t1-0.22) a = 1 - smooth(s.t1-0.22,s.t1,t);
+    if(a <= 0.002) continue;
+    if(a > bandA) bandA = a;
+    act.push({ s:s, a:a });
+  }
+  if(bandA > 0.002){
+    ctx.save(); ctx.globalAlpha = bandA;
+    const g = ctx.createLinearGradient(0,880,0,H);
+    g.addColorStop(0,'rgba(7,10,13,0)'); g.addColorStop(0.45,'rgba(7,10,13,0.62)'); g.addColorStop(1,'rgba(7,10,13,0.92)');
+    ctx.fillStyle = g; ctx.fillRect(0,880,W,H-880);
+    ctx.restore();
+  }
+  for(let i=0;i<act.length;i++){
+    const s = act[i].s, a = act[i].a;
+    ctx.save(); ctx.globalAlpha = a;
+    txt(s.zh, W/2, 1002, {w:600,s:40,f:ZH,a:'center',c:'#F4F9F7',glow:{c:'rgba(0,0,0,0.85)',b:12}});
+    txt(s.en, W/2, 1046, {w:600,s:21,a:'center',c:'#86E8B8',ls:1.2});
+    ctx.restore();
+  }
+}
+
+function render(t){
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+  ctx.letterSpacing = '0px';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.drawImage(bgCanvas,0,0);
+  scene1(t); scene2(t); scene3(t); scene4(t); scene5(t);
+  drawBrand(t); drawSubs(t);
+}
+
+// ---------- preview UI ----------
+function setupUI(){
+  const btn = document.getElementById('play'), seek = document.getElementById('seek'), tc = document.getElementById('tc');
+  seek.max = String(TOTAL-1);
+  let playing = true, curT = 0, last = performance.now();
+  const sync = function(){ btn.textContent = playing ? '❚❚' : '▶'; };
+  btn.onclick = function(){ playing = !playing; last = performance.now(); sync(); };
+  seek.oninput = function(){ playing = false; curT = (+seek.value)/FPS; sync(); };
+  window.addEventListener('keydown', function(e){
+    if(e.code === 'Space'){ e.preventDefault(); playing = !playing; last = performance.now(); sync(); }
+    if(e.code === 'ArrowRight'){ playing = false; curT = clamp(curT+1/FPS,0,DUR-1/FPS); sync(); }
+    if(e.code === 'ArrowLeft'){ playing = false; curT = clamp(curT-1/FPS,0,DUR-1/FPS); sync(); }
+  });
+  const loop = function(now){
+    const dt = Math.min(0.1,(now-last)/1000); last = now;
+    if(playing){ curT += dt; if(curT >= DUR) curT -= DUR; }
+    render(curT);
+    seek.value = String(Math.round(curT*FPS) % TOTAL);
+    tc.textContent = curT.toFixed(2).padStart(5,'0') + ' / ' + DUR.toFixed(2);
+    requestAnimationFrame(loop);
+  };
+  sync(); requestAnimationFrame(loop);
+}
+
+async function init(){
+  buildBackground();
+  buildParticles();
+  window.__particleCount = particles.length;
+  try{
+    const img = new Image();
+    img.src = D.langs;
+    await new Promise(function(res,rej){ img.onload = res; img.onerror = function(){ rej(new Error('langs.png decode failed')); }; });
+    const off = document.createElement('canvas'); off.width = 750; off.height = 750;
+    const o = off.getContext('2d');
+    o.filter = 'invert(1) brightness(1.22) contrast(1.06)';
+    o.drawImage(img,0,0);
+    invLangs = off;
+  }catch(e){ console.warn('langs.png unavailable, end card omits image:', e); }
+  try{
+    await Promise.all([
+      document.fonts.load('600 46px Consolas'),
+      document.fonts.load('700 46px Consolas'),
+      document.fonts.load('600 40px "Microsoft YaHei"'),
+      document.fonts.load('700 40px "Microsoft YaHei"')
+    ]);
+    await document.fonts.ready;
+  }catch(e){}
+  render(0);
+  window.__grab = function(frame, fmt, q){ render(frame/FPS); return canvas.toDataURL(fmt || 'image/jpeg', q || 0.94); };
+  window.__renderAt = function(sec){ render(sec); return true; };
+  window.__frames = TOTAL; window.__fps = FPS;
+  window.__ready = true;
+  if(!EXPORT) setupUI();
+}
+init();
+})();
+</script>
+</body>
+</html>

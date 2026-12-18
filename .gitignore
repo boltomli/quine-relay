@@ -16,3 +16,7 @@ tmp.*proj
 # dotnet leaves these behind
 /bin/
 /obj/
+
+# generated video data and media outputs (kept out of git)
+/video/*/data.js
+/video/*/out/

@@ -1,0 +1,112 @@
+{
+ "branch": "spoiler",
+ "commit": "88d3fc2e637147da117e4682c2b9cb8ee410da55",
+ "commitDate": "2026-09-01",
+ "source": "https://raw.githubusercontent.com/mame/quine-relay/spoiler/<file>",
+ "files": {
+  "QR.rs": {
+   "size": 1159912,
+   "got": 1159912,
+   "truncated": false,
+   "status": "complete",
+   "head": "fn main(){print!(\"{}\",(\"object QR extends App{print(\\\"(display\\\\\\\"printf(\\\\\\\\\\\\\\\"1d;s/.//;s/1/ the sum of a son and0/g;s/0/ twice/g\\\\\\\\\\\\\\\\n#The Relay of Quine.\\\\\\\\\\\\\\\\n#Ajax, a ma",
+   "tail": "thy mind.\\\\\\\\\\\\\\\\n#[Exeunt]\\\\\\\\\\\\\\\")\\\\\\\\nquit\\\\\\\")\\\");}\"))}\n"
+  },
+  "QR.scala": {
+   "size": 1153395,
+   "got": 1153395,
+   "truncated": false,
+   "status": "complete",
+   "head": "object QR extends App{print(\"(display\\\"printf(\\\\\\\"1d;s/.//;s/1/ the sum of a son and0/g;s/0/ twice/g\\\\\\\\n#The Relay of Quine.\\\\\\\\n#Ajax, a man.\\\\\\\\n#Ford, a man.\\\\\\\\n#Act i: Quine.",
+   "tail": "10010 a son.Speak thy mind.\\\\\\\\n#[Exeunt]\\\\\\\")\\\\nquit\\\")\");}"
+  },
+  "QR.ps": {
+   "size": 21565,
+   "got": 21565,
+   "truncated": false,
+   "status": "complete",
+   "head": "(qr:-write(\"init{printf(\\\\\"print('cat(\\\\\\\\\\\\\"')\\\\\\\\nfor l in(\\\\\\\\\\\\\"eval$s=%%q(eval(%%w(B=92.chr;g=32.chr;puts(eval(%%q(N=10.chr;n=0;e=->s{Q[Q[s,B],?\\\\\\\\\\\\\\\\\\\\\\\\\\\\\"]Z(N,B+?n)};E=->",
+   "tail": "\"%%l]\\\\\\\\nprint('end\\\\\\\\\\\\\\\\n\\\\\\\\\\\\\")')#\\\\\");}\").)print quit"
+  },
+  "QR.p": {
+   "size": 15886,
+   "got": 15886,
+   "truncated": false,
+   "status": "complete",
+   "head": "$console:line[begin write('s++eval unpack u+^;s++chr 59+e^;s++tr/,-:A-Za-y/ -a/+^;s++chr 59+e^;s++chr 34+e^;s++chr 10+e^;s++ANjtVJTtVJDuYQI-jLHql+^;s++chr 10+e^;s++eT4L2I1iN5pH1S4D",
+   "tail": "^;s++chr 34+e^;s++chr 61+e^;s++_+^;s++chr 36+e^;eval')end.]\n"
+  },
+  "QR.pr": {
+   "size": 16059,
+   "got": 16059,
+   "truncated": false,
+   "status": "complete",
+   "head": "init{printf(\"print('cat(\\\"')\\nfor l in(\\\"eval$s=%%q(eval(%%w(B=92.chr;g=32.chr;puts(eval(%%q(N=10.chr;n=0;e=->s{Q[Q[s,B],?\\\\\\\"]Z(N,B+?n)};E=->s{''''(\\\\\\\"''''+e[s]+''''\\\\\\\")''''};d=",
+   "tail": "r c in\\\"echo 'say ''%%s'''\\\\n\\\"%%l]\\nprint('end\\\\n\\\")')#\");}"
+  },
+  "QR.pl": {
+   "size": 15448,
+   "got": 15448,
+   "truncated": false,
+   "status": "complete",
+   "head": "s++eval unpack u+;s++chr 59+e;s++tr/,-:A-Za-y/ -a/+;s++chr 59+e;s++chr 34+e;s++chr 10+e;s++ANjtVJTtVJDuYQI-jLHql+;s++chr 10+e;s++eT4L2I1iN5pH1S4D/RjxRRZ6-RJ.xI1iNI.NaPjCTAH9ZNTRe7D",
+   "tail": "YYOjLLZZTjSi+;s++chr 34+e;s++chr 61+e;s++_+;s++chr 36+e;eval"
+  },
+  "QR.rexx": {
+   "size": 14213,
+   "got": 14213,
+   "truncated": false,
+   "status": "complete",
+   "head": "say 'eval$s=%q(eval(%w(B=92.chr;g=32.chr;puts(eval(%q(N=10.chr;n=0;e=->s{Q[Q[s,B],?\"]Z(N,B+?n)};E=->s{''(\"''+e[s]+''\")''};d=->s,t=?\"{sZ(t){t+t}};def~f(s,n)sZ(/.{1,Jn*255}}/m){yield",
+   "tail": "#########################################################)'\n"
+  },
+  "QR.py": {
+   "size": 14869,
+   "got": 14869,
+   "truncated": false,
+   "status": "complete",
+   "head": "print('cat(\"')\nfor l in(\"eval$s=%q(eval(%w(B=92.chr;g=32.chr;puts(eval(%q(N=10.chr;n=0;e=->s{Q[Q[s,B],?\\\"]Z(N,B+?n)};E=->s{''''(\\\"''''+e[s]+''''\\\")''''};d=->s,t=?\\\"{sZ(t){t+t}};def",
+   "tail": "\"echo 'say ''%s'''\\n\"%l]\nprint('end\\n\")')#1 process created\n"
+  },
+  "QR.pas": {
+   "size": 15468,
+   "got": 15468,
+   "truncated": false,
+   "status": "complete",
+   "head": "begin write('s++eval unpack u+;s++chr 59+e;s++tr/,-:A-Za-y/ -a/+;s++chr 59+e;s++chr 34+e;s++chr 10+e;s++ANjtVJTtVJDuYQI-jLHql+;s++chr 10+e;s++eT4L2I1iN5pH1S4D/RjxRRZ6-RJ.xI1iNI.NaP",
+   "tail": "ZTjSi+;s++chr 34+e;s++chr 61+e;s++_+;s++chr 36+e;eval')end.\n"
+  },
+  "QR.pike": {
+   "size": 29057,
+   "got": 29057,
+   "truncated": false,
+   "status": "complete",
+   "head": "int main(){write(\"(qr:-write(\\\"init{printf(\\\\\\\\\\\"print('cat(\\\\\\\\\\\\\\\\\\\\\\\\\\\"')\\\\\\\\\\\\\\\\nfor l in(\\\\\\\\\\\\\\\\\\\\\\\\\\\"eval$s=%%q(eval(%%w(B=92.chr;g=32.chr;puts(eval(%%q(N=10.chr;n=0;e=->s{Q",
+   "tail": "\\\\\\\\\\\\\\\\\\\\\\\\\\n\\\\\\\\\\\\\\\\\\\\\\\\\\\")')#\\\\\\\\\\\");}\\\").)print quit\");}"
+  },
+  "QR.R": {
+   "size": 260989,
+   "got": 260989,
+   "truncated": false,
+   "status": "complete",
+   "head": "cat(\"\nr=fput(char(101))\nr=fput(char(99))\nr=fput(char(104))\nr=fput(char(111))\nr=fput(char(32))\nr=fput(char(39))\nr=fput(char(115))\nr=fput(char(97))\nr=fput(char(121))\nr=fput(char(32))",
+   "tail": ")\nr=fput(char(39))\nr=fput(char(39))\nr=fput(char(10))\nend\n\")\n"
+  },
+  "QR.ook": {
+   "size": 4694210,
+   "got": 2097152,
+   "truncated": true,
+   "status": "truncated",
+   "head": "Ook. Ook. Ook. Ook. Ook. Ook. Ook. Ook. Ook. Ook. Ook. Ook. Ook. Ook. Ook. Ook. Ook. Ook. Ook. Ook. Ook. Ook. Ook. Ook. Ook. Ook. Ook. Ook. Ook. Ook. Ook. Ook. Ook. Ook. Ook. Ook. ",
+   "tail": "k! Ook! Ook! Ook! Ook! Ook! Ook! Ook! Ook! Ook. Ook! Ook! Oo"
+  },
+  "QR.spl": {
+   "size": 3448496,
+   "got": 2097152,
+   "truncated": true,
+   "status": "truncated",
+   "head": "The Relay of Quine.\nAjax, a man.\nFord, a man.\nAct i: Quine.\nScene i: Relay.\n[Enter Ajax and Ford]\nAjax:\nYou are as bad as twice the sum of a son and twice the sum of a son and twic",
+   "tail": "m of a son and twice twice the sum of a son and twice twice "
+  }
+ }
+}
