@@ -4,23 +4,25 @@
 
 - 分支：`plan/videos-and-remix`（自 `master` 切出）
 - 目标：围绕 mame/quine-relay（128 种语言的 quine 接力环）规划视频与玩法
-- 当前状态：视频 2 长片已于 2026-12-18 重新规划（第二版，主题仍是 128 语言环，主线换成“在自打印里插入一种语言”），待确认，暂不制作；片尾预告新方向（Chrono-Relay）的原型 demo 已完成：5 种语言闭环 + 6 阶段插入实测全部通过
+- 当前状态：视频 2 长片已于 2026-12-18 重新规划（第二版，主题仍是 128 语言环，主线换成“在自打印里插入一种语言”；同日第三版把“Q 表是否必要”的四方案对比并入视频后半），待确认，暂不制作；两个原型 demo 已完成并实测：共享表方案 `demo/chrono-relay`（5 种语言闭环 + 6 阶段插入）、无 Q 方案 `demo/qfree-ring`（6 阶段闭环）
 
 ## 文档索引
 
 | 文档 | 内容 | 状态 |
 | --- | --- | --- |
 | [video-01-uroboros.md](video-01-uroboros.md) | 视频 1：《Uroboros》30 秒概念短片 | 已出片（源码在 `video/uroboros/`） |
-| [video-02-nested-dolls.md](video-02-nested-dolls.md) | 视频 2：《在自打印里插进一种语言》长片规划（第二版；主题沿用《128 层套娃》128 语言环） | **现行方案，待确认，暂不制作**（旧版内容见 git 历史） |
+| [video-02-nested-dolls.md](video-02-nested-dolls.md) | 视频 2：《在自打印里插进一种语言》长片规划（第二版；主题沿用《128 层套娃》128 语言环；视频后半并入“Q 表是否必要”的四方案对比） | **现行方案，待确认，暂不制作**（旧版内容见 git 历史） |
+| [q-table-necessity.md](q-table-necessity.md) | 研究报告：Q 表是不是必需品？共享表 Q / 无 Q 生成器 + 字面嵌套 / 纯字面嵌套 / QR.rb 嵌套 + 自引用 + 压缩 四方案对比 | 已完成（对应视频 2 后半） |
 | [remix-playbook.md](remix-playbook.md) | 玩法 remix 手册：路径/顺序、拓扑、介质、约束游戏化 | 参考 |
-| [../demo/chrono-relay/README.md](../demo/chrono-relay/README.md) | 年代接力小 demo：片尾新方向 Chrono-Relay 的提前原型；在自打印里逐次插入新语言的 6 阶段实验 + 最终 5 语言闭环（C→Bash→Java→JavaScript→Go→C） | 已实现并实测：`node demo/chrono-relay/run.mjs` |
+| [../demo/chrono-relay/README.md](../demo/chrono-relay/README.md) | 年代接力小 demo：片尾新方向 Chrono-Relay 的提前原型；共享表 Q 方案，在自打印里逐次插入新语言的 6 阶段实验 + 最终 5 语言闭环（C→Bash→Java→JavaScript→Go→C） | 已实现并实测：`node demo/chrono-relay/run.mjs` |
+| [../demo/qfree-ring/README.md](../demo/qfree-ring/README.md) | 无 Q 原型：去掉共享表 Q，JS 生成器（`f.toString` 自源）+ 其余语言字面包装，6 阶段全部闭合（5 语言 7,147 B vs 共享表 21,517 B） | 已实现并实测：`node demo/qfree-ring/run.mjs` |
 
 ## 推荐推进顺序
 
 1. 确认视频 2 第二版的方向、时长（4:00–4:30、4 段）与旁白形式（见下方待拍板）
 2. demo 已就绪：`node demo/chrono-relay/run.mjs`；6 阶段逐跳结果在 `demo/chrono-relay/run/report.json`（生成物被 gitignore）
 3. 若确认制作：先定稿逐句脚本（demo 数字读 `report.json`，QR.rb 片段标文件与行号），再做真实终端捕获/回放分镜，最后合成导出
-4. 扩展方向（可选）：demo 并入更多本机可用语言；或尝试不靠共享表的压缩式闭环（向 QR.rb 路线靠）
+4. 扩展方向（可选）：demo 并入更多本机可用语言；无 Q 原型 `demo/qfree-ring` 向压缩式闭环扩展（向 QR.rb 路线靠，验证能否上 128 种）
 
 ## 本机环境备注（2026-12-18 实测）
 
@@ -35,4 +37,4 @@
 1. 视频 2 第二版是否按 `video-02-nested-dolls.md` 推进？目标时长 4:00–4:30、可切 4 段是否合适？
 2. 旁白形式：真人录音 / TTS / 纯字幕 + 配乐？
 3. 旧的《128 层套娃》成片（`video/nested-dolls/` 源码，190 s 版）保留为历史，还是之后清理？
-4. demo 是否继续扩展：并入更多本机可用语言，或做压缩式闭环对照？
+4. demo 是否继续扩展：并入更多本机可用语言，或把无 Q 原型 `demo/qfree-ring` 做成压缩式闭环对照？
