@@ -1,6 +1,6 @@
 // render.mjs — deterministic frame capture: headless Edge (CDP over WebSocket) -> ffmpeg (H.264 MP4, no audio)
 // Usage:
-//   node render.mjs                                   # full 260s 1080p30 MP4 -> out/insert-language-16x9.mp4
+//   node render.mjs                                   # full 228s 1080p30 MP4 -> out/insert-language-16x9.mp4 (not run in the current HTML-only phase)
 //   node render.mjs --stills 2,10,18,25,36            # PNG stills -> out/check/
 //   node render.mjs --out out/x.mp4 --crf 15 --preset slow --fmt jpeg --q 0.94 --start 0 --end 900
 import fs from 'node:fs';

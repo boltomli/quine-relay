@@ -17,24 +17,25 @@ window.QR_SERIES = {
       { value: "128", label: "种语言首尾相接" },
       { value: "13,664 B", label: "QR.rb · 整条接力环" },
       { value: "30 s", label: "视频 01 · 概念短片" },
-      { value: "4:20", label: "视频 02 · 长片场景" }
+      { value: "3:48", label: "视频 02 · 原版机制" }
     ]
   },
 
   about: {
     kicker: "ABOUT",
-    title: "一个环，两条主线",
+    title: "一个环，一条主线",
     lead: "一个 Ruby 程序，生成一个 Rust 程序，生成一个 Scala 程序……经过 128 种语言，最后打印回最初那份 Ruby 自己。",
     paragraphs: [
-      "这个系列围绕 mame/quine-relay 的 128 语言 quine 接力环做两支视频和一组现场原型：先用 30 秒把“环”记住，再把环拆开，只讲一个操作——在自打印的中间插入一种语言。",
-      "长片的重点是操作而不是语言清单：在环的一条边 A → B 中间插入新语言 X，变成 A → X → B，每一棒仍打印下一棒的全部字节，最后一棒仍打印回第一棒。视频后半追问一个更底层的问题：共享表 Q 是必需的吗？",
-      "回答用四种方案摆在一张桌上：A 共享表 Q；B 无 Q 的字面嵌套 + 自引用生成器；C 纯字面嵌套；D QR.rb 的嵌套 + 自引用种子 + 压缩。A、B 在本机逐跳跑通（各 6 个阶段），C 用大小严格递减反证不能闭环，D 按仓库源码阅读呈现。"
+      "这个系列围绕 mame/quine-relay 的 128 语言 quine 接力环做两支视频：先用 30 秒把“环”记住，再把仓库原版 QR.rb 拆开，只讲一个操作——在自打印的中间插入一种语言。",
+      "原版里没有语言清单式的排布：91 个 CodeGen 子类给出 90 段带 PREV 洞的模板，inject 从自引用种子 \"eval$s=%q(#$s)\" 由内向外折叠，覆盖 128 棒；每个 PREV 洞先包一层 check[...] 钩子，写文件前剥掉，再由 run_check 重放整条链。",
+      "嵌套把中间程序撑到 4.69 MB，三道压缩压回 13,664 字节：ABBREV 把 12 个高频片段换成单字符、rp 做 Re-Pair、再按 uroboros.txt 的 # 洞把代码切碎（9,888 + 3,715 + 61 = 13,664）。插入一种语言，就是再写一个 CodeGen 子类、多折叠一层、多过一道 check，再重算压缩，128 棒变 129 棒仍闭合。",
+      "本机没有 Ruby，视频 02 是仓库源码阅读：数字、模板、check 片段都读自 QR.rb、src/code-gen.rb、src/QR.rb.gen.rb、src/uroboros.txt、Makefile 与真实生成物大小快照，并带文件路径与行号。"
     ],
     thread: [
       { label: "概念", title: "Uroboros", text: "30 秒短片：128 种语言，一个环；静音也看得懂。" },
-      { label: "操作", title: "插入一种语言", text: "长片《在自打印里插进一种语言》：从 1 个 C 自打印出发，插到 5 种语言。" },
-      { label: "对照", title: "Q 表是不是必需品", text: "视频后半：四方案对比，5 语言 21,517 B vs 7,147 B，QR.rb 13,664 B / 128 语言。" },
-      { label: "预告", title: "Chrono-Relay 年代接力", text: "片尾预告的新方向；两支原型都已在仓库里跑通。" }
+      { label: "操作", title: "插入一种语言", text: "视频 02：写一个 CodeGen 子类，Code 里留一个 PREV 洞。" },
+      { label: "机制", title: "环是套出来的", text: "inject 从自引用种子由内向外套 90 段模板；91 个类覆盖 128 棒。" },
+      { label: "压缩", title: "塞进 13.7 KB", text: "ABBREV、Re-Pair、uroboros.txt 挖洞：9,888 + 3,715 + 61 = 13,664 B。" }
     ]
   },
 
@@ -65,47 +66,48 @@ window.QR_SERIES = {
       id: "insert-language",
       kind: "长片 · 主线",
       title: "在自打印里插进一种语言",
-      subtitle: "把 128 层套娃拆开，只讲一个操作：插入",
-      duration: "4:20（260 秒）· 5 章 · 1920×1080 / 30fps",
-      status: { label: "场景已出片 · 可播", tone: "ready" },
-      summary: "从 1 个 C 自打印程序出发，依次插入 Bash、Java、JavaScript、Go，每一步真实运行并逐字节核对。视频后半追问共享表 Q 是不是必需品，把四种闭环方案摆在一起比较。",
+      subtitle: "回到原版 QR.rb：环是套出来的，插入就是多写一个子类",
+      duration: "3:48（228 秒）· 5 章 · 1920×1080 / 30fps",
+      status: { label: "HTML 分镜可播 · 成片未导出", tone: "ready" },
+      summary: "回到原版 QR.rb 的真实机制：一个 13,664 字节的文件，91 个 CodeGen 子类、90 段带 PREV 洞的模板由 inject 从自引用种子折叠成 128 棒；每层先过 check 钩子、剥掉钩子、run_check 重放；最后 ABBREV、Re-Pair 与 uroboros.txt 挖洞把 4.69 MB 压回 13.7 KB。",
       points: [
-        "插入 = 在边 A → B 上加一个节点 X：A → X → B，环仍闭合",
-        "共享表 Q（demo/chrono-relay）与无 Q 原型（demo/qfree-ring）各 6 个阶段全部通过",
-        "后半：纯字面嵌套为什么闭不了环；QR.rb 如何用嵌套 + 自引用种子 + 压缩做到 128 种语言 13,664 字节"
+        "每一棒 = 一段带 PREV 洞的模板；90 段模板由内向外折叠，91 个 CodeGen 子类覆盖 128 个语言文件/步",
+        "每层套 check[...] 钩子，写文件前剥掉，run_check 重放整条链；6 门真实 check 带行号与代码",
+        "插入一种语言 = 写一个 CodeGen 子类、多折叠一层、多过一道 check，再重算压缩；128 棒变 129 棒仍闭合"
       ],
       videoUrl: "",
       embedUrl: "",
-      placeholder: "视频链接预留位 · 待发布",
+      placeholder: "视频链接预留位 · 尚未导出成片",
       scene: "scenes/insert-language/index.html",
-      sceneLabel: "浏览器内实时预览（260 秒 · 5 章）",
+      sceneLabel: "浏览器内实时预览（228 秒 · 5 章）",
       sourcePaths: [
         "video/insert-language/index.html",
         "video/insert-language/extract-data.mjs",
-        "video/insert-language/measurements.json",
+        "video/insert-language/script.md",
         "plans/video-02-nested-dolls.md",
-        "plans/q-table-necessity.md"
+        "src/QR.rb.gen.rb",
+        "src/code-gen.rb"
       ]
     }
   ],
 
   teaser: {
-    title: "片尾预告 · Chrono-Relay 年代接力",
-    body: "视频 02 片尾预告里的新方向：按首次发布年份把语言排成环（C 1972 → Bash 1989 → Java 1995 → JavaScript 1995 → Go 2009 → C）。它只是预告的原型，不改变正片主题；两支原型都能在本机用 node 重跑。",
+    title: "原版机制 · 源码与数据入口",
+    body: "视频 02 不讲自造的演示环，只讲仓库原版 QR.rb 的真实机制。下面是本片数字与源码片段的直接入口：分镜里的每个数字都由 extract-data.mjs 从这些文件读取并断言，断言失败构建即失败。",
     cards: [
       {
-        label: "共享表 Q 方案",
-        title: "chrono-relay",
-        text: "5 种语言闭环 + 6 阶段插入实验（含非闭合边的中间插入对照）。5 语言时 Q = 3,913 字节，环内源码合计 21,517 字节。",
-        run: "node demo/chrono-relay/run.mjs",
-        path: "demo/chrono-relay"
+        label: "实时分镜",
+        title: "insert-language",
+        text: "228 秒 / 5 章的单文件 HTML + Canvas 场景：CodeGen 模板、inject 折叠、check 钩子、插入一种语言、三道压缩与 129 棒闭合；数字与片段全部从仓库提取。",
+        run: "node video/insert-language/extract-data.mjs",
+        path: "video/insert-language/index.html"
       },
       {
-        label: "无 Q 方案",
-        title: "qfree-ring",
-        text: "去掉共享表 Q：JS 生成器用 f.toString() 重建自己的源码，其余语言只做字面包装。6 阶段闭合，5 语言环内源码合计 7,147 字节。",
-        run: "node demo/qfree-ring/run.mjs",
-        path: "demo/qfree-ring"
+        label: "原版生成器",
+        title: "QR.rb",
+        text: "13,664 字节 / 61 行 / 223 列 · sha256 01424c50ff47。读法：ruby QR.rb > QR.rs → rustc QR.rs … → QR2.rb = QR.rb（本机无 Ruby，片中未运行 128 步）。",
+        run: "ruby QR.rb > QR2.rb",
+        path: "QR.rb"
       }
     ]
   },
@@ -121,25 +123,26 @@ window.QR_SERIES = {
     {
       id: "nested-dolls",
       title: "128 层套娃（旧版 · 190 秒）",
-      desc: "旧版 128 层套娃长片的 190 秒 HTML 分镜，保留作历史对照；新一版规划已改为《在自打印里插进一种语言》。",
+      desc: "旧版 128 层套娃长片的 190 秒 HTML 分镜，保留作历史对照；视频 02 主线已改为原版机制版《在自打印里插进一种语言》。",
       href: "scenes/nested-dolls/index.html",
       status: { label: "归档 · 可播", tone: "muted" }
     },
     {
       id: "insert-language",
-      title: "在自打印里插进一种语言（260 秒）",
-      desc: "视频 02 的 HTML + Canvas 分镜：5 章 260 秒，冷开场、插入操作、转义约束、Q 表四方案对比与收尾；数字与源码摘录来自仓库，空格暂停、拖动逐帧。",
+      title: "在自打印里插进一种语言（228 秒 · 原版机制）",
+      desc: "视频 02 的 HTML + Canvas 分镜：5 章 228 秒——真实 QR.rb 文件卡、Rust/Scala 模板、inject 折叠 90 段模板、check 钩子与 run_check、写一个 CodeGen 子类、六门真实 check、4.69 MB 压回 13,664 字节的三道压缩、129 棒闭合；空格暂停、逐帧查看。",
       href: "scenes/insert-language/index.html",
-      status: { label: "可播", tone: "ready" }
+      status: { label: "可播 · HTML 分镜", tone: "ready" }
     }
   ],
 
   resources: [
     { label: "QR.rb（13,664 字节）", path: "QR.rb", kind: "blob" },
-    { label: "视频 02 规划：《在自打印里插进一种语言》", path: "plans/video-02-nested-dolls.md", kind: "blob" },
-    { label: "研究报告：Q 表是不是必需品？", path: "plans/q-table-necessity.md", kind: "blob" },
-    { label: "demo/chrono-relay（共享表 Q）", path: "demo/chrono-relay", kind: "tree" },
-    { label: "demo/qfree-ring（无 Q 原型）", path: "demo/qfree-ring", kind: "tree" },
+    { label: "src/code-gen.rb（模板与 check）", path: "src/code-gen.rb", kind: "blob" },
+    { label: "src/QR.rb.gen.rb（折叠、钩子与压缩）", path: "src/QR.rb.gen.rb", kind: "blob" },
+    { label: "src/uroboros.txt（59×211 洞模板）", path: "src/uroboros.txt", kind: "blob" },
+    { label: "视频 02 脚本与交付说明", path: "video/insert-language/script.md", kind: "blob" },
+    { label: "视频 02 规划（原版机制版）", path: "plans/video-02-nested-dolls.md", kind: "blob" },
     { label: "视频与玩法规划索引", path: "plans/README.md", kind: "blob" }
   ]
 };

@@ -1,12 +1,17 @@
-// Extracts every fact shown in 《在自打印里插进一种语言》 (video 2, second edition).
+// Extracts every fact shown in 《在自打印里插进一种语言》 (original QR.rb mechanism).
 // Read-only on repo files; writes video/insert-language/data.js and out/insert-language.srt
 //
-// Numbers from the two local demo runs live in measurements.json (tracked snapshot), because
-// demo/*/run/ is gitignored. When the live reports exist they are re-checked against the snapshot.
+// Main sources:
+//   Makefile                       — 128-hop chain (step N: From -> To, target file)
+//   video/nested-dolls/spoiler-tree.json — real generated file sizes (spoiler branch snapshot)
+//   QR.rb                          — 13,664 B / 61 lines / 223 cols, ABBREV restore, mask fill
+//   src/code-gen.rb                — CodeGen subclasses, templates with PREV, check methods, rp (Re-Pair) helper
+//   src/QR.rb.gen.rb               — inject fold, check hooks, ABBREV, uroboros.txt cut
+//   src/uroboros.txt               — 59x211 mask
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..', '..');
@@ -14,222 +19,322 @@ const root = path.resolve(here, '..', '..');
 function assert(cond, msg) { if (!cond) { console.error('ASSERT FAILED:', msg); process.exit(1); } }
 const R = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 const R_norm = (p) => R(p).replace(/\r\n/g, '\n');
-const readLines = (p) => R_norm(p).split('\n');
-
-// ---------- 1. measurements snapshot + live cross-check ----------
-const M = JSON.parse(R('video/insert-language/measurements.json'));
-assert(M.q && M.q.stages.length === 6, 'snapshot: expected 6 shared-Q stages');
-assert(M.qfree && M.qfree.stages.length === 6, 'snapshot: expected 6 Q-free stages');
-
-function normQ(report) {
-  return report.stages.map(function (s) {
-    return {
-      id: s.id, title: s.title, insert: s.insert, order: s.order, tableBytes: s.tableBytes,
-      hops: s.hops.map(function (h) { return { hop: h.hop, lang: h.lang, year: h.year, bytes: h.bytes, sha256: h.sha256, target: h.target, closes: !!h.closes, match: !!h.match }; }),
-      totalBytes: s.hops.reduce(function (a, h) { return a + h.bytes; }, 0),
-      lap2: s.lap2 ? { sha256: s.lap2.sha256, match: !!s.lap2.match } : null,
-      ok: !!s.ok
-    };
-  });
+const cps = (s) => [...s].length;
+function normBlock(lines) {
+  let indent = Infinity;
+  for (const l of lines) if (l.trim().length) indent = Math.min(indent, l.match(/^\s*/)[0].length);
+  if (!isFinite(indent)) indent = 0;
+  return lines.map((l) => l.replace(/\s+$/, '').slice(Math.min(indent, l.match(/^\s*/)[0].length)));
 }
-function normQF(report) {
-  return report.stages.map(function (s) {
-    return {
-      id: s.id, title: s.title, order: s.order, expr: s.expr,
-      hops: s.hops.map(function (h) { return { hop: h.hop, lang: h.lang, year: h.year, bytes: h.bytes, sha256: h.sha256, prints: h.prints, match: !!h.match }; }),
-      totalBytes: s.hops.reduce(function (a, h) { return a + h.bytes; }, 0),
-      ok: !!s.ok
-    };
-  });
-}
-let liveChecked = false;
-const liveQ = path.join(root, 'demo', 'chrono-relay', 'run', 'report.json');
-const liveQF = path.join(root, 'demo', 'qfree-ring', 'run', 'report.json');
-if (fs.existsSync(liveQ)) {
-  const got = JSON.stringify(normQ(JSON.parse(fs.readFileSync(liveQ, 'utf8'))));
-  const exp = JSON.stringify(M.q.stages);
-  assert(got === exp, 'live chrono-relay report differs from measurements.json; rerun the demo or refresh the snapshot');
-  liveChecked = true;
-}
-if (fs.existsSync(liveQF)) {
-  const got = JSON.stringify(normQF(JSON.parse(fs.readFileSync(liveQF, 'utf8'))));
-  const exp = JSON.stringify(M.qfree.stages);
-  assert(got === exp, 'live qfree-ring report differs from measurements.json; rerun the demo or refresh the snapshot');
-  liveChecked = true;
-}
-assert(M.q.stages.every(function (s) { return s.ok; }), 'snapshot: shared-Q stage not ok');
-assert(M.qfree.stages.every(function (s) { return s.ok; }), 'snapshot: Q-free stage not ok');
-
-// ---------- 2. QR.rb facts ----------
-const qrBuf = fs.readFileSync(path.join(root, 'QR.rb'));
-const qrText = qrBuf.toString('utf8');
-const qrHeadToken = 'eval$s=%q(eval(%w(';
-assert(qrText.startsWith(qrHeadToken), 'QR.rb does not start with expected token');
-const qrNorm = qrText.replace(/\r\n/g, '\n');
-const qrNormBuf = Buffer.from(qrNorm, 'utf8');
-const qr = {
-  bytes: qrNormBuf.length,
-  lines: qrNorm.split('\n').length - 1,
-  sha12: crypto.createHash('sha256').update(qrNormBuf).digest('hex').slice(0, 12),
-  headToken: qrHeadToken,
-  excerpt: qrNorm.split('\n')[0].slice(0, 128)
-};
-assert(qr.bytes === 13664, 'QR.rb byte size changed: ' + qr.bytes);
-
-// ---------- 3. source snippets (with real line numbers) ----------
-function findLine(lines, needle, label) {
-  const i = lines.findIndex(function (l) { return l.indexOf(needle) >= 0; });
-  assert(i >= 0, 'source line not found: ' + label + ' (' + needle + ')');
+function findLine(lines, re, label) {
+  const i = lines.findIndex((l) => re.test(l));
+  assert(i >= 0, 'marker missing: ' + (label || re));
   return i + 1;
 }
-const cg = readLines('src/code-gen.rb');
-const gen = readLines('src/QR.rb.gen.rb');
 
-function snip(lines, needle, label, trim) {
-  const n = findLine(lines, needle, label);
-  return { line: n, text: trim ? lines[n - 1].trim() : lines[n - 1] };
+const DUR = 228;
+const FPS = 30;
+
+// ---------- 1. 128-hop chain from Makefile ----------
+const mk = R_norm('Makefile').split('\n');
+let target = null;
+const steps = [];
+for (const line of mk) {
+  const tm = /^([A-Za-z0-9_][^:\s]*):\s/.exec(line);
+  if (tm) target = tm[1];
+  const hm = /@echo "##\s+(\d+):\s+(.+?)\s+->\s+(.+?)\s+##"/.exec(line);
+  if (hm) steps.push({ n: +hm[1], from: hm[2], to: hm[3], target });
 }
+assert(steps.length === 128, 'expected 128 steps, got ' + steps.length);
+steps.forEach((s, i) => { assert(s.n === i + 1, 'step numbering at ' + i); assert(s.target, 'target missing at ' + s.n); });
+assert(steps[0].from === 'Ruby' && steps[0].to === 'Rust' && steps[0].target === 'QR.rs', 'step 1 mismatch');
+assert(steps[127].from === 'REXX' && steps[127].to === 'Ruby' && steps[127].target === 'QR2.rb', 'step 128 mismatch');
+for (let i = 1; i < 128; i++) assert(steps[i].from === steps[i - 1].to, 'chain break at ' + i);
 
-const snippets = {
-  // src/QR.rb.gen.rb
-  inject: snip(gen, "inject('\"eval$s=%q(#$s)\"')", 'inject seed'),
-  abbrev: snip(gen, 'ABBREV = {', 'ABBREV'),
-  abbrevEntry: snip(gen, '?~ =>', 'ABBREV first entry', true),
-  uroboros: snip(gen, 'TEMPLATE = File.read("uroboros.txt")', 'uroboros template'),
-  seedComment: snip(gen, 'is what the innermost step prints', 'seed comment'),
-  // src/code-gen.rb
-  parensDef: snip(cg, 'PARENS   =', 'PARENS definition'),
-  byteRangeCheck: snip(cg, 'prev.bytes.all? {|c| c < 128 }', 'byte range check', true),
-  psCheck: snip(cg, 'raise unless prev.match?(PARENS)', 'PostScript PARENS check', true),
-  jvmCheck: snip(cg, 'raise if prev.bytesize > 65535', 'JVM 65535 check', true),
-  rustClass: snip(cg, 'class Rust < CodeGen', 'Rust class'),
-  rustCode: snip(cg, 'Code = %q(%(fn main(){print!', 'Rust template'),
-  postscriptClass: snip(cg, 'class PostScript', 'PostScript class'),
-  genStepsHint: snip(gen, 'GenSteps[0..-2].inject', 'GenSteps fold')
+// ---------- 2. QR.rb facts (canonical LF content) ----------
+const qrRaw = fs.readFileSync(path.join(root, 'QR.rb'), 'utf8');
+const qrBytesWork = Buffer.byteLength(qrRaw, 'utf8');
+const crlf = (qrRaw.match(/\r\n/g) || []).length;
+const qrNorm = qrRaw.replace(/\r\n/g, '\n');
+const qrBuf = Buffer.from(qrNorm, 'utf8');
+assert(qrBuf.length === 13664, 'QR.rb LF byte size changed: ' + qrBuf.length);
+assert(crlf === 0 || crlf === 61, 'unexpected CR count: ' + crlf);
+assert(qrBytesWork === qrBuf.length + crlf, 'QR.rb byte accounting');
+const qrRows = qrNorm.split('\n'); if (qrRows[qrRows.length - 1] === '') qrRows.pop();
+assert(qrRows.length === 61, 'QR.rb rows ' + qrRows.length);
+assert(qrRows.every((r) => r.length === 223), 'QR.rb row width');
+assert(qrRows[0].startsWith('eval$s=%q(eval(%w('), 'QR.rb head token');
+const qr = {
+  bytes: qrBuf.length, lines: qrRows.length, cols: qrRows[0].length,
+  sha12: crypto.createHash('sha256').update(qrBuf).digest('hex').slice(0, 12),
+  headToken: 'eval$s=%q(eval(%w(',
+  firstLine: qrRows[0].slice(0, 118),
+  secondLine: qrRows[1].slice(0, 118),
+  lastRow: qrRows[60]
 };
+assert(qr.sha12 === '01424c50ff47', 'QR.rb sha changed');
 
-// sanity on the line texts we show on screen
-assert(snippets.byteRangeCheck.text.indexOf('c < 128') >= 0, 'byte range snippet mismatch');
-assert(snippets.psCheck.text.indexOf('prev.match?(PARENS)') >= 0, 'PARENS snippet mismatch');
-assert(snippets.jvmCheck.text.indexOf('65535') >= 0, 'JVM snippet mismatch');
-assert(snippets.inject.text.indexOf('GenSteps') >= 0, 'inject snippet mismatch');
-
-// ---------- 4. derived comparison numbers ----------
-const q5 = M.q.stages[4];
-const qf5 = M.qfree.stages[4];
-assert(q5.id === 'stage5' && qf5.id === 'q5', 'unexpected stage ids');
-const derived = {
-  q5Total: q5.totalBytes,
-  q5Table: q5.tableBytes,
-  q5TableCopies: q5.tableBytes * q5.order.length,
-  q5TableSharePct: Math.round((q5.tableBytes * q5.order.length) / q5.totalBytes * 1000) / 10,
-  qf5Total: qf5.totalBytes,
-  ratioPct: Math.round(qf5.totalBytes / q5.totalBytes * 100),
-  qfGeneratorBytes: qf5.hops[qf5.hops.length - 1].bytes
-};
-assert(derived.q5Total === 21517, 'stage5 total mismatch: ' + derived.q5Total);
-assert(derived.qf5Total === 7147, 'q5 total mismatch: ' + derived.qf5Total);
-assert(derived.q5Table === 3913, 'stage5 table mismatch: ' + derived.q5Table);
-
-// Q-free chain sizes in ring order starting at the generator (q5): JS source, then printed Go, C, Bash, Java
-const qfChain = [];
-{
-  const hs = qf5.hops;
-  const genSize = hs[hs.length - 1].bytes; // last hop prints the JS generator
-  qfChain.push({ lang: 'JavaScript', bytes: genSize });
-  for (let i = 0; i < hs.length - 1; i++) qfChain.push({ lang: hs[i + 1].lang, bytes: hs[i].bytes });
+// ---------- 3. real generated sizes from spoiler tree snapshot ----------
+const tree = JSON.parse(R('video/nested-dolls/spoiler-tree.json'));
+assert(tree.files.length === 128, 'spoiler tree size ' + tree.files.length);
+const sizeOf = new Map(tree.files.map((f) => [f.path, f.size]));
+const missing = [];
+for (const s of steps) {
+  if (s.n === 128) { s.size = qr.bytes; continue; }
+  if (sizeOf.has(s.target)) s.size = sizeOf.get(s.target);
+  else { s.size = null; missing.push(s.n + ':' + s.target); }
 }
+assert(missing.length === 0, 'unexpected missing spoiler targets: ' + missing.join(' '));
+const generated = steps.filter((s) => s.n < 128);
+const largest = generated.slice().sort((a, b) => b.size - a.size).slice(0, 4).map((s) => ({ n: s.n, target: s.target, size: s.size, from: s.from, to: s.to }));
+const ring = steps.map((s) => s.from);
+assert(ring.length === 128 && ring[127] === 'REXX', 'ring length/order');
+const uniqueRing = new Set(ring);
+assert(uniqueRing.size >= 120, 'ring language names unexpectedly duplicated: ' + (128 - uniqueRing.size));
 
-// ---------- 5. chapters + subtitles (single time source) ----------
-const CHAPTERS = [
-  { id: 'C0', a: 0,   b: 20,  no: '序',   title: '冷开场' },
-  { id: 'C1', a: 20,  b: 75,  no: '01',  title: '插入操作' },
-  { id: 'C2', a: 75,  b: 115, no: '02',  title: '转义约束' },
-  { id: 'C3', a: 115, b: 225, no: '03',  title: 'Q 表是否必需' },
-  { id: 'C4', a: 225, b: 260, no: '04',  title: '收尾 · 预告' }
+// ---------- 4. CodeGen classes in src/code-gen.rb ----------
+const cg = R_norm('src/code-gen.rb').split('\n');
+function classRange(name) {
+  const a = cg.findIndex((l) => l.startsWith('class ' + name + ' < CodeGen'));
+  assert(a >= 0, 'class not found: ' + name);
+  let b = a + 1;
+  while (b < cg.length && cg[b] !== 'end') b++;
+  assert(b < cg.length, 'class end not found: ' + name);
+  return [a, b];
+}
+function classSnippet(name) {
+  const [a, b] = classRange(name);
+  return { file: 'src/code-gen.rb', line: a + 1, lines: normBlock(cg.slice(a, b + 1)) };
+}
+const rustClass = classSnippet('Rust');
+assert(rustClass.lines.some((l) => l.includes('fn main(){print!("{}",#{E[PREV]})}')), 'Rust template changed');
+const scalaClass = classSnippet('Scala');
+assert(scalaClass.lines.some((l) => l.includes('f(PREV,196)')), 'Scala template changed');
+const promelaClass = classSnippet('Promela');
+const pascalClass = classSnippet('Pascal');
+
+const inheritedLine = findLine(cg, /^  def self\.inherited\(c\)/, 'inherited');
+const inheritedBlock = { file: 'src/code-gen.rb', line: inheritedLine, lines: normBlock(cg.slice(inheritedLine - 1, inheritedLine + 2)) };
+const codeGenClasses = cg.filter((l) => /^class \w+ < CodeGen/.test(l)).length;
+assert(codeGenClasses === 91, 'CodeGen subclass count changed: ' + codeGenClasses);
+const foldCount = codeGenClasses - 1; // GenSteps[0..-2]: excludes Ruby_ (QR.rb itself)
+assert(foldCount === 90, 'inject template count');
+const genStepLine = findLine(cg, /^  def self\.gen_step/, 'gen_step');
+const genStepBlock = { file: 'src/code-gen.rb', line: genStepLine, lines: normBlock(cg.slice(genStepLine - 1, genStepLine + 3)) };
+const genStepsLine = findLine(cg, /^GenSteps = CodeGen::List\.map/, 'GenSteps');
+const genStepsSnip = { file: 'src/code-gen.rb', line: genStepsLine, lines: [cg[genStepsLine - 1].trim()] };
+const cgStepStructLine = findLine(cg, /^GenStep = Struct\.new/, 'GenStep struct');
+const cgStepStruct = cg[cgStepStructLine - 1];
+
+// ---------- 5. check methods (real code, real line numbers) ----------
+const CHECK_DEFS = [
+  { cls: 'PostScript', rule: '(...) 字面量会数括号：下一棒括号必须配平', short: '括号配平' },
+  { cls: 'Promela', rule: 'spin 会在行尾追加 "1 process created"：下一棒必须以 # 结尾把它注释掉', short: '以 # 结尾' },
+  { cls: 'Scala', rule: 'JVM 常量池单项 ≤ 65,535 字节：按 196×255 分块检查', short: 'JVM 常量池' },
+  { cls: 'Python_R_Ratfor_Rc_REXX', rule: '字节交给 Fortran 的 char()（只取 0..255）：下一棒只能含 ASCII', short: '仅 ASCII' },
+  { cls: 'Pascal', rule: '直接放进 \'...\' 字面量：下一棒不能含单引号和换行', short: '无引号换行' },
+  { cls: 'Parser3', rule: '$ 和 ^ 有特殊含义且只转义分号；方括号不能转义', short: '$ ^ 与方括号' }
 ];
-const DURATION = 260;
+const checks = CHECK_DEFS.map((def) => {
+  const [a, b] = classRange(def.cls);
+  let i = a + 1;
+  while (i < b && !/^\s+def check\(prev\)/.test(cg[i])) i++;
+  assert(i < b, 'check method not found in ' + def.cls);
+  let j = i + 1;
+  while (j < b && cg[j] !== '  end') j++;
+  assert(j < b, 'check end not found in ' + def.cls);
+  const block = cg.slice(i, j + 1);
+  const body = block.slice(1, -1); // drop def / end
+  const codeLines = body.filter((l) => l.trim() && !/^\s*#/.test(l)).map((l) => l.trim());
+  const comments = body.filter((l) => /^\s*#/.test(l)).map((l) => l.trim().replace(/^#\s?/, ''));
+  const firstCodeIdx = body.findIndex((l) => l.trim() && !/^\s*#/.test(l));
+  assert(codeLines.length >= 1, 'no code line in check ' + def.cls);
+  return {
+    cls: def.cls,
+    name: (def.cls === 'Python_R_Ratfor_Rc_REXX' ? 'Python→R→Ratfor→rc→REXX' : def.cls),
+    file: 'src/code-gen.rb',
+    line: (i + 1) + 1 + firstCodeIdx, // 1-based line of first executable line
+    rule: def.rule, short: def.short,
+    code: codeLines,
+    comment: comments.join(' ')
+  };
+});
+// sanity: exact known positions should be stable in this revision
+assert(checks[0].code[0].includes('prev.match?(PARENS)'), 'PostScript check changed');
+assert(checks[1].code[0].includes('prev.end_with?(?#)'), 'Promela check changed');
+assert(checks[2].code.join(' ').includes('65535'), 'Scala check changed');
+assert(checks[3].code[0].includes('prev.bytes.all? {|c| c < 128 }'), 'ASCII check changed');
+assert(checks[4].code[0].includes("/['\\n]/"), 'Pascal check changed');
+assert(checks[5].code[0].includes('prev =~ /[$^]/'), 'Parser3 check changed');
+
+// ---------- 6. src/QR.rb.gen.rb: fold / hooks / strip / run_check ----------
+const gen = R_norm('src/QR.rb.gen.rb').split('\n');
+const injectLine = findLine(gen, /GenSteps\[0\.\.-2\]\.inject/, 'inject fold');
+const foldBlock = { file: 'src/QR.rb.gen.rb', line: injectLine - 2, lines: gen.slice(injectLine - 3, injectLine + 2) };
+assert(foldBlock.lines[0].trim() === 's =', 'fold start line changed');
+assert(foldBlock.lines[2].includes("inject('\"eval$s=%q(#$s)\"')"), 'seed/fold line changed');
+assert(foldBlock.lines[3].includes('gen_step.code.sub("PREV")'), 'PREV sub line changed');
+assert(foldBlock.lines[3].includes('check[#{ gen_step.name.dump },#{ code },:check_end]'), 'check hook line changed');
+const hookedLine = findLine(gen, /^hooked = s$/, 'hooked');
+const stripBlock = { file: 'src/QR.rb.gen.rb', line: hookedLine, lines: gen.slice(hookedLine - 1, hookedLine + 1) };
+assert(stripBlock.lines[1].includes('s = s.gsub(/check'), 'strip line changed');
+const runCheckStart = findLine(gen, /^def run_check\(src\)/, 'run_check def');
+let runCheckEnd = runCheckStart; while (runCheckEnd <= gen.length && gen[runCheckEnd - 1] !== 'end') runCheckEnd++;
+const runCheckBlock = { file: 'src/QR.rb.gen.rb', line: runCheckStart, lines: normBlock(gen.slice(runCheckStart - 1, runCheckEnd)) };
+const runCheckCallLine = findLine(gen, /^run_check\(/, 'run_check call');
+const runCheckCall = { file: 'src/QR.rb.gen.rb', line: runCheckCallLine, text: gen[runCheckCallLine - 1] };
+
+// ---------- 7. ABBREV table (12 entries) ----------
+const abbrevStart = findLine(gen, /^ABBREV = \{/, 'ABBREV');
+const abbrevStartIdx = abbrevStart - 1;
+const abbrevEndIdx = abbrevStartIdx + gen.slice(abbrevStartIdx).findIndex((l) => /^\}/.test(l));
+assert(abbrevEndIdx > abbrevStartIdx, 'ABBREV end');
+function parseStr(tok) {
+  tok = tok.trim();
+  let m;
+  if ((m = /^%q\((.*)\)$/.exec(tok))) return m[1];
+  if ((m = /^"((?:[^"\\]|\\.)*)"$/.exec(tok))) return m[1].replace(/\\(.)/g, '$1');
+  if ((m = /^'((?:[^'\\]|\\.)*)'$/.exec(tok))) return m[1].replace(/\\'/g, "'").replace(/\\\\/g, '\\');
+  if ((m = /^:(\w+)$/.exec(tok))) return ':' + m[1];
+  throw new Error('unparsed literal: ' + tok);
+}
+const abbrev = [];
+for (let i = abbrevStartIdx + 1; i < abbrevEndIdx; i++) {
+  const l = gen[i];
+  if (!l.trim()) continue;
+  const m = /^\s*\?(\S)\s*=>\s*\[(.*)\],?\s*$/.exec(l);
+  assert(m, 'ABBREV row: ' + l);
+  const key = m[1], body = m[2];
+  let split = -1;
+  if (body.startsWith('"')) split = body.indexOf('",') + 1;
+  else if (body.startsWith("'")) split = body.indexOf("',") + 1;
+  assert(split > 0, 'ABBREV split: ' + l);
+  const seqRaw = body.slice(0, split).trim();
+  const exprRaw = body.slice(split + 1).trim().replace(/,$/, '');
+  let seq = parseStr(seqRaw);
+  if (seqRaw.startsWith("'")) seq = seqRaw.slice(1, -1);
+  let exprDisp;
+  const qm = /^%q\((.*)\)$/.exec(exprRaw);
+  if (qm) exprDisp = qm[1];
+  else if (/^"(.*)"$/.test(exprRaw)) exprDisp = exprRaw.slice(1, -1);
+  else if (/^'.*'$/.test(exprRaw)) exprDisp = exprRaw;
+  else if (/^:\w+$/.test(exprRaw)) exprDisp = exprRaw;
+  else throw new Error('unhandled expr: ' + exprRaw);
+  abbrev.push({ key, seq, expr: exprDisp, line: i + 1 });
+}
+assert(abbrev.length === 12, 'ABBREV entries ' + abbrev.length);
+const restoreMatch = /\[\$&\.ord%(\d+)%(\d+)\]/.exec(qrNorm);
+assert(restoreMatch, 'ABBREV restore expression not found in QR.rb');
+const abbrevInfo = {
+  file: 'src/QR.rb.gen.rb', line: abbrevStart,
+  n: +restoreMatch[1], m: +restoreMatch[2],
+  entries: abbrev
+};
+assert(abbrevInfo.n === 86 && abbrevInfo.m === 20, 'ABBREV N/M changed: ' + abbrevInfo.n + '/' + abbrevInfo.m);
+// keys in source order
+assert(abbrev.map((a) => a.key).join('') === '~`KJYH^XZGU!', 'ABBREV key order: ' + abbrev.map((a) => a.key).join(''));
+
+// ---------- 8. Re-Pair helper in GenPrologue ----------
+const rpLine = findLine(cg, /^\s*rp=->s,r\{/, 'rp helper');
+const rpBlock = { file: 'src/code-gen.rb', line: rpLine, lines: normBlock(cg.slice(rpLine - 1, rpLine + 3)) };
+
+// ---------- 9. uroboros mask + fill accounting ----------
+const baseRows = R_norm('src/uroboros.txt').split('\n').filter((r, i, a) => !(i === a.length - 1 && r === ''));
+assert(baseRows.length === 59 && baseRows.every((r) => r.length === 211), 'base template shape');
+assert(baseRows.every((r) => /^[# ]+$/.test(r)), 'base template alphabet');
+const borderLine = baseRows.find((r) => /^#*$/.test(r));
+assert(borderLine && borderLine.length === 211, 'border line missing');
+const expRows = [borderLine, ...baseRows, borderLine].map((r) => '######' + r + '######');
+assert(expRows.length === 61 && expRows.every((r) => r.length === 223), 'expanded template shape');
+let holes = 0, nonHoleCells = 0, nonHoleBad = 0;
+for (let r = 0; r < expRows.length; r++) for (let c = 0; c < expRows[r].length; c++) {
+  if (expRows[r][c] === '#') holes++;
+  else { nonHoleCells++; if (qrRows[r][c] !== ' ') nonHoleBad++; }
+}
+assert(nonHoleBad === 0, 'QR.rb non-hole cells not blank: ' + nonHoleBad);
+const cells = 61 * 223;
+assert(holes + nonHoleCells === cells, 'cell accounting');
+assert(holes === 9888, 'holes ' + holes);
+assert(cells + 61 === qr.bytes, 'layout bytes != QR.rb bytes');
+const mask = {
+  rows: 59, cols: 211, expandedRows: 61, expandedCols: 223,
+  holes, spaces: nonHoleCells, newlines: 61, total: qr.bytes,
+  grid: expRows
+};
+
+// ---------- 10. fold layers (outer -> inner) ----------
+// The injected template chain runs from QR.rs outward/inward along the language chain.
+const layers = [];
+for (let i = 0; i < 127; i++) layers.push({ n: i + 1, lang: steps[i].to, target: steps[i].target });
+// steps[i].to for i=0..126 gives Rust..?; assert ends with REXX
+assert(layers[0].lang === 'Rust', 'layer 0 ' + layers[0].lang);
+assert(layers[126].lang === 'REXX', 'layer 126 ' + layers[126].lang);
+
+// ---------- 11. chapters and subtitles ----------
+const chapters = [
+  { id: 'C0', a: 0, b: 20, no: '序', title: '一个文件咬回自己' },
+  { id: 'C1', a: 20, b: 76, no: '01', title: '环是套出来的' },
+  { id: 'C2', a: 76, b: 142, no: '02', title: '插入一种语言' },
+  { id: 'C3', a: 142, b: 194, no: '03', title: '塞进 13.7 KB' },
+  { id: 'C4', a: 194, b: 228, no: '04', title: '咬回自己' }
+];
+for (let i = 1; i < chapters.length; i++) assert(chapters[i].a === chapters[i - 1].b, 'chapter gap');
+assert(chapters[0].a === 0 && chapters[chapters.length - 1].b === DUR, 'chapter bounds');
 
 const SUBS = [
-  { t0: 0.8,   t1: 5.8,   zh: '一个程序，运行后打印出它自己的源码——逐字节相同。', en: 'A program that prints its own source, byte for byte.' },
-  { t0: 6.3,   t1: 11.7,  zh: '这时候在它中间插进另一种语言，它还能打印回自己吗？', en: 'Insert another language in the middle — does it still come back to itself?' },
-  { t0: 12.2,  t1: 19.4,  zh: 'Quine Relay 视频系列 02：把 128 层套娃拆开，只讲一个操作——插入。', en: 'Quine Relay series 02 — take the 128-layer doll apart; one operation: insertion.' },
-
-  { t0: 20.6,  t1: 27.6,  zh: '起点：1 个 C 程序打印自己。共享表 Q 里只有 C 的两段模板，1,509 字节。', en: 'Start: one C quine. The shared table Q holds only C’s two templates: 1,509 bytes.' },
-  { t0: 28.4,  t1: 39.6,  zh: '把唯一的边 C→C 换成 C→Bash→C：表里加两段，所有程序重算，2 棒全部对上。', en: 'Replace C→C with C→Bash→C: two more segments in Q, all programs regenerated, 2/2 OK.' },
-  { t0: 40.4,  t1: 51.6,  zh: '继续插入 Java、JavaScript：3 棒、4 棒，每一步都真实编译运行、逐字节核对。', en: 'Insert Java, then JavaScript: 3/3 and 4/4, each hop really compiled, run and byte-checked.' },
-  { t0: 52.4,  t1: 63.6,  zh: '插入 Go：5 棒闭合。Go 打印出 4,667 字节的 C 源码，第二圈仍然成立。', en: 'Insert Go: the 5-hop ring closes. Go prints the 4,667-byte C source; lap 2 matches too.' },
-  { t0: 64.4,  t1: 74.5,  zh: '换一条边插：把 Go 插到 C 与 Bash 之间，同样闭合。插入只让 Q 变长。', en: 'Insert on another edge — Go between C and Bash — still closes. Insertion only grows Q.' },
-
-  { t0: 75.6,  t1: 86.6,  zh: '仓库自带的 QR.rb 走另一条路：每种语言一个 CodeGen 子类，模板里留一个 PREV 洞。', en: 'QR.rb takes another route: one CodeGen subclass per language, a PREV hole in each template.' },
-  { t0: 87.4,  t1: 99.4,  zh: '塞进字面量前要先过 check：括号平衡、JVM 常量池 ≤ 65,535 字节、只吃 0–127。', en: 'Before it goes into a literal, check: balanced parens, JVM ≤ 65,535 bytes, bytes < 128.' },
-  { t0: 100.4, t1: 114.4, zh: '嵌套路线每层都要过一道关。共享表把关卡绕开了——可 Q 是必需的吗？', en: 'Nesting passes a check at every layer. The shared table bypasses them — but is Q necessary?' },
-
-  { t0: 115.5, t1: 129.4, zh: '纯字面嵌套为什么闭不了环：每棒都装着下一棒全文，大小递减，绕一圈就矛盾。', en: 'Why plain literal nesting cannot close: each hop carries the next in full, so sizes strictly fall — contradiction.' },
-  { t0: 130.5, t1: 142.4, zh: '去掉 Q 的第一个实测：qfree-ring。JavaScript 在环中心，用 f.toString() 重建自己。', en: 'Q-free test one: qfree-ring. JavaScript sits at the centre and rebuilds itself with f.toString().' },
-  { t0: 142.6, t1: 157.4, zh: '其余语言只是字面包装器。5 棒 1,724→1,651→1,336→1,306→1,130 字节；总计 7,147 vs 21,517。', en: 'The rest are literal wrappers. 1,724→1,651→1,336→1,306→1,130 bytes; 7,147 vs 21,517 in total.' },
-  { t0: 158.5, t1: 172.4, zh: 'QR.rb 本来就没有 Q：127 层 PREV 嵌套，从自引用种子 eval$s=%q(#$s) 由内向外套起来。', en: 'QR.rb never had a Q: 127 nested PREV layers folded outward from the self-referential seed.' },
-  { t0: 172.6, t1: 185.4, zh: '再靠 12 项缩写、Re-Pair 压缩和 uroboros.txt 挖洞，128 种语言压到 13,664 字节。', en: 'Then ABBREV, Re-Pair and the uroboros.txt holes squeeze 128 languages into 13,664 bytes.' },
-  { t0: 186.5, t1: 201.4, zh: '四种方案放在同一张桌上：共享表 Q、无 Q 生成器、纯字面嵌套、QR.rb。', en: 'Four schemes on one table: shared Q, Q-free generator, plain literal nesting, QR.rb.' },
-  { t0: 202.5, t1: 224.5, zh: 'Q 不是必需品，而是工程折中：用体积换统一插入、每棒可读。要 128 种还压得小，仍靠种子加压缩。', en: 'Q is not required — it trades size for uniform insertion and readable hops. 128 languages still need seed + compression.' },
-
-  { t0: 225.6, t1: 239.4, zh: '一个打印自己的程序，中间插入一种语言，绕一圈打印回自己——共享表可以，自引用也可以。', en: 'A program that prints itself, with another language inserted, still prints itself: with Q, or with self-reference.' },
-  { t0: 240.6, t1: 253.4, zh: '片尾预告：Chrono-Relay 年代接力，按首次发布年份排成环，两支原型已在本机跑通。', en: 'End teaser: Chrono-Relay, ordered by first release year; both prototypes run locally.' },
-  { t0: 254.4, t1: 259.4, zh: '本机实测：两个 demo 各 6 阶段；源码阅读：QR.rb 128 步（本机无 Ruby，未运行）。', en: 'Measured: both demos, 6 stages each. Source-read only: QR.rb’s 128 steps (no Ruby here).' }
+  { t0: 0.4, t1: 4.9, zh: '一个 13.7 KB 的 Ruby 文件，打印出 128 种语言的接力环。', en: 'One 13.7 KB Ruby file prints a relay of 128 languages.' },
+  { t0: 5.3, t1: 10.9, zh: '《在自打印里插进一种语言》——回到原版 QR.rb。', en: 'Inserting a Language into a Self-Printer — back to the original QR.rb.' },
+  { t0: 11.4, t1: 19.5, zh: '128 棒首尾相接，最后一棒打印回逐字节相同的 QR.rb。', en: 'All 128 hops close the loop; the last prints QR.rb back byte for byte.' },
+  { t0: 20.5, t1: 28.4, zh: '原版里，每一棒都是一个 CodeGen 子类：一段带 PREV 洞的模板。', en: 'In the original, every hop is a CodeGen subclass: a template with a PREV hole.' },
+  { t0: 28.9, t1: 36.5, zh: '把下一棒源码填进 PREV 并转义，就得到这一棒打印下一棒的程序。', en: 'Fill PREV with the next program source, escaped, and this program prints the next.' },
+  { t0: 37.2, t1: 45.9, zh: '90 段模板由内向外套起来：inject 从自引用种子开始，一层层包上去。', en: '90 templates fold outward: inject starts from a self-referential seed and wraps layer by layer.' },
+  { t0: 46.4, t1: 54.9, zh: '种子引用外层自己的正文 $s；最内层打印的就是 QR.rb 本身。', en: "The seed references the outer program's own body $s; the innermost step prints QR.rb itself." },
+  { t0: 55.4, t1: 65.9, zh: '生成的每一层都套着 check[...] 钩子：生成时检查下一棒能否放进这门语言。', en: 'Each folded layer is wrapped in a check[...] hook: can the next source fit this language?' },
+  { t0: 66.4, t1: 75.5, zh: '钩子随后被剥掉；run_check 再把整条链重放一遍，确认每一棒都合法。', en: 'The hooks are stripped; run_check replays the chain to confirm every hop.' },
+  { t0: 76.5, t1: 86.2, zh: '想往环里插一种语言？原版的做法：写一个 CodeGen 子类。', en: 'Want to insert a language? In the original, you write one CodeGen subclass.' },
+  { t0: 86.7, t1: 96.0, zh: 'File、Cmd、Code：Code 里留一个 PREV，就是下一棒被装进来的位置。', en: 'File, Cmd, Code: a PREV inside Code is where the next hop gets embedded.' },
+  { t0: 96.5, t1: 106.8, zh: 'inject 再折叠一次：新的层把上一棒源码放进带 check 钩子的 PREV 洞。', en: 'inject folds once more: the new layer wraps the previous source in a check-hooked PREV.' },
+  { t0: 107.3, t1: 118.8, zh: '插入位置由 CodeGen 子类的顺序决定；GenSteps 就是整条链的模板表。', en: 'The insertion position is the subclass order; GenSteps is the template list of the chain.' },
+  { t0: 119.3, t1: 130.8, zh: '每门语言都有自己的 check：括号、结尾字符、常量池、ASCII、引号……', en: 'Each language has its own check: parens, trailing char, constant pool, ASCII, quotes…' },
+  { t0: 131.3, t1: 141.5, zh: 'check 不过就 raise：新语言想插进来，先得让下一棒全文过这一关。', en: "A failing check raises: a new language must let the next program's full text pass its gate." },
+  { t0: 142.5, t1: 151.9, zh: '128 棒套完，中间程序最大的有 4.69 MB；最后的 QR.rb 只剩 13,664 字节。', en: 'After 128 hops the largest intermediate program is 4.69 MB; final QR.rb is just 13,664 bytes.' },
+  { t0: 152.4, t1: 163.9, zh: '第一道压缩：ABBREV 把 12 个高频片段换成单字符，运行时用 ord % 86 % 20 还原。', en: 'First, ABBREV swaps 12 frequent fragments for chars, restored by ord % 86 % 20.' },
+  { t0: 164.4, t1: 175.9, zh: '第二道：rp 做 Re-Pair 字节对压缩；第三道：按 uroboros.txt 的 # 洞把代码切碎。', en: 'Then rp performs Re-Pair compression; finally uroboros.txt cuts the code into the # holes.' },
+  { t0: 176.4, t1: 188.0, zh: '59×211 的模板扩成 61×223：9,888 个洞塞代码，3,715 个空格，再加 61 个换行。', en: 'The 59×211 mask expands to 61×223: 9,888 holes hold code, 3,715 spaces, 61 newlines.' },
+  { t0: 188.5, t1: 193.6, zh: '9,888 + 3,715 + 61 = 13,664 字节：版面本身就是程序。', en: '9,888 + 3,715 + 61 = 13,664 bytes: the layout itself is the program.' },
+  { t0: 194.5, t1: 205.0, zh: '插入一种语言，就是多写一段模板、多过一道 check，再重新折叠与压缩。', en: 'Inserting a language means one more template, one more check, then fold and compress again.' },
+  { t0: 205.5, t1: 215.8, zh: '128 变成 129 棒，最后一棒仍打印回 QR.rb：环照样闭合。', en: '128 becomes 129 hops, and the last still prints QR.rb: the loop closes again.' },
+  { t0: 216.3, t1: 227.4, zh: 'Based on mame/quine-relay：本机无 Ruby，数字与片段读自仓库，未运行 128 步。', en: 'Based on mame/quine-relay. No Ruby here: numbers and excerpts come from repo files; the 128 steps were not run locally.' }
 ];
-for (let i = 0; i < SUBS.length; i++) {
-  const s = SUBS[i];
-  assert(s.t0 >= 0 && s.t1 <= DURATION && s.t0 < s.t1, 'bad subtitle window at ' + i);
-  if (i > 0) assert(s.t0 >= SUBS[i - 1].t1, 'overlapping subtitles at ' + i);
-  assert(s.zh.indexOf('\n') < 0, 'multiline zh subtitle at ' + i);
-}
+for (const s of SUBS) { assert(s.t0 >= 0 && s.t1 <= DUR && s.t0 < s.t1, 'sub timing: ' + s.zh); assert(s.zh && s.en, 'sub empty'); }
+for (let i = 1; i < SUBS.length; i++) assert(SUBS[i].t0 > SUBS[i - 1].t1, 'sub overlap at ' + i);
 
-function srtTime(sec) {
-  const ms = Math.round(sec * 1000);
-  const h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000), s = Math.floor((ms % 60000) / 1000), r = ms % 1000;
-  const p = function (n, w) { return String(n).padStart(w, '0'); };
-  return p(h, 2) + ':' + p(m, 2) + ':' + p(s, 2) + ',' + p(r, 3);
-}
-const srt = SUBS.map(function (s, i) { return (i + 1) + '\n' + srtTime(s.t0) + ' --> ' + srtTime(s.t1) + '\n' + s.zh + '\n'; }).join('\n');
-
-// per-language share of the shared table Q, computed from demo/chrono-relay/langs.mjs
-const { buildRingSources } = await import(pathToFileURL(path.join(root, 'demo', 'chrono-relay', 'langs.mjs')).href);
-const QKEY = { C: 'c', Bash: 'bash', Java: 'java', JavaScript: 'javascript', Go: 'go' };
-const qStages = M.q.stages.map(function (s) {
-  const built = buildRingSources(s.order.map(function (n) { return QKEY[n]; }));
-  assert(built.table.length === s.tableBytes, 'Q table bytes mismatch for ' + s.id + ': ' + built.table.length + ' vs ' + s.tableBytes);
-  const seg = built.table.split('|');
-  assert(seg.length === s.order.length * 2, 'Q segment count mismatch for ' + s.id);
-  const shares = s.order.map(function (_, k) {
-    return seg[2 * k].length + seg[2 * k + 1].length + 1 + (k < s.order.length - 1 ? 1 : 0);
-  });
-  const sum = shares.reduce(function (a, b) { return a + b; }, 0);
-  assert(sum === s.tableBytes, 'Q shares sum mismatch for ' + s.id + ': ' + sum + ' vs ' + s.tableBytes);
-  return Object.assign({}, s, { qShares: shares });
-});
-const qOut = { stages: qStages, stage1Head: M.q.stage1Head };
-
+// ---------- 12. write data.js and srt ----------
 const data = {
-  fps: 30,
-  duration: DURATION,
-  chapters: CHAPTERS,
-  subs: SUBS,
-  qr: qr,
-  q: qOut,
-  qfree: M.qfree,
-  qfChain: qfChain,
-  snippets: snippets,
-  derived: derived,
-  meta: {
-    liveChecked: liveChecked,
-    snapshot: M.meta,
-    sourceNote: '本机实测：demo/chrono-relay 与 demo/qfree-ring（各 6 阶段，win32 / node ' + M.meta.node + '）；源码阅读：QR.rb 128 步，本机无 Ruby，未运行。'
-  }
+  fps: FPS, duration: DUR, chapters,
+  qr, steps, ring, largest,
+  templates: { rust: rustClass, scala: scalaClass, promela: promelaClass, pascal: pascalClass },
+  codegen: { inherited: inheritedBlock, genStep: genStepBlock, genSteps: genStepsSnip, genStepStruct: cgStepStruct, classes: codeGenClasses, fold: foldCount, steps: steps.length },
+  checks,
+  gen: { fold: foldBlock, strip: stripBlock, runCheck: runCheckBlock, runCheckCall },
+  abbrev: abbrevInfo,
+  rp: rpBlock,
+  mask,
+  layers,
+  subs: SUBS
 };
+fs.writeFileSync(path.join(here, 'data.js'), 'window.ILI = ' + JSON.stringify(data) + ';\n');
 
+function ts(x) { const m = Math.floor(x / 60), s = Math.floor(x % 60), ms = Math.round((x - Math.floor(x)) * 1000); return '00:' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + ',' + String(ms).padStart(3, '0'); }
+let srt = '';
+SUBS.forEach((s, i) => { srt += (i + 1) + '\n' + ts(s.t0) + ' --> ' + ts(s.t1) + '\n' + s.zh + '\n' + s.en + '\n\n'; });
 fs.mkdirSync(path.join(here, 'out'), { recursive: true });
-fs.writeFileSync(path.join(here, 'data.js'), '// AUTO-GENERATED by extract-data.mjs. Do not edit.\nwindow.ILI = ' + JSON.stringify(data) + ';\n');
 fs.writeFileSync(path.join(here, 'out', 'insert-language.srt'), srt);
-console.log('OK steps=128-qr ' + qr.bytes + 'B/' + qr.lines + ' lines qr5=' + derived.q5Total + 'B qf5=' + derived.qf5Total + 'B r=' + derived.ratioPct + '% q5chain=' +
-  qfChain.map(function (c) { return c.lang + ':' + c.bytes; }).join('/') + ' liveChecked=' + liveChecked + ' subs=' + SUBS.length + ' chapters=' + CHAPTERS.length);
-console.log('srt bytes ' + Buffer.byteLength(srt) + ', data bytes ' + Buffer.byteLength(fs.readFileSync(path.join(here, 'data.js'), 'utf8')));
+
+console.log('OK steps=128 qr=' + qr.bytes + 'B/' + qr.lines + 'L/' + qr.cols + 'C sha=' + qr.sha12
+  + ' templates=' + Object.keys(data.templates).length
+  + ' checks=' + checks.length
+  + ' abbrev=' + abbrev.length + ' (' + abbrevInfo.n + '/' + abbrevInfo.m + ')'
+  + ' holes=' + mask.holes + ' spaces=' + mask.spaces
+  + ' largest=' + largest[0].target + ':' + largest[0].size
+  + ' subs=' + SUBS.length + ' chapters=' + chapters.length);

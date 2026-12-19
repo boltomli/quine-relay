@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>在自打印里插进一种语言 — Quine Relay 视频系列 02 (260s)</title>
+<title>在自打印里插进一种语言 — Quine Relay 视频系列 02 (228s)</title>
 <style>
   html,body{margin:0;height:100%;background:#05070a;color:#dfe9e5;font-family:Consolas,"Microsoft YaHei",monospace;overflow:hidden}
   #stage{position:absolute;inset:0 0 62px 0;display:flex;align-items:center;justify-content:center}
@@ -20,7 +20,7 @@
 </head>
 <body>
 <div id="stage"><canvas id="c" width="1920" height="1080"></canvas></div>
-<div id="ui"><button id="play" title="播放/暂停 (空格)">❚❚</button><input id="seek" type="range" min="0" max="7799" value="0" step="1"><span id="tc">000.00 / 260.00</span><span class="hint">空格播放/暂停 · 拖动逐帧查看</span></div>
+<div id="ui"><button id="play" title="播放/暂停 (空格)">❚❚</button><input id="seek" type="range" min="0" max="6839" value="0" step="1"><span id="tc">000.00 / 228.00</span><span class="hint">空格播放/暂停 · 拖动逐帧查看</span></div>
 <script src="data.js"></script>
 <script>
 'use strict';
@@ -286,7 +286,7 @@ function drawChrome(t){
   if(a<=0.002) return;
   ctx.save(); ctx.globalAlpha=a;
   ctx.fillStyle=COL.mint; ctx.fillRect(72,56,8,8);
-  txt('QUINE RELAY · 02 — INSERTION', 94, 67, {s:20,w:600,c:'rgba(160,195,205,0.66)',ls:3});
+  txt('QUINE RELAY · 02 — ORIGINAL QR.RB', 94, 67, {s:20,w:600,c:'rgba(160,195,205,0.66)',ls:3});
   const ch=chapterAt(t);
   txt(ch.c.no+' · '+ch.c.title, 1824, 46, {s:19,w:600,a:'right',c:'rgba(175,205,210,0.82)',ls:1.5,f:ZH});
   const bx=1824-380, by=62, bw=380, gap=5, n=CHAPTERS.length;
@@ -491,933 +491,589 @@ function drawLangRing(cx,cy,R,langs,opts){
   }
 }
 
-// ---------- C0: cold open ----------
-function sceneC0(t){
-  if(t>=20) return;
-  const st1=D.q.stages[0], h1=st1.hops[0];
-  // A: terminal
-  const aA=fade(t,0.25,6.05,0.55,0.45);
-  if(aA>0.002){
-    ctx.save(); ctx.globalAlpha=aA;
-    const dy=slideY(t,0.25,0.6);
-    const TX=360, TY=206, TW=1200, TH=500;
-    card(TX,TY+dy,TW,TH,{r:18,shadow:30,accent:COL.mint});
-    const dots=[COL.pink,COL.amber,COL.mint];
-    for(let k=0;k<3;k++){ ctx.beginPath(); ctx.arc(TX+34+k*24,TY+dy+30,6.5,0,Math.PI*2); ctx.fillStyle=hexA(dots[k],0.7); ctx.fill(); }
-    txt('ring_c — 终端 · 本机实测', TX+112, TY+dy+37, {s:20,w:600,c:'rgba(190,215,215,0.8)',f:MONO});
-    txt('demo/chrono-relay · stage1', TX+TW-30, TY+dy+37, {s:16,w:500,a:'right',c:COL.faint});
-    ctx.strokeStyle='rgba(130,170,180,0.16)'; ctx.lineWidth=1;
-    ctx.beginPath(); ctx.moveTo(TX+24,TY+dy+60); ctx.lineTo(TX+TW-24,TY+dy+60); ctx.stroke();
-    // command typing
-    const cmd='$ ./ring_c';
-    const n=clamp(Math.floor((t-0.7)/0.085)+1,0,cmd.length);
-    const cmdY=TY+dy+104;
-    if(n>0){
-      txt(cmd.slice(0,1), TX+34, cmdY, {s:26,w:700,c:COL.mint});
-      txt(cmd.slice(1,n), TX+34+meas(cmd.slice(0,1),{s:26,w:700}), cmdY, {s:26,w:600,c:'#EAF5F0'});
+// ---------- helpers for the original-mechanism cut ----------
+const PAL = [COL.mint, COL.cyan, COL.amber, COL.pink, COL.violet];
+function idxCol(i){ return PAL[((i % PAL.length) + PAL.length) % PAL.length]; }
+function fmtB(n){
+  if(n >= 1000000) return (n / 1000000).toFixed(2) + ' MB';
+  if(n >= 1000) return fmtInt(n) + ' B';
+  return n + ' B';
+}
+function seqDisp(s){
+  if(s === ' ') return '空格';
+  if(s === '\\') return '\\';
+  return s;
+}
+let maskImg = null;
+function buildMaskImage(){
+  if(maskImg) return maskImg;
+  const cell = 3, rows = D.mask.grid, R = rows.length, C = rows[0].length;
+  const cv = document.createElement('canvas'); cv.width = C * cell; cv.height = R * cell;
+  const c = cv.getContext('2d');
+  for(let r = 0; r < R; r++){
+    for(let k = 0; k < C; k++){
+      if(rows[r][k] !== '#') continue;
+      const col = idxCol(Math.floor(r / 3) + Math.floor(k / 17));
+      c.fillStyle = hexA(col, 0.58 + 0.14 * ((r + k) % 3));
+      c.fillRect(k * cell, r * cell, cell - 0.35, cell - 0.35);
     }
-    const typed=meas(cmd.slice(0,n),{s:26,w:600});
-    if(t<2.1 && (Math.floor(t*2.5)%2===0 || t<1.85)){
-      ctx.fillStyle=hexA(COL.mint,0.85);
-      ctx.fillRect(TX+34+typed+4, cmdY-22, 12, 26);
+  }
+  maskImg = cv;
+  return cv;
+}
+function drawDotRing(cx, cy, R, names, progress, opts){
+  opts = opts || {};
+  const n = names.length;
+  const a = opts.alpha === undefined ? 1 : opts.alpha;
+  if(a <= 0.002) return;
+  ctx.save(); ctx.globalAlpha *= a;
+  ctx.strokeStyle = 'rgba(140,180,190,0.16)'; ctx.lineWidth = opts.ringW || 2.2;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+  if(progress > 0){
+    ctx.strokeStyle = hexA(COL.mint, 0.62); ctx.lineWidth = (opts.ringW || 2.2) + 0.6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, progress)); ctx.stroke();
+  }
+  const dotR = opts.dotR || 3.2;
+  for(let i = 0; i < n; i++){
+    const ang = -Math.PI / 2 + i * Math.PI * 2 / n;
+    const x = cx + R * Math.cos(ang), y = cy + R * Math.sin(ang);
+    const lit = progress >= 1 ? true : (i / n) <= progress;
+    const isInsert = opts.insertAt === i;
+    const col = isInsert ? COL.amber : idxCol(i);
+    const rad = isInsert ? dotR * 2.1 : dotR;
+    ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2);
+    ctx.fillStyle = isInsert ? hexA(col, 1) : hexA(col, lit ? 0.95 : 0.28);
+    if(isInsert || lit){ ctx.shadowColor = col; ctx.shadowBlur = isInsert ? 18 : 5; } else ctx.shadowBlur = 0;
+    ctx.fill(); ctx.shadowBlur = 0;
+  }
+  if(opts.active !== undefined){
+    const ang = -Math.PI / 2 + opts.active * Math.PI * 2 / n;
+    const x = cx + R * Math.cos(ang), y = cy + R * Math.sin(ang);
+    ctx.beginPath(); ctx.arc(x, y, dotR + 5, 0, Math.PI * 2);
+    ctx.strokeStyle = hexA(COL.amber, 0.92); ctx.lineWidth = 2; ctx.stroke();
+  }
+  if(opts.labels){
+    for(let k = 0; k < opts.labels.length; k++){
+      const l = opts.labels[k];
+      const ang = -Math.PI / 2 + l.i * Math.PI * 2 / n;
+      const off = l.off || 26;
+      const x = cx + (R + off) * Math.cos(ang), y = cy + (R + off) * Math.sin(ang);
+      const align = Math.cos(ang) > 0.25 ? 'left' : (Math.cos(ang) < -0.25 ? 'right' : 'center');
+      txt(l.t, x, y + 6, {s:l.s || 18, w:700, a:align, c:l.c || COL.text, f:l.zh ? ZH : MONO});
     }
-    // output lines
-    const head=D.q.stage1Head || [];
-    for(let i=0;i<head.length;i++){
-      const t0=1.9+i*0.32;
-      const a=smooth(t0,t0+0.12,t);
-      if(a<=0.002) continue;
-      const line=head[i];
-      const isHex=(i===4);
-      txt(line, TX+34, TY+dy+150+i*32, {s:19,w:isHex?600:500,c:isHex?hexA(COL.amber,0.95):'rgba(214,232,226,0.92)'});
-    }
-    // status
-    const aS=smooth(4.7,5.1,t);
-    if(aS>0.002){
-      ctx.save(); ctx.globalAlpha*=aS;
-      rr(TX+24,TY+dy+424,TW-48,48,12);
-      ctx.fillStyle=hexA(COL.mint,0.08); ctx.fill();
-      ctx.strokeStyle=hexA(COL.mint,0.30); ctx.lineWidth=1.2; ctx.stroke();
-      txt('✓ 输出 ≡ 源码 · 逐字节相同', TX+46, TY+dy+455, {s:22,w:700,f:ZH,c:COL.mint});
-      txt(fmtInt(h1.bytes)+' B · sha256 '+h1.sha256, TX+TW-46, TY+dy+454, {s:20,w:600,a:'right',c:'rgba(200,225,215,0.85)'});
-      ctx.restore();
-    }
+  }
+  ctx.restore();
+}
+function drawNestAnim(x, y, w, h, p, layers){
+  const names = layers.slice(0, 4);
+  const cx = x + w / 2, cy = y + h / 2;
+  const stepX = 56, stepY = 46;
+  const shown = p * 4;
+  for(let j = 0; j < 4; j++){
+    const vis = clamp(shown - (3 - j), 0, 1);
+    if(vis <= 0.002) continue;
+    const bx = x + j * stepX, by = y + j * stepY, bw = w - 2 * j * stepX, bh = h - 2 * j * stepY;
+    const col = idxCol(j);
+    ctx.save(); ctx.globalAlpha *= vis * 0.95;
+    rr(bx, by, bw, bh, 16);
+    ctx.fillStyle = 'rgba(12,18,22,0.52)'; ctx.fill();
+    ctx.strokeStyle = hexA(col, 0.55); ctx.lineWidth = 1.6; ctx.stroke();
+    const nm = names[j].lang + ' · ' + names[j].target;
+    const fs = Math.max(14, 18 - j * 0.8);
+    txt(nm, bx + 18, by + 28, {s:fs, w:700, c:hexA(col, 0.95)});
+    txt('PREV', bx + bw - 18, by + 28, {s:Math.max(12, fs - 3), w:700, a:'right', c:hexA(COL.amber, 0.8)});
     ctx.restore();
   }
-  // B: series title
-  const aB=fade(t,6.05,11.9,0.5,0.45);
-  if(aB>0.002){
-    ctx.save(); ctx.globalAlpha=aB;
-    const dy=slideY(t,6.05,0.7);
-    txt('QUINE RELAY · 视频系列 02', W/2, 356+dy, {s:24,w:600,a:'center',c:COL.mint,ls:4});
-    txt('在自打印里插进一种语言', W/2, 486+dy, {s:112,w:700,f:ZH,a:'center',c:'#F4F9F7'});
-    ctx.fillStyle=hexA(COL.mint,0.8); ctx.fillRect(W/2-60, 516+dy, 120, 4);
-    txt('把 128 层套娃拆开，只讲一个操作：插入', W/2, 590+dy, {s:36,w:500,f:ZH,a:'center',c:COL.dim});
-    const pills=[['1 个操作 · 插入',COL.mint],['2 条闭环路线',COL.cyan],['4 种方案对比',COL.amber]];
-    const ps=22, ph=44, gap=18, px=22;
-    let total=0;
-    for(const p of pills) total+=meas(p[0],{s:ps,w:600,f:ZH})+px*2;
-    total+=gap*(pills.length-1);
-    let px0=W/2-total/2;
-    for(const p of pills){
-      const ww=pill(p[0],px0,640+dy,{s:ps,zh:true,px:px,h:ph,c:p[1]});
-      px0+=ww+gap;
-    }
-    ctx.restore();
-  }
-  // C: the question
-  const aC=fade(t,12.0,19.95,0.5,0.45);
-  if(aC>0.002){
-    ctx.save(); ctx.globalAlpha=aC;
-    const cx=1410, cy=498, R=195;
-    const p1=smooth(14.0,14.6,t);
-    if(p1<0.999){
-      ctx.save(); ctx.globalAlpha=aC*(1-p1);
-      drawLangRing(cx,cy,R,['C'],{nodeR:50});
-      txt('C → C', cx, cy+8, {s:32,w:700,a:'center',c:hexA(COL.cyan,0.9)});
-      txt('1 种：打印自己', cx, cy+46, {s:20,w:500,a:'center',f:ZH,c:COL.dim});
-      ctx.restore();
-    }
-    if(p1>0.001){
-      ctx.save(); ctx.globalAlpha=aC*p1;
-      drawLangRing(cx,cy,R,['C','Bash'],{nodeR:50,fresh:'Bash'});
-      txt('C → Bash → C', cx, cy+8, {s:28,w:700,a:'center',c:hexA(COL.mint,0.95)});
-      txt('2 种：中间插进 Bash', cx, cy+46, {s:20,w:500,a:'center',f:ZH,c:COL.dim});
-      ctx.restore();
-    }
-    txt('在它的中间，', 120, 392, {s:56,w:700,f:ZH,c:'#F4F9F7'});
-    txt('插进另一种语言，', 120, 472, {s:56,w:700,f:ZH,c:'#F4F9F7'});
-    txt('它还能打印回自己吗？', 120, 552, {s:56,w:700,f:ZH,c:COL.mint});
-    txt('起点：1 个 C 程序 · '+fmtInt(h1.bytes)+' B · 打印自己', 122, 624, {s:24,w:500,f:ZH,c:COL.dim});
+  if(p > 0.02){
+    const seedW = 224, seedH = 54, sy = cy + 13;
+    ctx.save(); ctx.globalAlpha *= clamp((p - 0.02) / 0.10, 0, 1);
+    rr(cx - seedW / 2, sy - seedH / 2, seedW, seedH, 12);
+    ctx.fillStyle = hexA(COL.mint, 0.13); ctx.fill();
+    ctx.strokeStyle = hexA(COL.mint, 0.82); ctx.lineWidth = 1.8; ctx.stroke();
+    txt('eval$s=%q(#$s)', cx, sy - 3, {s:20, w:700, a:'center', c:COL.mint});
+    txt('自引用种子', cx, sy + 20, {s:14, w:600, a:'center', c:'rgba(200,230,220,0.78)', f:ZH});
     ctx.restore();
   }
 }
 
-// ---------- C1: insertion operation ----------
-const C1_T=[20,28,40,46,52,64,75];
-const C1_FRESH=['','Bash','Java','JavaScript','Go','Go'];
-const C1_LABELS=['1 种 · C 自打印','2 种 · 插入 Bash','3 种 · 插入 Java','4 种 · 插入 JavaScript','5 种 · 插入 Go · 环闭合','对照 · 插到中间'];
-function drawLedgerRow(st,h,k,lt,RX,RW){
-  const ra=smooth(k*0.10, k*0.10+0.28, lt);
-  if(ra<=0.002) return;
-  const dx=(1-easeOutCubic(clamp((lt-k*0.10)/0.35)))*14;
-  const ry=706+k*28;
-  const col=langCol(h.lang);
-  ctx.save(); ctx.globalAlpha*=ra;
-  if(k%2===0){ rr(RX+18,ry-18,RW-36,26,7); ctx.fillStyle='rgba(140,180,190,0.05)'; ctx.fill(); }
-  txt('#'+h.hop, RX+28+dx, ry, {s:16,w:600,c:COL.faint});
-  const lw=meas(h.lang,{s:19,w:700});
-  txt(h.lang, RX+68+dx, ry, {s:19,w:700,c:col});
-  txt('('+h.year+')', RX+68+dx+lw+6, ry, {s:14,w:500,c:COL.faint});
-  txt('→', RX+262+dx, ry, {s:18,w:600,c:COL.dim});
-  const tx=RX+290+dx;
-  txt(h.target, tx, ry, {s:16,w:500,c:'rgba(196,216,216,0.86)'});
-  if(h.closes){
-    const tw=meas(h.target,{s:16,w:500});
-    txt('↺ 闭合', tx+tw+10, ry, {s:15,w:700,f:ZH,c:COL.amber});
+// ---------- C0: cold open ----------
+function sceneC0(t){
+  if(t >= 20) return;
+  const a1 = fade(t, 0.25, 5.6, 0.45, 0.45);
+  if(a1 > 0.002){
+    ctx.save(); ctx.globalAlpha *= a1;
+    const dy = slideY(t, 0.25, 0.6);
+    const X = 150, Y = 190 + dy, CW = 1620, CH = 560;
+    card(X, Y, CW, CH, {r:20, accent:COL.mint, shadow:26});
+    txt('REAL FILE · QR.rb', X + 36, Y + 64, {s:22, w:700, c:COL.mint, ls:3});
+    txt('13,664 字节 · 61 行 · 223 列 · sha256 ' + D.qr.sha12, X + CW - 36, Y + 64, {s:19, w:500, a:'right', c:COL.dim});
+    drawCodeBlock([D.qr.firstLine.slice(0, 104), D.qr.secondLine.slice(0, 104)], X + 36, Y + 156, {s:24, lh:46, numbers:true, startLine:1, numW:58, hl:['eval$s=%q(eval(%w('], hlc:COL.amber, color:'#D9EAE3', maxW:CW - 72});
+    pill('61 行 × 223 列', X + 36, Y + 392, {s:20, zh:true, c:COL.cyan});
+    pill('最后一棒打印回 QR.rb', X + 250, Y + 392, {s:20, zh:true, c:COL.mint});
+    pill('本机无 Ruby · 源码阅读', X + 540, Y + 392, {s:20, zh:true, c:COL.amber});
+    txt('README: QR.rb → QR.rs → QR.scala → … → QR.rexx → QR2.rb = QR.rb', X + 36, Y + 486, {s:22, w:500, c:COL.dim});
+    ctx.restore();
   }
-  txt(fmtInt(h.bytes)+' B', RX+RW-196, ry, {s:18,w:700,a:'right',c:'#E8F4EF'});
-  txt(h.sha256, RX+RW-92, ry, {s:14,w:500,a:'right',c:'rgba(140,170,178,0.78)'});
-  txt(h.match?'✓':'✗', RX+RW-30, ry, {s:17,w:700,a:'right',c:h.match?COL.mint:COL.pink});
+  const a2 = fade(t, 5.6, 11.4, 0.45, 0.4);
+  if(a2 > 0.002){
+    ctx.save(); ctx.globalAlpha *= a2;
+    const dy = slideY(t, 5.6, 0.6);
+    txt('QUINE RELAY · 02 — 回到原版', W / 2, 344 + dy, {s:24, w:600, a:'center', c:COL.mint, ls:4, f:ZH});
+    txt('在自打印里插进一种语言', W / 2, 484 + dy, {s:84, w:700, a:'center', c:'#F4F9F7', f:ZH});
+    txt('一个 Ruby 文件，128 种语言，最后咬回自己', W / 2, 566 + dy, {s:34, w:500, a:'center', c:COL.dim, f:ZH});
+    pill('QR.rb · 13,664 B', W / 2 - 330, 644 + dy, {s:22, c:COL.amber});
+    pill('128 种语言', W / 2 - 86, 644 + dy, {s:22, c:COL.cyan});
+    pill('61 行', W / 2 + 160, 644 + dy, {s:22, c:COL.mint});
+    ctx.restore();
+  }
+  const a3 = fade(t, 11.4, 19.8, 0.5, 0.55);
+  if(a3 > 0.002){
+    ctx.save(); ctx.globalAlpha *= a3;
+    const prog = clamp((t - 11.4) / 6.6, 0, 1);
+    const idx = Math.min(127, Math.floor(prog * 128));
+    const cx = 960, cy = 492, R = 268;
+    drawDotRing(cx, cy, R, D.ring, prog, {
+      active: prog < 1 ? idx : undefined,
+      labels: [{i:0, t:'Ruby', c:COL.mint, off:30}]
+    });
+    txt('STEP ' + pad3(idx + 1) + ' / 128', cx, cy - 4, {s:36, w:700, a:'center', c:'#F4F9F7'});
+    const st = D.steps[idx];
+    txt(st.from + ' → ' + st.to, cx, cy + 40, {s:25, w:600, a:'center', c:COL.amber});
+    txt(st.target + ' · ' + fmtInt(st.size) + ' B', cx, cy + 76, {s:20, w:500, a:'center', c:COL.dim});
+    txt('128 种语言首尾相接；最后一棒 REXX → Ruby 打印回 QR.rb', W / 2, 858, {s:27, w:500, a:'center', c:'rgba(235,244,240,0.92)', f:ZH});
+    ctx.restore();
+  }
+}
+
+// ---------- C1: the ring is folded ----------
+function c11(t){
+  if(t < 20 || t >= 37) return;
+  subhead('01 · 环是套出来的', '每一棒：一段带 PREV 洞的模板', t, 20.2, COL.mint, 37);
+  const a = smooth(20.5, 21.0, t);
+  if(a <= 0.002) return;
+  const dy = slideY(t, 20.5, 0.6);
+  ctx.save(); ctx.globalAlpha *= a;
+  card(96, 258 + dy, 820, 392, {r:18, accent:COL.amber, shadow:22});
+  txt('src/code-gen.rb:1760 · class Rust', 124, 306 + dy, {s:20, w:700, c:COL.amber});
+  drawCodeBlock(D.templates.rust.lines, 124, 356 + dy, {s:19, lh:35, numbers:true, startLine:D.templates.rust.line, numW:56, hl:['PREV','E[PREV]'], hlc:COL.amber, maxW:744, color:'#D9EAE3'});
+  txt('模板里的 PREV 是洞；E[PREV] 把下一棒源码转义后填进来。', 124, 612 + dy, {s:21, w:500, f:ZH, c:COL.dim});
+  card(960, 258 + dy, 864, 392, {r:18, accent:COL.violet, shadow:22});
+  txt('src/code-gen.rb:1740 · class Scala（节选）', 988, 306 + dy, {s:20, w:700, c:COL.violet});
+  const scSel = [0, 1, 4, 5, 7, 8, 9, 10, 11, 12].map(function(i){ return D.templates.scala.lines[i]; });
+  drawCodeBlock(scSel, 988, 346 + dy, {s:18, lh:26, hl:['PREV','f(PREV,196)'], hlc:COL.amber, maxW:804, color:'#D9EAE3'});
+  txt('模板可以是一行 Code 字符串，也可以是一个 def code 方法。', 988, 612 + dy, {s:21, w:500, f:ZH, c:COL.dim});
+  ctx.restore();
+  const a2 = smooth(23.0, 23.5, t);
+  if(a2 > 0.002){
+    ctx.save(); ctx.globalAlpha *= a2;
+    const cdy = slideY(t, 23.0, 0.5);
+    card(96, 682 + cdy, 1728, 128, {r:16});
+    const items = ['QR.rb', 'QR.rs', 'QR.scala', 'QR.scm', '…', 'QR.rexx', 'QR2.rb'];
+    let x = 132; const y = 742 + cdy;
+    for(let i = 0; i < items.length; i++){
+      const it = items[i];
+      const w = meas(it, {s:26, w:700}) + 44;
+      rr(x, y - 30, w, 52, 12);
+      ctx.fillStyle = it === 'QR2.rb' ? hexA(COL.mint, 0.12) : 'rgba(20,30,36,0.8)'; ctx.fill();
+      ctx.strokeStyle = it === 'QR2.rb' ? hexA(COL.mint, 0.5) : 'rgba(130,170,180,0.25)'; ctx.lineWidth = 1.2; ctx.stroke();
+      txt(it, x + w / 2, y + 6, {s:26, w:700, a:'center', c:it === 'QR2.rb' ? COL.mint : (it === '…' ? COL.faint : '#F4F9F7')});
+      x += w;
+      if(i < items.length - 1){ txt('→', x + 22, y + 6, {s:24, w:600, a:'center', c:COL.faint}); x += 44; }
+    }
+    txt('QR.rs = ' + fmtB(D.steps[0].size) + ' · 每个程序都打印下一棒的完整源码', 132, 790 + cdy, {s:19, w:500, f:ZH, c:COL.dim});
+    ctx.restore();
+  }
+}
+function c12(t){
+  if(t < 37 || t >= 55) return;
+  subhead('01 · 环是套出来的', '90 段模板，由内向外套起来', t, 37.2, COL.mint, 55);
+  const a = smooth(37.5, 38.0, t);
+  if(a <= 0.002) return;
+  const dy = slideY(t, 37.5, 0.6);
+  ctx.save(); ctx.globalAlpha *= a;
+  card(96, 258 + dy, 960, 472, {r:18, accent:COL.amber, shadow:22});
+  txt('src/QR.rb.gen.rb:6–10', 124, 304 + dy, {s:20, w:700, c:COL.amber});
+  drawCodeBlock(D.gen.fold.lines, 124, 348 + dy, {s:16, lh:28, numbers:true, startLine:D.gen.fold.line, numW:44, hl:['inject','PREV','check['], hlc:COL.amber, maxW:904, color:'#D9EAE3'});
+  txt('seed = "eval$s=%q(#$s)"：双引号里的 #$s 在求值时插入外层程序正文 $s', 124, 556 + dy, {s:19, w:500, f:ZH, c:COL.dim});
+  txt('90 段模板 = GenSteps[0..-2]（91 个 CodeGen 子类，减去 QR.rb 自己）', 124, 592 + dy, {s:19, w:500, f:ZH, c:COL.dim});
+  txt('有的模板一次覆盖多种语言：Python→R→Ratfor→rc→REXX 只是其中一段', 124, 628 + dy, {s:19, w:500, f:ZH, c:COL.dim});
+  txt('求值这串折叠表达式 → 得到 QR.rs；之后每一棒运行、打印下一棒源码', 124, 664 + dy, {s:19, w:500, f:ZH, c:COL.dim});
+  ctx.restore();
+  const p = clamp((t - 39.0) / 11.0, 0, 1);
+  const bx = 1080, by = 258 + dy, bw = 744, bh = 472;
+  ctx.save(); ctx.globalAlpha *= a;
+  card(bx, by, bw, bh, {r:18});
+  txt('最外 4 层示意', bx + 26, by + 40, {s:19, w:600, c:COL.dim, f:ZH});
+  txt('已折叠 ' + Math.round(p * D.codegen.fold) + ' / ' + D.codegen.fold + ' 段模板', bx + bw - 26, by + 40, {s:19, w:700, a:'right', c:COL.mint, f:ZH});
+  drawNestAnim(bx + 22, by + 64, bw - 44, bh - 88, p, D.layers);
+  ctx.restore();
+}
+function c13(t){
+  if(t < 55 || t >= 76) return;
+  subhead('01 · 生成时的检查', '每一层都套着 check[...] 钩子', t, 55.2, COL.mint, 76);
+  const a = smooth(55.5, 56.0, t);
+  if(a <= 0.002) return;
+  const dy = slideY(t, 55.5, 0.6);
+  ctx.save(); ctx.globalAlpha *= a;
+  card(96, 258 + dy, 940, 472, {r:18, accent:COL.amber, shadow:22});
+  txt('src/QR.rb.gen.rb:9 · 每个 PREV 洞先套一层 check', 124, 304 + dy, {s:20, w:700, c:COL.amber});
+  drawCodeBlock([D.gen.fold.lines[3]], 124, 346 + dy, {s:15, lh:26, maxW:884, hl:['check['], hlc:COL.amber, color:'#D9EAE3'});
+  txt('src/QR.rb.gen.rb:23–24 · 写文件前剥掉钩子', 124, 412 + dy, {s:20, w:700, c:COL.cyan});
+  drawCodeBlock(D.gen.strip.lines, 124, 452 + dy, {s:16, lh:27, numbers:true, startLine:D.gen.strip.line, numW:46, hl:['gsub(/check'], hlc:COL.cyan, maxW:884, color:'#D9EAE3'});
+  txt('src/QR.rb.gen.rb:138 · 写完后重放整条链', 124, 548 + dy, {s:20, w:700, c:COL.mint});
+  drawCodeBlock([D.gen.runCheckCall.text], 124, 588 + dy, {s:16, lh:27, maxW:884, hl:['run_check('], hlc:COL.mint, color:'#D9EAE3'});
+  txt('生成时：每层带 check；写入时：钩子被删掉；最后 run_check 再验证每一棒。', 124, 664 + dy, {s:20, w:500, f:ZH, c:COL.dim});
+  ctx.restore();
+  ctx.save(); ctx.globalAlpha *= a;
+  card(1070, 258 + dy, 754, 472, {r:18, accent:COL.mint});
+  txt('src/QR.rb.gen.rb:12–20 · run_check', 1098, 304 + dy, {s:20, w:700, c:COL.mint});
+  drawCodeBlock(D.gen.runCheck.lines, 1098, 350 + dy, {s:17, lh:29, numbers:true, startLine:D.gen.runCheck.line, numW:42, hl:['raise if step.name != name','step.check.call(prev)'], hlc:COL.amber, maxW:690, color:'#D9EAE3'});
+  txt('check 失败 → raise；新语言插进来，必须让下一棒全文过这一关。', 1098, 670 + dy, {s:20, w:500, f:ZH, c:COL.dim});
   ctx.restore();
 }
 function sceneC1(t){
-  if(t<20||t>=75) return;
-  let i=0;
-  for(let k=0;k<C1_T.length-1;k++){ if(t>=C1_T[k]) i=k; }
-  const lt=t-C1_T[i];
-  const st=D.q.stages[i];
-  const CX=450, CY=562, R=204;
-  const RX=760, RW=1064;
-  // ring crossfade
-  if(i>0 && lt<0.24){
-    drawLangRing(CX,CY,R,D.q.stages[i-1].order,{nodeR:50,fresh:C1_FRESH[i-1],alpha:1-smooth(0,0.22,lt)});
-  }
-  drawLangRing(CX,CY,R,st.order,{nodeR:50,fresh:C1_FRESH[i],alpha:smooth(0,0.28,lt)});
-  const cA=smooth(0.04,0.34,lt);
-  if(st.order.length>1) drawOrderLine(st.order.concat([st.order[0]]), CX, 306, 19, cA);
-  ctx.save(); ctx.globalAlpha=cA;
-  txt('共享表 Q', CX, CY-56, {s:24,w:600,a:'center',f:ZH,c:hexA(COL.cyan,0.85)});
-  txt(fmtInt(st.tableBytes)+' B', CX, CY+8, {s:58,w:700,a:'center',c:'#F4F9F7'});
-  const okN=st.hops.filter(h=>h.match).length;
-  txt(st.order.length+' 种语言 · '+okN+'/'+st.hops.length+' 逐字节相同', CX, CY+46, {s:18,w:600,a:'center',f:ZH,c:hexA(COL.mint,0.9)});
-  txt('环内源码合计 '+fmtInt(st.totalBytes)+' B', CX, CY+78, {s:18,w:500,a:'center',f:ZH,c:COL.dim});
-  ctx.restore();
-
-  // header
-  ctx.save(); ctx.globalAlpha=smooth(0,0.3,lt);
-  txt('STAGE '+String(i+1).padStart(2,'0')+' / 06', RX, 152, {s:20,w:700,c:COL.amber,ls:2});
-  txt('本机实测 · 编译 + 运行 + sha256 比对', 1824, 152, {s:16,w:500,a:'right',f:ZH,c:COL.faint});
-  const title=st.title;
-  const tSize=fitSize(title,RW,{s:34,w:700,f:ZH},22);
-  txt(title, RX, 198, {s:tSize,w:700,f:ZH,c:'#F4F9F7'});
-  const action='插入：'+(i===5?'C 与 Bash 之间插入 Go（非闭合边）':st.insert.replace(/->/g,'→'));
-  const aSize=fitSize(action,RW,{s:22,w:500,f:ZH},17);
-  txt(action, RX, 236, {s:aSize,w:500,f:ZH,c:COL.mint});
-  ctx.restore();
-
-  // Q card
-  ctx.save(); ctx.globalAlpha=smooth(0.05,0.35,lt);
-  card(RX,262,RW,150,{accent:COL.cyan});
-  txt('共享表 Q', RX+26, 296, {s:22,w:700,f:ZH,c:COL.cyan});
-  txt(fmtInt(st.tableBytes)+' B', RX+RW-26, 296, {s:22,w:700,a:'right',c:'#F4F9F7'});
-  const bx=RX+26, by=310, bw=RW-52, bh=18;
-  rr(bx,by,bw,bh,6); ctx.fillStyle='rgba(140,180,190,0.14)'; ctx.fill();
-  const fill=Math.max(10,bw*st.tableBytes/3913);
-  const nL=st.order.length;
-  let cumQ=0;
-  for(let k=0;k<nL;k++){
-    const share=(st.qShares && st.qShares[k]) ? st.qShares[k] : st.tableBytes/nL;
-    const x0=bx+fill*cumQ/st.tableBytes, x1=bx+fill*(cumQ+share)/st.tableBytes;
-    cumQ+=share;
-    const colr=langCol(st.order[k]);
-    const ww=(x1-x0)/2;
-    for(let sIdx=0;sIdx<2;sIdx++){
-      ctx.fillStyle=hexA(colr,sIdx?0.40:0.85);
-      rr(x0+ww*sIdx+(sIdx?1.5:0.5), by, Math.max(1,ww-2), bh, 3);
-      ctx.fill();
-    }
-  }
-  txt('每插入一种语言：Q += 2 段 hex 模板 → 所有语言程序全部重算', RX+26, 362, {s:18,w:500,f:ZH,c:COL.text});
-  const pct=Math.round(nL*st.tableBytes/st.totalBytes*1000)/10;
-  txt('Q 被抄进每个程序：'+nL+' × '+fmtInt(st.tableBytes)+' = '+fmtInt(nL*st.tableBytes)+' B（占 '+pct.toFixed(1)+'%）', RX+26, 390, {s:17,w:500,f:ZH,c:COL.dim});
-  ctx.restore();
-
-  // stage progress card
-  ctx.save(); ctx.globalAlpha=smooth(0.08,0.38,lt);
-  card(RX,428,RW,190,{accent:COL.amber});
-  txt('阶段进度 · 6 阶段', RX+26, 460, {s:20,w:700,f:ZH,c:COL.amber});
-  txt('插入只让 Q 变长 · 闭合边换了，仍然闭合', RX+RW-26, 460, {s:16,w:500,a:'right',f:ZH,c:COL.faint});
-  for(let k=0;k<6;k++){
-    const ry=486+k*21;
-    const cur=(k===i), done=(k<i);
-    if(cur){ rr(RX+16, ry-16, RW-32, 21, 6); ctx.fillStyle=hexA(COL.amber,0.12); ctx.fill(); }
-    txt(String(k+1).padStart(2,'0'), RX+28, ry, {s:15,w:600,c:cur?COL.amber:(done?COL.mint:COL.faint)});
-    txt(C1_LABELS[k], RX+66, ry, {s:17,w:cur?700:500,f:ZH,c:cur?'#F4F9F7':(done?COL.dim:COL.faint)});
-    txt(done?'✓':(cur?'●':'○'), RX+RW-34, ry, {s:16,w:700,a:'right',c:cur?COL.amber:(done?COL.mint:COL.faint)});
-  }
-  ctx.restore();
-
-  // ledger card
-  ctx.save(); ctx.globalAlpha=smooth(0.10,0.40,lt);
-  card(RX,634,RW,210,{accent:COL.mint});
-  txt('逐跳核对 · 编译运行 · 逐字节 sha256 比对', RX+26, 666, {s:19,w:700,f:ZH,c:COL.mint});
-  if(st.lap2) txt('lap 2 ✓ '+st.lap2.sha256+' · 第二圈仍相同', RX+RW-26, 666, {s:16,w:600,a:'right',c:COL.mint});
-  else if(i===5) txt('同一张表 '+fmtInt(st.tableBytes)+' B · 换个位置仍然闭合', RX+RW-26, 666, {s:16,w:600,a:'right',f:ZH,c:COL.amber});
-  else txt('目标文件 = 下一棒源码', RX+RW-26, 666, {s:15,w:500,a:'right',f:ZH,c:COL.faint});
-  for(let k=0;k<st.hops.length;k++) drawLedgerRow(st,st.hops[k],k,lt,RX,RW);
-  ctx.restore();
+  if(t >= 20 && t < 37) c11(t);
+  if(t >= 37 && t < 55) c12(t);
+  if(t >= 55 && t < 76) c13(t);
 }
 
-// ---------- C2: escaping constraints ----------
-function flowBox(cx,cy,w,h,text,color,alpha){
-  if(alpha<=0.002) return;
-  ctx.save(); ctx.globalAlpha*=alpha;
-  rr(cx-w/2,cy-h/2,w,h,12);
-  ctx.fillStyle=hexA(color,0.10); ctx.fill();
-  ctx.strokeStyle=hexA(color,0.60); ctx.lineWidth=1.6; ctx.stroke();
-  const fs=fitSize(text,w-32,{s:23,w:600,f:ZH},16);
-  txt(text,cx,cy+8,{s:fs,w:600,a:'center',f:ZH,c:'rgba(244,249,247,0.95)'});
+// ---------- C2: inserting a language ----------
+function c21(t){
+  if(t < 76 || t >= 96) return;
+  subhead('02 · 插入一种语言', '写一个 CodeGen 子类', t, 76.2, COL.cyan, 96);
+  const a = smooth(76.5, 77.0, t);
+  if(a <= 0.002) return;
+  const dy = slideY(t, 76.5, 0.6);
+  ctx.save(); ctx.globalAlpha *= a;
+  card(96, 258 + dy, 780, 472, {r:18, accent:COL.cyan, shadow:22});
+  txt('插入一种语言 · 结构示意', 124, 304 + dy, {s:20, w:700, c:COL.cyan});
+  const skel = [
+    'class X < CodeGen',
+    '  File = "QR.x"',
+    '  Cmd  = "x QR.x > OUTFILE"',
+    '  Code = %q(... #{E[PREV]} ...)',
+    '  def check(prev)',
+    '    raise unless ...',
+    '  end',
+    'end'
+  ];
+  drawCodeBlock(skel, 124, 352 + dy, {s:21, lh:35, hl:['PREV','check(prev)'], hlc:COL.amber, maxW:720, color:'#D9EAE3'});
+  txt('照真实子类（Rust / Pascal / Promela…）的结构写一个；', 124, 640 + dy, {s:20, w:500, f:ZH, c:COL.dim});
+  txt('Code 里的 PREV 是下一棒源码的入口。', 124, 674 + dy, {s:20, w:500, f:ZH, c:COL.dim});
+  ctx.restore();
+  ctx.save(); ctx.globalAlpha *= a;
+  card(920, 258 + dy, 904, 188, {r:18, accent:COL.mint});
+  txt('src/code-gen.rb:17 · 子类自动登记', 948, 300 + dy, {s:19, w:700, c:COL.mint});
+  drawCodeBlock(D.codegen.inherited.lines, 948, 340 + dy, {s:18, lh:28, numbers:true, startLine:D.codegen.inherited.line, numW:42, hl:['List << c'], hlc:COL.mint, maxW:840, color:'#D9EAE3'});
+  txt('src/code-gen.rb:1777 · 顺序就是链上的位置', 1300, 300 + dy, {s:19, w:700, c:COL.cyan});
+  drawCodeBlock(D.codegen.genSteps.lines, 1300, 344 + dy, {s:15.5, lh:26, maxW:500, hl:['GenSteps'], hlc:COL.cyan, color:'#D9EAE3'});
+  ctx.restore();
+  ctx.save(); ctx.globalAlpha *= a;
+  card(920, 466 + dy, 904, 264, {r:18, accent:COL.amber});
+  txt('src/code-gen.rb:' + D.templates.pascal.line + ' · class Pascal（真实）', 948, 508 + dy, {s:19, w:700, c:COL.amber});
+  const paSel = D.templates.pascal.lines.filter(function(l){ return /class Pascal|File =|Code =|def check|raise if prev/.test(l); });
+  drawCodeBlock(paSel, 948, 548 + dy, {s:17.5, lh:30, hl:['PREV','raise if prev'], hlc:COL.amber, maxW:844, color:'#D9EAE3'});
+  txt('插入位置 = 把类放进 CodeGen::List 的顺序里；链上的边 A → B 就变成 A → X → B。', 948, 700 + dy, {s:17, w:500, f:ZH, c:COL.dim});
   ctx.restore();
 }
-function downArrow(cx,y0,y1,color,alpha){
-  if(alpha<=0.002) return;
-  ctx.save(); ctx.globalAlpha*=alpha;
-  ctx.strokeStyle=hexA(color,0.8); ctx.lineWidth=2.2; ctx.lineCap='round';
-  ctx.beginPath(); ctx.moveTo(cx,y0); ctx.lineTo(cx,y1-8); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(cx,y1); ctx.lineTo(cx-8,y1-13); ctx.lineTo(cx+8,y1-13); ctx.closePath();
-  ctx.fillStyle=hexA(color,0.85); ctx.fill();
+function c22(t){
+  if(t < 96 || t >= 119) return;
+  subhead('02 · 插入一种语言', '插入 = 再折叠一层', t, 96.2, COL.cyan, 119);
+  const a = smooth(96.5, 97.0, t);
+  if(a <= 0.002) return;
+  const dy = slideY(t, 96.5, 0.6);
+  ctx.save(); ctx.globalAlpha *= a;
+  card(96, 258 + dy, 960, 472, {r:18, accent:COL.amber, shadow:22});
+  txt('src/QR.rb.gen.rb:6–10 · 新层进入 inject', 124, 304 + dy, {s:20, w:700, c:COL.amber});
+  drawCodeBlock(D.gen.fold.lines, 124, 348 + dy, {s:16, lh:28, numbers:true, startLine:D.gen.fold.line, numW:44, hl:['inject','PREV','check['], hlc:COL.amber, maxW:904, color:'#D9EAE3'});
+  txt('新语言 X 写好后，GenSteps 多一项，inject 多迭代一次；', 124, 560 + dy, {s:20, w:500, f:ZH, c:COL.dim});
+  txt('原来 A 模板的 PREV 里直接放 B，现在放 check["X", X 包住 B, :check_end]。', 124, 596 + dy, {s:20, w:500, f:ZH, c:COL.dim});
+  txt('写文件前剥掉 check 钩子；run_check 再把新链从头验证一遍。', 124, 632 + dy, {s:20, w:500, f:ZH, c:COL.dim});
+  txt('体积会变、层数 +1，但每一棒打印下一棒的闭环关系不变。', 124, 668 + dy, {s:20, w:500, f:ZH, c:COL.dim});
   ctx.restore();
+  ctx.save(); ctx.globalAlpha *= a;
+  const bx = 1020, by = 258 + dy, bw = 804, bh = 472;
+  card(bx, by, bw, bh, {r:18});
+  const ax = smooth(103.0, 103.6, t);
+  rr(bx + 28, by + 28, bw - 56, bh - 56, 16);
+  ctx.fillStyle = 'rgba(16,24,30,0.85)'; ctx.fill();
+  ctx.strokeStyle = hexA(COL.cyan, 0.55); ctx.lineWidth = 1.6; ctx.stroke();
+  txt('A · 上一棒的模板（PREV 洞）', bx + 52, by + 68, {s:21, w:700, c:COL.cyan});
+  txt('PREV', bx + bw - 52, by + 68, {s:18, w:700, a:'right', c:hexA(COL.amber, 0.85)});
+  rr(bx + 76, by + 176, bw - 152, bh - 212, 14);
+  ctx.fillStyle = hexA(COL.violet, 0.10); ctx.fill();
+  ctx.strokeStyle = hexA(COL.violet, 0.45); ctx.lineWidth = 1.4; ctx.stroke();
+  txt('B · 下一棒的完整源码 + 剩下的环', bx + 100, by + 216, {s:19, w:700, c:COL.violet});
+  txt('原来 A 的 PREV 洞里直接装的就是它；现在外面多了 X 这一层。', bx + 100, by + 250, {s:17, w:500, f:ZH, c:COL.dim});
+  txt('插入后：A → X → B；X 打印 B 的源码，其他棒不变。', bx + 100, by + 282, {s:17, w:500, f:ZH, c:COL.dim});
+  if(ax > 0.002){
+    ctx.save(); ctx.globalAlpha *= ax;
+    rr(bx + 44, by + 86, bw - 88, bh - 116, 14);
+    ctx.fillStyle = hexA(COL.amber, 0.08); ctx.fill();
+    ctx.strokeStyle = hexA(COL.amber, 0.85); ctx.lineWidth = 2; ctx.shadowColor = hexA(COL.amber, 0.4); ctx.shadowBlur = 16; ctx.stroke(); ctx.shadowBlur = 0;
+    txt('X · 新语言的模板', bx + 68, by + 122, {s:21, w:700, c:COL.amber});
+    txt('File · Cmd · Code(PREV) · check', bx + bw - 68, by + 122, {s:16, w:500, a:'right', c:hexA(COL.amber, 0.8)});
+    pill('check["X", B, :check_end]', bx + 68, by + 142, {s:16, c:COL.amber});
+    ctx.restore();
+  }
+  txt('示意：A 包 X，X 包 B；插入位置可以是任意一条边 A → B', bx + bw / 2, by + bh + 24, {s:17, w:500, f:ZH, c:COL.dim, a:'center'});
+  ctx.restore();
+}
+function c23(t){
+  if(t < 119 || t >= 142) return;
+  subhead('02 · 插入一种语言', '新语言要过一道 check', t, 119.2, COL.cyan, 142);
+  const a0 = smooth(119.5, 120.0, t);
+  if(a0 <= 0.002) return;
+  ctx.save(); ctx.globalAlpha *= a0;
+  const cw = 548, ch = 228, gap = 42, x0 = 96, y0 = 250, gapY = 20;
+  for(let i = 0; i < D.checks.length; i++){
+    const c = D.checks[i];
+    const col = i % 3, row = Math.floor(i / 3);
+    const x = x0 + col * (cw + gap), y = y0 + row * (ch + gapY);
+    const tStart = 120.2 + i * 2.0;
+    const ca = smooth(tStart, tStart + 0.5, t);
+    if(ca <= 0.002) continue;
+    const dy = (1 - easeOutCubic(clamp((t - tStart) / 0.5))) * 16;
+    ctx.save(); ctx.globalAlpha *= ca;
+    card(x, y + dy, cw, ch, {r:16, accent:COL.amber, shadow:14});
+    txt(c.name, x + 24, y + 44 + dy, {s:24, w:700, c:'#F4F9F7'});
+    txt('src/code-gen.rb:' + c.line, x + cw - 24, y + 44 + dy, {s:15, w:500, a:'right', c:COL.dim});
+    drawPara(c.rule, x + 24, y + 84 + dy, cw - 48, {s:19, lh:29, w:500, c:'rgba(226,238,234,0.94)'});
+    const codeLines = c.code.slice(0, 2);
+    let maxw = 0;
+    for(const ln of codeLines) maxw = Math.max(maxw, meas(ln, {s:17, w:500}));
+    const cs = clamp(17 * (cw - 64) / Math.max(1, maxw), 12, 17);
+    drawCodeBlock(codeLines, x + 24, y + ch - 52 + dy - (codeLines.length - 1) * 22, {s:cs, lh:22, maxW:cw - 48, color:'#D9EAE3', hl:['raise'], hlc:COL.amber});
+    ctx.restore();
+  }
+  ctx.restore();
+  const ba = smooth(132.8, 133.4, t);
+  if(ba > 0.002){
+    ctx.save(); ctx.globalAlpha *= ba;
+    card(96, 754, 1728, 78, {r:16, accent:COL.mint, fill0:'rgba(16,30,26,0.92)', fill1:'rgba(10,20,18,0.92)'});
+    txt('check 不过 → raise：生成失败，不会写出这一版 QR.rb。', 128, 803, {s:26, w:700, f:ZH, c:'#F4F9F7'});
+    txt('这 6 门只是 90 段模板里的例子；每门语言都可以有自己的 check。', 1792, 801, {s:19, w:500, a:'right', f:ZH, c:COL.dim});
+    ctx.restore();
+  }
 }
 function sceneC2(t){
-  if(t<75||t>=115) return;
-  subhead('第 2 幕 · 转义约束','插进去的难点：每门语言的字面量限制',t,75.35,COL.amber,103.9);
-  drawSourceChip(t, fade(t,75.5,104.0,0.4,0.4));
-
-  // 2.1 Rust template card + flow
-  const a1=fade(t,75.4,87.0,0.45,0.4);
-  if(a1>0.002){
-    ctx.save(); ctx.globalAlpha=a1;
-    const dy=slideY(t,75.4,0.6);
-    // left code card
-    card(96,268+dy,860,470,{accent:COL.amber});
-    txt('src/code-gen.rb · class Rust < CodeGen（本机源码摘录，带行号）', 122, 306+dy, {s:17,w:600,f:ZH,c:COL.dim});
-    const rc=D.snippets.rustClass;
-    const rl=D.snippets.rustCode;
-    drawCodeBlock([rc.text],122,376+dy,{s:25,lh:42,numbers:true,startLine:rc.line,numW:66,hl:['class Rust < CodeGen'],hlc:COL.amber,maxW:740});
-    txt('⋮', 122+66+8, 422+dy, {s:24,c:COL.faint});
-    drawCodeBlock([rl.text],122,468+dy,{s:23,lh:42,numbers:true,startLine:rl.line,numW:66,hl:['E[PREV]'],hlc:COL.pink,maxW:740,color:'#D9EAE3'});
-    // notes
-    const notes=[
-      'CodeGen 子类只写一个 Code 模板，PREV 是上一棒源码的洞。',
-      'E[PREV]：按本语言字符串字面量规则转义，再填进字符串里。',
-      '程序跑起来后，print!("…") 原样打印出上一棒源码 S。'
-    ];
-    for(let i=0;i<notes.length;i++){
-      const na=smooth(76.4+i*0.5,76.8+i*0.5,t);
-      if(na<=0.002) continue;
-      ctx.save(); ctx.globalAlpha*=na;
-      ctx.beginPath(); ctx.arc(130, 548+dy+i*40, 4, 0, Math.PI*2);
-      ctx.fillStyle=COL.amber; ctx.fill();
-      txt(notes[i], 146, 556+dy+i*40, {s:23,w:500,f:ZH,c:'rgba(226,238,234,0.95)'});
-      ctx.restore();
-    }
-    // right flow card
-    card(996,268+dy,828,470,{accent:COL.cyan});
-    txt('PREV 洞怎么变成一棒程序', 1022, 306+dy, {s:20,w:700,f:ZH,c:COL.cyan});
-    const FX=1410;
-    const boxes=[
-      {cy:372, text:'上一棒源码 S（普通文本）', c:COL.dim, t0:78.2},
-      {cy:466, text:'E 转义 → 填进 PREV 洞', c:COL.amber, t0:79.4},
-      {cy:560, text:'本棒程序源码（本语言）', c:COL.cyan, t0:80.6},
-      {cy:654, text:'编译运行 → 原样打印 S', c:COL.mint, t0:81.8}
-    ];
-    for(let i=0;i<boxes.length;i++){
-      const b=boxes[i];
-      const ba=smooth(b.t0,b.t0+0.4,t);
-      flowBox(FX,b.cy+dy,430,60,b.text,b.c,ba);
-      if(i<boxes.length-1) downArrow(FX,b.cy+34+dy,boxes[i+1].cy-34+dy,COL.dim,smooth(b.t0+0.35,b.t0+0.75,t));
-    }
-    txt('S 里的引号、反斜杠、换行：都要先按当前语言的规则转义', 1022, 712+dy, {s:17,w:500,f:ZH,c:COL.faint});
-    ctx.restore();
-  }
-
-  // 2.2 three constraint cards
-  const a2=fade(t,87.2,103.9,0.4,0.4);
-  if(a2>0.002){
-    ctx.save(); ctx.globalAlpha=a2;
-    const psParsed=D.snippets.parensDef.text.replace(/^PARENS\s*=\s*/,'');
-    const checks=[
-      { t0:88.0, name:'PostScript', cite:'code-gen.rb:150 · class PostScript', col:COL.amber,
-        lines:['raise unless prev.match?(PARENS)','PARENS = '+psParsed],
-        hl:['PARENS'], hlc:COL.amber,
-        desc:'PostScript 用 (…) 表示字符串。上一棒源码里的括号必须配平，否则字面量会被提前关掉。',
-        pill:'check · 括号平衡' },
-      { t0:91.4, name:'JVM · Jasmin', cite:'code-gen.rb:664 · JVM 常量池限制', col:COL.cyan,
-        lines:['raise if prev.bytesize > 65535','# it becomes one JVM CONSTANT_Utf8 via ldc'],
-        hl:['65535'], hlc:COL.cyan,
-        desc:'JVM 的 CONSTANT_Utf8 常量池单条上限 65,535 字节：上一棒源码要能整个塞进一个 ldc 字符串。',
-        pill:'check · 单条 ≤ 65,535 B' },
-      { t0:94.8, name:'Python / R / Ratfor / REXX', cite:'code-gen.rb:117 · 字节范围限制', col:COL.mint,
-        lines:['raise unless prev.bytes.all? {|c| c < 128 }'],
-        hl:['128'], hlc:COL.mint,
-        desc:'这几种语言的字面量只接受 ASCII：上一棒的每一个字节都必须小于 128。',
-        pill:'check · 仅 ASCII（< 128）' }
-    ];
-    for(let k=0;k<checks.length;k++){
-      const c=checks[k];
-      const ca=smooth(c.t0,c.t0+0.38,t);
-      if(ca<=0.002) continue;
-      const x=96+k*582, y=300+ (1-easeOutCubic(clamp((t-c.t0)/0.55)))*30;
-      ctx.save(); ctx.globalAlpha*=ca;
-      card(x,y,564,400,{accent:c.col});
-      const nSize=fitSize(c.name,512,{s:30,w:700,f:ZH},21);
-      txt(c.name,x+26,y+48,{s:nSize,w:700,f:ZH,c:c.col});
-      txt(c.cite,x+26,y+80,{s:16,w:500,c:COL.dim});
-      // code box
-      rr(x+18,y+98,528,132,12);
-      ctx.fillStyle='rgba(5,9,12,0.78)'; ctx.fill();
-      ctx.strokeStyle='rgba(130,170,180,0.18)'; ctx.lineWidth=1.2; ctx.stroke();
-      const ln=c.lines.length, lh=32, cs=ln>1?16:18;
-      const startY=y+98+ (ln>1?50:78);
-      drawCodeBlock(c.lines,x+34,startY,{s:cs,lh:lh,hl:c.hl,hlc:c.hlc,maxW:494,color:'#D9EAE3'});
-      // description
-      drawPara(c.desc,x+26,y+272,512,{s:21,lh:34,w:500,c:'rgba(226,238,234,0.95)'});
-      // pill
-      const pa=smooth(c.t0+0.4,c.t0+0.75,t);
-      if(pa>0.002) pill(c.pill,x+26,y+344,{s:17,zh:true,px:16,h:34,c:c.col,a:pa,w:600});
-      ctx.restore();
-    }
-    ctx.restore();
-  }
-
-  // 2.3 wrap-up
-  const a3=fade(t,103.9,114.95,0.45,0.45);
-  if(a3>0.002){
-    ctx.save(); ctx.globalAlpha=a3;
-    txt('每多套一层，就多过一道 check', W/2, 318, {s:56,w:700,f:ZH,a:'center',c:'#F4F9F7'});
-    const cards=[
-      {x:260, t0:104.6, col:COL.violet, title:'嵌套路线（QR.rb 的 127 层）',
-       lines:['每层都把下一棒源码塞进本语言字面量','每层都要过自己的 check','尽头必须是自引用端点，否则闭不了环']},
-      {x:980, t0:105.6, col:COL.mint, title:'共享表路线（chrono-relay）',
-       lines:['Q 单独存 hex 模板，程序里只放数据和小壳','绕开字面量转义，每棒都能直接重算','代价：Q 被抄进每个程序，5 份占 90.9%']}
-    ];
-    for(const c of cards){
-      const ca=smooth(c.t0,c.t0+0.45,t);
-      if(ca<=0.002) continue;
-      ctx.save(); ctx.globalAlpha*=ca;
-      const dy=(1-easeOutCubic(clamp((t-c.t0)/0.55)))*26;
-      card(c.x,388+dy,680,200,{accent:c.col});
-      txt(c.title,c.x+28,432+dy,{s:24,w:700,f:ZH,c:c.col});
-      for(let i=0;i<c.lines.length;i++){
-        ctx.beginPath(); ctx.arc(c.x+34, 480+dy+i*34, 4, 0, Math.PI*2); ctx.fillStyle=c.col; ctx.fill();
-        txt(c.lines[i],c.x+50,488+dy+i*34,{s:21,w:500,f:ZH,c:'rgba(226,238,234,0.95)'});
-      }
-      ctx.restore();
-    }
-    const qa=smooth(107.0,107.5,t);
-    if(qa>0.002){
-      ctx.save(); ctx.globalAlpha*=qa;
-      const sc=0.88+0.12*easeOutCubic(clamp((t-107.0)/0.55));
-      ctx.translate(W/2,712); ctx.scale(sc,sc);
-      txt('Q 是必需的吗？', 0, 0, {s:78,w:700,f:ZH,a:'center',c:COL.amber});
-      ctx.restore();
-    }
-    const sa=smooth(108.4,108.9,t);
-    if(sa>0.002) txt('三种不要 Q 的尝试，逐一验证', W/2, 782, {s:26,w:500,f:ZH,a:'center',c:COL.dim});
-    ctx.restore();
-  }
+  if(t >= 76 && t < 96) c21(t);
+  if(t >= 96 && t < 119) c22(t);
+  if(t >= 119 && t < 142) c23(t);
 }
 
-// ---------- C3: is Q necessary? ----------
+// ---------- C3: squeeze into 13.7 KB ----------
 function c31(t){
-  const a=fade(t,115.0,129.95,0.3,0.45);
-  if(a<=0.002) return;
-  subhead('03 · 3.1 纯字面嵌套','先证明：纯字面嵌套闭不了环',t,115.35,COL.amber,129.9);
-  ctx.save(); ctx.globalAlpha=a;
-  const widths=[700,590,485,395,320];
-  for(let i=0;i<5;i++){
-    const t0=116.0+i*0.42;
-    const ba=smooth(t0,t0+0.38,t);
-    if(ba<=0.002) continue;
-    const y=300+i*92;
-    const w=Math.max(70,widths[i]*easeOutCubic(clamp((t-t0)/0.65)));
-    ctx.save(); ctx.globalAlpha*=ba;
-    rr(96,y,w,64,12);
-    const g=ctx.createLinearGradient(96,0,96+widths[i],0);
-    g.addColorStop(0,hexA(COL.amber,0.20)); g.addColorStop(1,hexA(COL.amber,0.05));
-    ctx.fillStyle=g; ctx.fill();
-    ctx.strokeStyle=hexA(COL.amber,0.55); ctx.lineWidth=1.5; ctx.stroke();
-    txt('P'+(i+1), 120, y+42, {s:28,w:700,c:COL.amber});
-    const label=(i<4)?('装着 P'+(i+2)+' 的完整源码'):'…一直套到 Pk';
-    txt(label, 190, y+40, {s:24,w:600,f:ZH,c:'rgba(235,244,240,0.95)'});
-    if(i<4){
-      const ia=smooth(t0+0.55,t0+0.95,t);
-      if(ia>0.002) txt('|P'+(i+1)+'| > |P'+(i+2)+'|', 96+widths[i]+16, y+40, {s:14,w:600,c:hexA(COL.amber,0.85*ia)});
-    }
-    ctx.restore();
+  if(t < 142 || t >= 160) return;
+  subhead('03 · 塞进 13.7 KB', '128 棒跑完，再从几 MB 压回来', t, 142.2, COL.violet, 160);
+  const a = smooth(142.5, 143.0, t);
+  if(a <= 0.002) return;
+  const dy = slideY(t, 142.5, 0.6);
+  ctx.save(); ctx.globalAlpha *= a;
+  card(96, 258 + dy, 940, 472, {r:18, accent:COL.violet, shadow:22});
+  txt('生成的中间程序有多大（spoiler 分支真实文件大小）', 124, 304 + dy, {s:20, w:700, c:COL.violet});
+  const rows = D.largest.slice(0, 3).map(function(s){ return {label:s.target, sub:s.from + ' → ' + s.to, size:s.size, col:idxCol(s.n)}; });
+  rows.push({label:'QR.rb', sub:'最后咬回自己', size:D.qr.bytes, col:COL.amber});
+  const maxLog = Math.log10(D.largest[0].size), minLog = Math.log10(D.qr.bytes);
+  for(let i = 0; i < rows.length; i++){
+    const r = rows[i];
+    const yy = 360 + i * 92 + dy;
+    const w = 92 + 560 * clamp((Math.log10(r.size) - minLog) / (maxLog - minLog), 0, 1);
+    txt(r.label, 128, yy, {s:25, w:700, c:r.col});
+    txt(fmtInt(r.size) + ' B', 1000, yy, {s:22, w:700, a:'right', c:r.col});
+    rr(128, yy + 14, 820, 16, 8); ctx.fillStyle = 'rgba(130,170,180,0.12)'; ctx.fill();
+    rr(128, yy + 14, w, 16, 8); ctx.fillStyle = hexA(r.col, 0.75); ctx.fill();
+    txt(r.sub, 128, yy + 52, {s:17, w:500, f:ZH, c:COL.dim});
   }
-  const fa=smooth(118.8,119.2,t);
-  if(fa>0.002) txt('|Pi| ≥ |P(i+1)| + c     (c > 0)', 96, 802, {s:26,w:700,c:hexA(COL.amber,fa)});
-  const ca1=smooth(116.4,116.8,t);
-  if(ca1>0.002){
-    ctx.save(); ctx.globalAlpha*=ca1;
-    card(900,300,924,235,{accent:COL.amber});
-    txt('绕一圈回到 P1 · 长度必须严格递减', 930, 340, {s:20,w:600,f:ZH,c:COL.dim});
-    const f1=smooth(117.4,117.9,t);
-    if(f1>0.002) txt('|P1| > |P2| > … > |Pk| > |P1|', 930, 424, {s:36,w:700,c:hexA('#F4F9F7',f1)});
-    const f2=smooth(119.2,119.7,t);
-    if(f2>0.002) txt('⟹ 矛盾：不存在这样的环', 930, 496, {s:32,w:700,f:ZH,c:hexA(COL.amber,f2)});
-    ctx.restore();
-  }
-  const ca2=smooth(121.4,121.8,t);
-  if(ca2>0.002){
-    ctx.save(); ctx.globalAlpha*=ca2;
-    card(900,556,924,245,{accent:COL.amber});
-    txt('所以：纯字面嵌套只能做线性接力', 930, 598, {s:25,w:700,f:ZH,c:'rgba(235,244,240,0.95)'});
-    const c3=smooth(122.4,122.8,t);
-    if(c3>0.002) txt('P1  →  P2  →  …  →  Pk', 1362, 652, {s:30,w:700,a:'center',c:hexA(COL.amber,c3)});
-    const e3=smooth(124.0,124.5,t);
-    if(e3>0.002){
-      ctx.save(); ctx.globalAlpha*=e3;
-      rr(926,680,872,96,14);
-      ctx.fillStyle=hexA(COL.amber,0.08); ctx.fill();
-      ctx.strokeStyle=hexA(COL.amber,0.38); ctx.lineWidth=1.4; ctx.stroke();
-      txt('端点必须是自打印程序', 948, 718, {s:23,w:700,f:ZH,c:COL.amber});
-      txt('不携带下一棒全文，运行时重建自己（自引用）', 948, 754, {s:21,w:500,f:ZH,c:'rgba(235,244,240,0.95)'});
-      ctx.restore();
-    }
-    ctx.restore();
+  ctx.restore();
+  ctx.save(); ctx.globalAlpha *= a;
+  card(1080, 258 + dy, 744, 472, {r:18});
+  txt('三道工序，压回 13.7 KB', 1108, 304 + dy, {s:20, w:700, c:COL.mint});
+  const items = [
+    ['1', 'ABBREV 缩写', '12 个高频片段 → 单字符', 'src/QR.rb.gen.rb:54'],
+    ['2', 'Re-Pair 压缩', 'rp=->s,r 把字节对替换成码字', 'src/code-gen.rb:76'],
+    ['3', 'uroboros.txt 挖洞', '59×211 的 # 模板扩成 61×223', 'src/QR.rb.gen.rb:108']
+  ];
+  for(let i = 0; i < items.length; i++){
+    const yy = 372 + i * 112 + dy;
+    rr(1108, yy - 30, 44, 44, 12); ctx.fillStyle = hexA(COL.mint, 0.14); ctx.fill();
+    ctx.strokeStyle = hexA(COL.mint, 0.5); ctx.lineWidth = 1.2; ctx.stroke();
+    txt(items[i][0], 1130, yy, {s:24, w:700, a:'center', c:COL.mint});
+    txt(items[i][1], 1170, yy, {s:26, w:700, c:'#F4F9F7', f:ZH});
+    txt(items[i][2], 1170, yy + 34, {s:19, w:500, c:COL.dim, f:ZH});
+    txt(items[i][3], 1170, yy + 62, {s:16, w:500, c:COL.cyan});
   }
   ctx.restore();
 }
-
 function c32(t){
-  if(t<130||t>=158) return;
-  subhead('03 · 3.2 方案 B · 无 Q 原型（本机实测）','qfree-ring：去掉共享表，仍然闭合',t,130.35,COL.cyan,157.9);
-  const a=fade(t,130.25,157.95,0.35,0.45);
-  if(a<=0.002) return;
-  ctx.save(); ctx.globalAlpha=a;
-
-  // left code card
-  const ca=smooth(130.6,131.0,t);
-  if(ca>0.002){
-    ctx.save(); ctx.globalAlpha*=ca;
-    const dy=slideY(t,130.6,0.6);
-    card(96,252+dy,700,318,{accent:COL.cyan});
-    txt('demo/qfree-ring/run.mjs · JS 生成器（摘录）', 124, 286+dy, {s:16,w:600,f:ZH,c:COL.dim});
-    const code=[
-      'f=()=>{',
-      "const F='f='+f.toString()+';f()\\n';",
-      'const cW=…, bashW=…, javaW=…, goW=…;',
-      'process.stdout.write(goW(cW(bashW(javaW(F)))));',
-      '};f()'
-    ];
-    drawCodeBlock(code,124,330+dy,{s:19,lh:32,maxW:644,hl:['f.toString()'],hlc:COL.pink,color:'#D9EAE3'});
-    ctx.restore();
+  if(t < 160 || t >= 178) return;
+  subhead('03 · 塞进 13.7 KB', 'ABBREV：12 个高频片段换成单字符', t, 160.2, COL.violet, 178);
+  const a = smooth(160.5, 161.0, t);
+  if(a <= 0.002) return;
+  const dy = slideY(t, 160.5, 0.6);
+  ctx.save(); ctx.globalAlpha *= a;
+  card(96, 258 + dy, 940, 472, {r:18, accent:COL.amber, shadow:22});
+  txt('src/QR.rb.gen.rb:54 · ABBREV = { … }（12 项）', 124, 304 + dy, {s:20, w:700, c:COL.amber});
+  const entries = D.abbrev.entries;
+  for(let i = 0; i < entries.length; i++){
+    const e = entries[i];
+    const col = i % 2, row = Math.floor(i / 2);
+    const x = 130 + col * 448, y = 356 + row * 52 + dy;
+    rr(x, y - 30, 42, 42, 10); ctx.fillStyle = hexA(COL.amber, 0.14); ctx.fill();
+    ctx.strokeStyle = hexA(COL.amber, 0.5); ctx.lineWidth = 1.2; ctx.stroke();
+    txt(e.key, x + 21, y - 1, {s:22, w:700, a:'center', c:COL.amber});
+    txt('→', x + 62, y - 1, {s:19, w:600, c:COL.faint});
+    txt(seqDisp(e.seq), x + 96, y - 1, {s:21, w:700, c:'#EAF5F0'});
+    txt(fitText(e.expr, 200, {s:16, w:500}), x + 420, y - 2, {s:16, w:500, a:'right', c:COL.dim});
   }
-  const na=smooth(132.6,133.0,t);
-  if(na>0.002){
-    ctx.save(); ctx.globalAlpha*=na;
-    txt('f.toString()：运行时取回 f 自己的源码，重建整圈程序', 124, 512, {s:20,w:500,f:ZH,c:'rgba(226,238,234,0.95)'});
-    txt('其余 4 种语言只做字面量包装：cW / bashW / javaW / goW', 124, 546, {s:20,w:500,f:ZH,c:COL.dim});
-    ctx.restore();
-  }
-  const wraps=[['cW → C','C'],['bashW → Bash','Bash'],['javaW → Java','Java'],['goW → Go','Go']];
-  let wx=96;
-  for(let k=0;k<wraps.length;k++){
-    const wa=smooth(133.4+k*0.16,133.75+k*0.16,t);
-    const ww=pill(wraps[k][0],wx,582,{s:18,px:16,h:36,c:langCol(wraps[k][1]),a:wa});
-    wx+=ww+12;
-  }
-
-  // right ring
-  const ra=smooth(130.55,131.05,t);
-  if(ra>0.002){
-    const cx=1370, cy=420, R=160;
-    const langs=D.qfChain.map(x=>x.lang);
-    const subs=D.qfChain.map(x=>fmtInt(x.bytes)+' B');
-    const labels=[
-      {t:'字面包装', c:hexA(COL.pink,0.80), zh:true},
-      {t:'字面包装', c:hexA(COL.violet,0.82), zh:true},
-      {t:'字面包装', c:hexA(COL.cyan,0.82), zh:true},
-      {t:'字面包装', c:hexA(COL.mint,0.82), zh:true},
-      {t:'f.toString()', c:COL.pink, zh:false}
-    ];
-    drawLangRing(cx,cy,R,langs,{nodeR:44,fs:15,startDeg:-54,alpha:ra,subs:subs,edgeLabels:labels,labelOff:40,labelSize:15,hotEdge:4});
-    ctx.save(); ctx.globalAlpha*=smooth(131.0,131.5,t);
-    txt('无共享表', cx, cy-48, {s:19,w:700,a:'center',f:ZH,c:COL.cyan});
-    txt('7,147 B', cx, cy+2, {s:42,w:700,a:'center',c:'#F4F9F7'});
-    txt('5 份源码合计', cx, cy+34, {s:16,w:500,a:'center',f:ZH,c:COL.dim});
-    ctx.restore();
-  }
-  // bottom comparison card
-  const ba=smooth(136.0,136.4,t);
-  if(ba>0.002){
-    ctx.save(); ctx.globalAlpha*=ba;
-    card(96,640,1728,204,{accent:COL.cyan});
-    txt('qfree-ring：6 阶段（本机实测）', 126, 672, {s:18,w:700,f:ZH,c:COL.cyan});
-    const qs=D.qfree.stages;
-    const baseY=802, maxH=102, maxV=7147;
-    const x0=140, bw=54, gap=30;
-    for(let k=0;k<qs.length;k++){
-      const v=qs[k].totalBytes;
-      const ga=easeOutCubic(clamp((t-(136.4+k*0.18))/0.55));
-      const h=Math.max(5,(v/maxV)*maxH*ga);
-      const bx=x0+k*(bw+gap);
-      const colr=(k===5)?COL.amber:COL.cyan;
-      ctx.fillStyle=hexA(colr,(k===4||k===5)?0.82:0.34);
-      rr(bx,baseY-h,bw,h,5); ctx.fill();
-      if(k===4||k===5){ ctx.strokeStyle=hexA(colr,0.8); ctx.lineWidth=1.2; rr(bx,baseY-h,bw,h,5); ctx.stroke(); }
-      txt(fmtInt(v), bx+bw/2, baseY-h-8, {s:12.5,w:600,a:'center',c:hexA(colr,0.95)});
-      txt('q'+(k+1), bx+bw/2, baseY+22, {s:15,w:600,a:'center',c:COL.dim});
-    }
-    txt('q5 · 5 语言完整环', 664, 694, {s:17,w:600,f:ZH,c:COL.cyan});
-    txt('7,147 B', 664, 724, {s:24,w:700,c:'#F4F9F7'});
-    txt('q6 · 把 Go 插到中间', 664, 762, {s:17,w:600,f:ZH,c:COL.amber});
-    txt('6,914 B · 仍然闭合', 664, 792, {s:20,w:700,f:ZH,c:'#F4F9F7'});
-    ctx.strokeStyle='rgba(130,170,180,0.18)'; ctx.lineWidth=1;
-    ctx.beginPath(); ctx.moveTo(996,656); ctx.lineTo(996,828); ctx.stroke();
-    txt('和方案 A 比体积（5 种语言）', 1024, 672, {s:18,w:700,f:ZH,c:COL.mint});
-    const rowA=smooth(141.0,141.4,t), rowB=smooth(141.8,142.2,t);
-    const BX=1172, BW=480;
-    if(rowA>0.002){
-      ctx.save(); ctx.globalAlpha*=rowA;
-      txt('A · 共享表 Q', 1024, 709, {s:17,w:600,f:ZH,c:COL.mint});
-      rr(BX,691,BW,24,6); ctx.fillStyle='rgba(140,180,190,0.12)'; ctx.fill();
-      const wA=BW*easeOutCubic(clamp((t-141.0)/0.6));
-      rr(BX,691,Math.max(4,wA),24,6); ctx.fillStyle=hexA(COL.mint,0.78); ctx.fill();
-      txt('21,517 B', BX+BW+14, 710, {s:20,w:700,c:COL.mint});
-      ctx.restore();
-    }
-    if(rowB>0.002){
-      ctx.save(); ctx.globalAlpha*=rowB;
-      txt('B · 无 Q 生成器', 1024, 761, {s:17,w:600,f:ZH,c:COL.cyan});
-      rr(BX,743,BW,24,6); ctx.fillStyle='rgba(140,180,190,0.12)'; ctx.fill();
-      const fullW=BW*7147/21517;
-      const wB=Math.max(4,fullW*easeOutCubic(clamp((t-141.8)/0.6)));
-      rr(BX,743,wB,24,6); ctx.fillStyle=hexA(COL.cyan,0.85); ctx.fill();
-      txt('7,147 B（33%）', BX+fullW+14, 762, {s:20,w:700,c:COL.cyan});
-      ctx.restore();
-    }
-    const na2=smooth(142.8,143.2,t);
-    if(na2>0.002){
-      txt('Q = 3,913 B × 5 份 = 19,565 B（占环内源码 90.9%）', 1024, 800, {s:17,w:600,f:ZH,c:hexA(COL.amber,na2)});
-      txt('qfree：7,147 B = 方案 A 的 33%', 1024, 826, {s:17,w:500,f:ZH,c:hexA(COL.dim,na2)});
-    }
-    ctx.restore();
-  }
+  txt('左列：单字符键 · 中间：被替换的原文片段 · 右侧：运行时还原表达式', 124, 678 + dy, {s:17, w:500, f:ZH, c:COL.dim});
+  ctx.restore();
+  ctx.save(); ctx.globalAlpha *= a;
+  card(1066, 258 + dy, 758, 472, {r:18, accent:COL.mint});
+  txt('运行时还原：一条 gsub 查 16 槽表', 1094, 304 + dy, {s:20, w:700, c:COL.mint});
+  rr(1094, 338 + dy, 702, 152, 14); ctx.fillStyle = 'rgba(8,14,16,0.75)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(130,170,180,0.22)'; ctx.lineWidth = 1.2; ctx.stroke();
+  const keyCls = D.abbrev.entries.map(function(e){ return e.key; }).sort().join('');
+  txt('gsub(/[' + keyCls + ']/) {', 1118, 386 + dy, {s:22, w:600, c:'#D9EAE3'});
+  txt('  [16 槽还原表][ $&.ord % ' + D.abbrev.n + ' % ' + D.abbrev.m + ' ]', 1118, 428 + dy, {s:22, w:600, c:COL.amber});
+  txt('}', 1118, 470 + dy, {s:22, w:600, c:'#D9EAE3'});
+  txt('N = ' + D.abbrev.n + '，M = ' + D.abbrev.m + '：由脚本搜索出最小且不撞槽的哈希', 1094, 548 + dy, {s:20, w:500, f:ZH, c:COL.dim});
+  txt('键字符在原文里先转成 \\xHH，保证不会和缩写键冲突。', 1094, 590 + dy, {s:20, w:500, f:ZH, c:COL.dim});
+  txt('替换后：空格、print、in、.gsub、write、for……都只剩一个字符。', 1094, 632 + dy, {s:20, w:500, f:ZH, c:COL.dim});
+  txt('这是 9,888 字节代码的第一次瘦身。', 1094, 678 + dy, {s:20, w:700, f:ZH, c:COL.mint});
   ctx.restore();
 }
-
-function drawNestStack(cx,cy,p){
-  const N=10;
-  for(let i=0;i<N;i++){
-    const s=lerp(1.0,0.30,i/(N-1));
-    const w=720*s, h=286*s;
-    const la=smooth(i*0.075, i*0.075+0.12, p);
-    if(la<=0.002) continue;
-    ctx.save(); ctx.globalAlpha*=la;
-    rr(cx-w/2,cy-h/2,w,h,Math.max(6,18*s));
-    if(i===0){ ctx.fillStyle=hexA(COL.violet,0.07); }
-    else { ctx.fillStyle='rgba(12,18,24,0.92)'; }
-    ctx.fill();
-    ctx.strokeStyle=hexA(i%2===0?COL.violet:COL.cyan, 0.82 - i*0.03);
-    ctx.lineWidth=i===0?2.2:1.6;
-    ctx.stroke();
-    ctx.restore();
-  }
-  const sa=smooth(0.70,0.88,p);
-  if(sa>0.002){
-    const w=228,h=46;
-    ctx.save(); ctx.globalAlpha*=sa;
-    rr(cx-w/2,cy-h/2,w,h,12);
-    ctx.fillStyle='rgba(8,12,16,0.92)'; ctx.fill();
-    ctx.strokeStyle=hexA(COL.mint,0.75); ctx.lineWidth=1.6; ctx.stroke();
-    txt('eval$s=%q(#$s)', cx, cy+7, {s:19,w:700,a:'center',c:COL.mint});
-    ctx.restore();
-  }
-}
-
 function c33(t){
-  if(t<158||t>=186) return;
-  subhead('03 · 3.3 方案 D · QR.rb（源码阅读）','QR.rb 本来就没有共享表',t,158.35,COL.violet,185.9);
-  drawSourceChip(t, fade(t,158.4,185.6,0.4,0.4));
-  const a=fade(t,158.3,185.95,0.35,0.45);
-  if(a<=0.002) return;
-  ctx.save(); ctx.globalAlpha=a;
-
-  // left code card
-  const ca=smooth(158.5,158.9,t);
-  if(ca>0.002){
-    ctx.save(); ctx.globalAlpha*=ca;
-    const dy=slideY(t,158.5,0.6);
-    card(96,258+dy,880,244,{accent:COL.violet});
-    txt('src/QR.rb.gen.rb · 生成脚本（本机源码摘录，带行号）', 124, 292+dy, {s:16,w:600,f:ZH,c:COL.dim});
-    const inj=D.snippets.inject, sc=D.snippets.seedComment;
-    drawCodeBlock([inj.text],124,344+dy,{s:19,lh:36,numbers:true,startLine:inj.line,numW:58,hl:['"eval$s=%q(#$s)"'],hlc:COL.violet,maxW:762});
-    txt('⋮', 124+58+8, 382+dy, {s:22,c:COL.faint});
-    drawCodeBlock([sc.text],124,420+dy,{s:17,lh:36,numbers:true,startLine:sc.line,numW:58,maxW:762,color:'rgba(170,196,204,0.86)'});
-    txt('由内向外套 127 层（第 128 棒不进折叠）：最内层是种子 "eval$s=%q(#$s)"', 124, 474+dy, {s:19,w:500,f:ZH,c:COL.dim});
-    ctx.restore();
-  }
-
-  // three mini cards
-  const minis=[
-    {t0:161.4, title:'ABBREV · 12 项缩写', line1:'ABBREV = {', line2:'?~ => [" ", "g"]', mono:true, col:COL.amber},
-    {t0:162.8, title:'rp · Re-Pair', line1:'code-gen.rb:76 · 字节对编码', line2:'部分语言用它压短上一棒', mono:false, col:COL.mint},
-    {t0:164.2, title:'uroboros.txt', line1:'59 行 × 211 列蛇形模板', line2:'在 # 处挖洞，把代码切段藏进去', mono:false, col:COL.violet}
+  if(t < 178 || t >= 194) return;
+  subhead('03 · 塞进 13.7 KB', 'uroboros.txt：把代码藏进蛇里', t, 178.2, COL.violet, 194);
+  const a = smooth(178.5, 179.0, t);
+  if(a <= 0.002) return;
+  const dy = slideY(t, 178.5, 0.6);
+  const fillP = clamp((t - 179.4) / 4.2, 0, 1);
+  ctx.save(); ctx.globalAlpha *= a;
+  card(96, 258 + dy, 760, 472, {r:18, accent:COL.violet, shadow:22});
+  txt('src/uroboros.txt → QR.rb（61 × 223 格）', 124, 304 + dy, {s:20, w:700, c:COL.violet});
+  const img = buildMaskImage();
+  const gx = 142, gy = 344 + dy, gw = img.width, gh = img.height;
+  ctx.save(); ctx.globalAlpha *= (0.35 + 0.65 * fillP);
+  ctx.drawImage(img, gx, gy);
+  ctx.restore();
+  const sx = gx + gw * fillP;
+  ctx.fillStyle = hexA(COL.amber, 0.22); ctx.fillRect(sx - 2, gy, 4, gh);
+  txt('59 × 211 的 # 模板 + 6 列边框 → 61 × 223', 124, 566 + dy, {s:19, w:500, f:ZH, c:COL.dim});
+  txt('# 的位置就是要填代码的洞；空格保留给蛇形留白与版权行。', 124, 600 + dy, {s:19, w:500, f:ZH, c:COL.dim});
+  ctx.restore();
+  ctx.save(); ctx.globalAlpha *= a;
+  card(910, 258 + dy, 914, 472, {r:18});
+  txt('13,664 字节的账本', 938, 304 + dy, {s:20, w:700, c:COL.mint});
+  const stats = [
+    {n:fmtInt(D.mask.holes), lab:'个洞塞进代码字符', col:COL.violet},
+    {n:fmtInt(D.mask.spaces), lab:'个空格（非 # 格）', col:COL.cyan},
+    {n:String(D.mask.newlines), lab:'个换行（61 行）', col:COL.amber}
   ];
-  for(let k=0;k<minis.length;k++){
-    const m=minis[k];
-    const ma=smooth(m.t0,m.t0+0.4,t);
-    if(ma<=0.002) continue;
-    const x=96+k*292;
-    ctx.save(); ctx.globalAlpha*=ma;
-    card(x,518,276,128,{accent:m.col});
-    txt(fitText(m.title,244,{s:18,w:700,f:ZH}), x+18, 552, {s:fitSize(m.title,244,{s:18,w:700,f:ZH},13),w:700,f:ZH,c:m.col});
-    if(m.mono){
-      txt(m.line1, x+18, 588, {s:16,w:600,c:'rgba(226,238,234,0.95)'});
-      txt(m.line2, x+18, 614, {s:16,w:500,c:COL.dim});
-    }else{
-      txt(fitText(m.line1,240,{s:16,w:500,f:ZH}), x+18, 588, {s:fitSize(m.line1,240,{s:16,w:500,f:ZH},13),w:500,f:ZH,c:'rgba(226,238,234,0.95)'});
-      txt(fitText(m.line2,240,{s:16,w:500,f:ZH}), x+18, 614, {s:fitSize(m.line2,240,{s:16,w:500,f:ZH},13),w:500,f:ZH,c:COL.dim});
-    }
-    ctx.restore();
+  for(let i = 0; i < stats.length; i++){
+    const x = 938 + i * 292;
+    rr(x, 338 + dy, 268, 128, 14); ctx.fillStyle = hexA(stats[i].col, 0.08); ctx.fill();
+    ctx.strokeStyle = hexA(stats[i].col, 0.35); ctx.lineWidth = 1.2; ctx.stroke();
+    txt(stats[i].n, x + 22, 404 + dy, {s:40, w:700, c:stats[i].col});
+    txt(stats[i].lab, x + 22, 440 + dy, {s:18, w:500, f:ZH, c:COL.dim});
   }
-
-  // left bottom notes
-  const n1=smooth(166.0,166.5,t), n2=smooth(167.2,167.7,t);
-  if(n1>0.002){
-    ctx.save(); ctx.globalAlpha*=n1;
-    ctx.beginPath(); ctx.arc(104,702,4,0,Math.PI*2); ctx.fillStyle=COL.violet; ctx.fill();
-    txt('$s 是最内层要打印的内容 → 生成后只检查一次（第 137 行注释）', 120, 710, {s:21,w:500,f:ZH,c:'rgba(226,238,234,0.95)'});
-    ctx.restore();
-  }
-  if(n2>0.002){
-    ctx.save(); ctx.globalAlpha*=n2;
-    ctx.beginPath(); ctx.arc(104,742,4,0,Math.PI*2); ctx.fillStyle=COL.violet; ctx.fill();
-    txt('绕完 128 棒，打印回 QR.rb 自己的 '+fmtInt(D.qr.bytes)+' 字节', 120, 750, {s:21,w:500,f:ZH,c:'rgba(226,238,234,0.95)'});
-    ctx.restore();
-  }
-
-  // right nested stack
-  const sa=smooth(162.0,162.4,t);
-  if(sa>0.002){
-    const p=easeInOutCubic(clamp((t-162.0)/(171.2-162.0)));
-    const nFold=Math.round(p*127);
-    ctx.save(); ctx.globalAlpha*=sa;
-    txt('已折叠 '+pad3(nFold)+' / 127 层', 1422, 244, {s:24,w:700,a:'center',f:ZH,c:COL.violet});
-    drawNestStack(1422,428,p);
-    ctx.restore();
-  }
-
-  // QR card
-  const qa=smooth(173.4,173.9,t);
-  if(qa>0.002){
-    ctx.save(); ctx.globalAlpha*=qa;
-    card(1020,620,804,222,{accent:COL.violet});
-    txt(fmtInt(D.qr.bytes)+' B', 1052, 706, {s:62,w:700,c:'#F4F9F7'});
-    txt('QR.rb 全文 · 1 个 Ruby 文件', 1052, 744, {s:21,w:500,f:ZH,c:COL.dim});
-    txt('sha256 '+D.qr.sha12+'…', 1052, 778, {s:18,w:500,c:COL.dim});
-    pill('本机读文件实测', 1052, 794, {s:16,zh:true,px:14,h:30,c:COL.mint});
-    ctx.strokeStyle='rgba(130,170,180,0.18)'; ctx.lineWidth=1;
-    ctx.beginPath(); ctx.moveTo(1348,644); ctx.lineTo(1348,820); ctx.stroke();
-    txt('128', 1586, 712, {s:84,w:700,a:'center',c:COL.violet});
-    txt('种语言 · 127 层嵌套 + 1 棒种子', 1586, 756, {s:18,w:600,f:ZH,a:'center',c:'rgba(226,238,234,0.92)'});
-    ctx.restore();
-  }
+  const eqA = smooth(181.8, 182.4, t);
+  ctx.save(); ctx.globalAlpha *= eqA;
+  txt('9,888', 940, 552 + dy, {s:42, w:700, c:COL.violet});
+  txt('+', 1084, 552 + dy, {s:34, w:600, c:COL.faint});
+  txt('3,715', 1128, 552 + dy, {s:42, w:700, c:COL.cyan});
+  txt('+', 1290, 552 + dy, {s:34, w:600, c:COL.faint});
+  txt('61', 1334, 552 + dy, {s:42, w:700, c:COL.amber});
+  txt('=', 1420, 552 + dy, {s:34, w:600, c:COL.faint});
+  txt('13,664 B', 1464, 552 + dy, {s:46, w:700, c:COL.mint});
+  txt('61 行 × 223 列 = 13,603 格 + 61 个换行 = 13,664 字节', 938, 612 + dy, {s:21, w:500, f:ZH, c:COL.dim});
+  txt('QR.rb · sha256 ' + D.qr.sha12 + ' · 一个环，也是一条咬住自己的蛇', 938, 668 + dy, {s:20, w:500, f:ZH, c:'rgba(235,244,240,0.88)'});
   ctx.restore();
-}
-
-function c34(t){
-  if(t<186||t>=202) return;
-  subhead('03 · 3.4 四方案对照','四种方案，一张桌子',t,186.35,COL.cyan,201.9);
-  const a=fade(t,186.3,201.95,0.35,0.45);
-  if(a<=0.002) return;
-  ctx.save(); ctx.globalAlpha=a;
-  const X=96, Y=282, CW=[200,380,380,380,388], RH=86, HH=86;
-  const cols=[COL.dim,COL.mint,COL.cyan,COL.amber,COL.violet];
-  const heads=[
-    {t:'维度', sub:''},
-    {t:'A · 共享表 Q', sub:'demo/chrono-relay'},
-    {t:'B · 无 Q 生成器', sub:'demo/qfree-ring'},
-    {t:'C · 纯字面嵌套', sub:'不可闭环'},
-    {t:'D · QR.rb', sub:'嵌套 + 种子 + 压缩'}
-  ];
-  const rows=[
-    [{t:'需要 Q 吗？'},{t:'需要（核心）',c:COL.mint},{t:'不需要',c:COL.cyan},{t:'不需要',c:COL.amber},{t:'不需要',c:COL.violet}],
-    [{t:'闭环机制'},
-      {t:'Q 里的 hex 模板 + 每棒转义',sub:'程序只带数据和最小壳'},
-      {t:'JS 自引用 f.toString() + 字面包装',sub:'5 种语言各一层包装器'},
-      {t:'无：数学证明不可能',sub:'纯字面嵌套严格递减'},
-      {t:'种子自引用 + 127 层嵌套',sub:'CodeGen 的 PREV 洞'}],
-    [{t:'插入一种语言'},
-      {t:'Q += 2 段模板，所有程序重算',sub:'改一处，全环重生成'},
-      {t:'在 f 外再包一层包装器',sub:'只加函数，不改共享数据'},
-      {t:'—',c:COL.faint},
-      {t:'加 1 个 CodeGen 子类',sub:'写模板 + check'}],
-    [{t:'体积'},
-      {t:'5 语言 · 21,517 B',c:COL.mint,sub:'Q 占 90.9%（19,565 B）'},
-      {t:'5 语言 · 7,147 B',c:COL.cyan,sub:'方案 A 的 33%'},
-      {t:'—',c:COL.faint},
-      {t:'128 语言 · 13,664 B',c:COL.violet,sub:'单个 Ruby 文件'}],
-    [{t:'本机状态'},
-      {t:'✓ 实测 6 阶段全过',c:COL.mint},
-      {t:'✓ 实测 6 阶段全过',c:COL.cyan},
-      {t:'数学证明（不可闭环）',c:COL.amber},
-      {t:'源码阅读 · 未运行 128 步',c:COL.violet,sub:'本机无 Ruby'}]
-  ];
-  const colX=[0]; for(let j=1;j<CW.length;j++) colX[j]=colX[j-1]+CW[j-1];
-  card(X,Y,1728,HH+5*RH,{r:16,fill0:'rgba(14,22,27,0.90)',fill1:'rgba(10,16,20,0.90)'});
-  const ha=smooth(186.5,186.9,t);
-  if(ha>0.002){
-    ctx.save(); ctx.globalAlpha*=ha;
-    for(let j=0;j<5;j++){
-      const cx=X+colX[j]+20;
-      txt(heads[j].t, cx, Y+42, {s:22,w:700,f:ZH,c:cols[j]});
-      if(heads[j].sub) txt(heads[j].sub, cx, Y+68, {s:15,w:500,c:COL.faint});
-    }
-    ctx.restore();
-  }
-  ctx.strokeStyle='rgba(130,170,180,0.20)'; ctx.lineWidth=1;
-  ctx.beginPath(); ctx.moveTo(X+1,Y+HH); ctx.lineTo(X+1727,Y+HH); ctx.stroke();
-  for(let j=1;j<5;j++){
-    ctx.beginPath(); ctx.moveTo(X+colX[j],Y+HH); ctx.lineTo(X+colX[j],Y+HH+5*RH); ctx.stroke();
-  }
-  for(let i=0;i<5;i++){
-    const t0=187.4+i*0.62;
-    const ra=smooth(t0,t0+0.4,t);
-    if(ra<=0.002) continue;
-    const ry=Y+HH+i*RH;
-    const dy=(1-easeOutCubic(clamp((t-t0)/0.5)))*12;
-    ctx.save(); ctx.globalAlpha*=ra;
-    if(i>0){
-      ctx.strokeStyle='rgba(130,170,180,0.12)';
-      ctx.beginPath(); ctx.moveTo(X+1,ry); ctx.lineTo(X+1727,ry); ctx.stroke();
-    }
-    for(let j=0;j<5;j++){
-      const cell=rows[i][j];
-      const cx=X+colX[j]+20, maxW=CW[j]-40;
-      if(j===0){ txt(cell.t, cx, ry+50+dy, {s:22,w:700,f:ZH,c:COL.dim}); continue; }
-      const mainSize=fitSize(cell.t,maxW,{s:21,w:600,f:ZH},15);
-      txt(cell.t, cx, (cell.sub?ry+40:ry+52)+dy, {s:mainSize,w:600,f:ZH,c:cell.c||'rgba(232,244,239,0.96)'});
-      if(cell.sub){
-        const sub=fitText(cell.sub,maxW,{s:15.5,w:500,f:ZH});
-        txt(sub, cx, ry+66+dy, {s:15.5,w:500,f:ZH,c:'rgba(143,166,175,0.95)'});
-      }
-    }
-    ctx.restore();
-  }
-  ctx.restore();
-}
-
-function c35(t){
-  if(t<202||t>=225) return;
-  subhead('03 · 3.5 落点','Q 不是必需品，是工程折中',t,202.35,COL.cyan,224.9);
-  const a=fade(t,202.3,224.95,0.35,0.45);
-  if(a<=0.002) return;
-  ctx.save(); ctx.globalAlpha=a;
-  const cards=[
-    {x:96, t0:202.7, col:COL.mint, title:'A · 共享表 Q', big:'21,517 B',
-     bullets:['用体积换统一插入','每棒可读，不用写自引用','代价：Q 被抄 5 遍，占 90.9%']},
-    {x:678, t0:203.5, col:COL.cyan, title:'B · 无 Q 原型', big:'7,147 B',
-     bullets:['把自引用交给 JS 的 f.toString()','其余语言只做字面包装','纯字面嵌套闭不了环 → 必须有自重建端点']},
-    {x:1260, t0:204.3, col:COL.violet, title:'D · QR.rb', big:'13,664 B',
-     bullets:['128 种语言，1 个 Ruby 文件','自引用种子 + 127 层嵌套','再靠 ABBREV / Re-Pair / uroboros 压缩']}
-  ];
-  for(const c of cards){
-    const ca=smooth(c.t0,c.t0+0.42,t);
-    if(ca<=0.002) continue;
-    const dy=(1-easeOutCubic(clamp((t-c.t0)/0.55)))*26;
-    ctx.save(); ctx.globalAlpha*=ca;
-    card(c.x,290+dy,564,272,{accent:c.col});
-    txt(c.title, c.x+28, 334+dy, {s:24,w:700,f:ZH,c:c.col});
-    const bs=fitSize(c.big,508,{s:46,w:700},28);
-    txt(c.big, c.x+28, 400+dy, {s:bs,w:700,c:'#F4F9F7'});
-    ctx.strokeStyle=hexA(c.col,0.28); ctx.lineWidth=1;
-    ctx.beginPath(); ctx.moveTo(c.x+28,422+dy); ctx.lineTo(c.x+536,422+dy); ctx.stroke();
-    for(let i=0;i<c.bullets.length;i++){
-      ctx.beginPath(); ctx.arc(c.x+34, 456+dy+i*31-6, 4, 0, Math.PI*2); ctx.fillStyle=c.col; ctx.fill();
-      const b=c.bullets[i];
-      const bsz=fitSize(b,484,{s:19,w:500,f:ZH},14);
-      txt(b, c.x+50, 456+dy+i*31, {s:bsz,w:500,f:ZH,c:'rgba(226,238,234,0.95)'});
-    }
-    ctx.restore();
-  }
-  const qa=smooth(206.8,207.3,t);
-  if(qa>0.002){
-    ctx.save(); ctx.globalAlpha*=qa;
-    const sc=0.88+0.12*easeOutCubic(clamp((t-206.8)/0.55));
-    ctx.translate(W/2,664); ctx.scale(sc,sc);
-    txt('Q 是折中，不是必需', 0, 0, {s:68,w:700,f:ZH,a:'center',c:'#F4F9F7'});
-    ctx.restore();
-  }
-  const sa=smooth(208.4,208.9,t);
-  if(sa>0.002) txt('纯字面嵌套闭不了环 · 无 Q 靠自引用端点 · 128 种靠种子 + 压缩', W/2, 734, {s:26,w:500,f:ZH,a:'center',c:hexA(COL.dim,sa)});
-  const fa=smooth(210.6,211.1,t);
-  if(fa>0.002) txt('两个原型都只做到 5 种语言、6 阶段；128 种目前只有 QR.rb 的源码路线。', W/2, 786, {s:20,w:500,f:ZH,a:'center',c:hexA(COL.faint,fa)});
-  ctx.restore();
-}
-
-// ---------- C4: closing + teaser + credits ----------
-function drawYearChain(order, x, y, s, a, centered){
-  const parts=[];
-  for(let i=0;i<order.length;i++){
-    parts.push({t:order[i]+' '+YEAR[order[i]],c:langCol(order[i]),w:700});
-    parts.push({t:' → ',c:COL.faint,w:500});
-  }
-  parts.push({t:order[0],c:langCol(order[0]),w:700});
-  let total=0; for(const p of parts) total+=meas(p.t,{s:s,w:p.w});
-  let xx=centered?(x-total/2):x;
-  ctx.save(); if(a!==undefined) ctx.globalAlpha*=a;
-  for(const p of parts){ const st={s:s,w:p.w,c:p.c}; txt(p.t,xx,y,st); xx+=meas(p.t,st); }
-  ctx.restore();
-}
-function c41(t){
-  if(t<225||t>=240) return;
-  subhead('04 · 闭环','插入之后，它仍然打印回自己',t,225.35,COL.mint,239.9);
-  const a=fade(t,225.3,239.95,0.35,0.45);
-  if(a<=0.002) return;
-  ctx.save(); ctx.globalAlpha=a;
-  const st5=D.q.stages[4];
-  const cx=960, cy=500, R=222;
-  const ra=smooth(225.5,226.3,t);
-  drawLangRing(cx,cy,R,st5.order,{nodeR:54,alpha:ra,fresh:''});
-  if(ra>0.002){
-    ctx.save(); ctx.globalAlpha*=ra;
-    for(let k=0;k<st5.order.length;k++){
-      const off=(((t*46 + k*17) % 72) + 72) % 72 - 36;
-      if(Math.abs(off)>16) continue;
-      const ang=-90 + k*72 + 36 + off;
-      const p=polar(cx,cy,R,ang);
-      const col=langCol(st5.order[k]);
-      ctx.beginPath(); ctx.arc(p[0],p[1],5,0,Math.PI*2);
-      ctx.fillStyle=hexA(col,0.92); ctx.shadowColor=col; ctx.shadowBlur=14; ctx.fill();
-      ctx.shadowBlur=0;
-    }
-    ctx.restore();
-  }
-  const ca=smooth(227.0,227.5,t);
-  if(ca>0.002){
-    ctx.save(); ctx.globalAlpha*=ca;
-    txt('5/5 ✓', cx, cy, {s:60,w:700,a:'center',c:COL.mint});
-    txt('逐字节闭合 · 第二圈仍成立', cx, cy+42, {s:21,w:600,a:'center',f:ZH,c:'rgba(235,244,240,0.95)'});
-    txt('本机实测 6 阶段', cx, cy+72, {s:17,w:500,a:'center',f:ZH,c:COL.dim});
-    ctx.restore();
-  }
-  const ya=smooth(228.4,228.9,t);
-  if(ya>0.002) drawYearChain(st5.order, cx, 800, 24, ya, true);
-  ctx.restore();
-}
-function c42(t){
-  if(t<240||t>=254) return;
-  const a=fade(t,240.0,253.95,0.45,0.45);
-  if(a<=0.002) return;
-  ctx.save(); ctx.globalAlpha=a;
-  const dy=slideY(t,240.0,0.6);
-  const X=240, Y=224, CW=1440, CH=560;
-  card(X,Y+dy,CW,CH,{r:22,shadow:30,accent:COL.amber});
-  txt('片尾预告 · TEASER', X+40, 288+dy, {s:22,w:700,c:COL.amber,ls:4});
-  txt('原型已在本机跑通 · 6 阶段 × 2', X+CW-40, 288+dy, {s:17,w:600,a:'right',f:ZH,c:COL.mint});
-  txt('Chrono-Relay 年代接力', X+40, 376+dy, {s:64,w:700,f:ZH,c:'#F4F9F7'});
-  txt('按首次发布年份排成环：C → Bash → Java → JavaScript → Go → C', X+40, 434+dy, {s:27,w:500,f:ZH,c:COL.dim});
-  drawYearChain(['C','Bash','Java','JavaScript','Go'], X+40, 486+dy, 29, 1, false);
-  // two prototype cards
-  const card1=smooth(241.0,241.5,t), card2=smooth(242.0,242.5,t);
-  const proto=[
-    {x:X+36, ca:card1, col:COL.mint, name:'demo/chrono-relay',
-      l1:'共享表 Q · 6 阶段插入', l2:'5 语言闭环 · Q = 3,913 B', l3:'第二圈仍逐字节相同'},
-    {x:X+740, ca:card2, col:COL.cyan, name:'demo/qfree-ring',
-      l1:'去掉共享表 · JS f.toString() 自源', l2:'5 语言 · 7,147 B（A 的 33%）', l3:'同样是 6 阶段全过'}
-  ];
-  for(const p of proto){
-    if(p.ca<=0.002) continue;
-    ctx.save(); ctx.globalAlpha*=p.ca;
-    const px=p.x, py=506+dy;
-    rr(px,py,660,160,14);
-    ctx.fillStyle=hexA(p.col,0.06); ctx.fill();
-    ctx.strokeStyle=hexA(p.col,0.35); ctx.lineWidth=1.4; ctx.stroke();
-    txt(p.name, px+22, py+44, {s:26,w:700,c:p.col});
-    txt(p.l1, px+22, py+88, {s:21,w:600,f:ZH,c:'rgba(235,244,240,0.95)'});
-    txt(p.l2, px+22, py+118, {s:19,w:500,f:ZH,c:COL.dim});
-    txt(p.l3, px+22, py+146, {s:19,w:500,f:ZH,c:COL.dim});
-    ctx.restore();
-  }
-  const ca=smooth(243.2,243.6,t);
-  if(ca>0.002){
-    ctx.save(); ctx.globalAlpha*=ca;
-    txt('$ node demo/chrono-relay/run.mjs  &&  node demo/qfree-ring/run.mjs', X+40, 716+dy, {s:19,w:500,c:COL.dim});
-    txt('原型只是片尾预告：正片主题仍然是「在自打印里插进一种语言」。', X+40, 756+dy, {s:22,w:600,f:ZH,c:COL.amber});
-    ctx.restore();
-  }
-  ctx.restore();
-}
-function c43(t){
-  if(t<254) return;
-  const a=smooth(254.1,254.6,t);
-  if(a<=0.002) return;
-  ctx.save(); ctx.globalAlpha=a;
-  txt('在自打印里插进一种语言', W/2, 384, {s:74,w:700,f:ZH,a:'center',c:'#F4F9F7'});
-  txt('Quine Relay 视频系列 · 02', W/2, 450, {s:28,w:600,f:ZH,a:'center',c:COL.mint,ls:2});
-  ctx.fillStyle=hexA(COL.mint,0.6); ctx.fillRect(W/2-50,482,100,3);
-  txt('Based on mame/quine-relay', W/2, 536, {s:24,w:500,a:'center',c:COL.dim});
-  txt('github.com/mame/quine-relay', W/2, 574, {s:24,w:600,a:'center',c:COL.mint});
-  txt('MIT License · Yusuke Endoh (@mametter), @hirekoke', W/2, 618, {s:20,w:500,a:'center',c:COL.faint});
-  txt('本机实测：demo/chrono-relay · demo/qfree-ring（各 6 阶段）｜源码阅读：QR.rb 128 步（本机无 Ruby，未运行）', W/2, 716, {s:20,w:500,f:ZH,a:'center',c:COL.dim});
   ctx.restore();
 }
 function sceneC3(t){
-  if(t>=115 && t<130) c31(t);
-  if(t>=130 && t<158) c32(t);
-  if(t>=158 && t<186) c33(t);
-  if(t>=186 && t<202) c34(t);
-  if(t>=202 && t<225) c35(t);
+  if(t >= 142 && t < 160) c31(t);
+  if(t >= 160 && t < 178) c32(t);
+  if(t >= 178 && t < 194) c33(t);
+}
+
+// ---------- C4: still closes ----------
+function c41(t){
+  if(t < 194 || t >= 214) return;
+  subhead('04 · 咬回自己', '模板 + check + 折叠 + 压缩', t, 194.2, COL.mint, 214);
+  const a = smooth(194.5, 195.0, t);
+  if(a <= 0.002) return;
+  const dy = slideY(t, 194.5, 0.6);
+  ctx.save(); ctx.globalAlpha *= a;
+  const steps4 = [
+    {n:'1', title:'写模板', col:COL.cyan, l1:'class X < CodeGen', l2:'Code 里留 PREV', l3:'File / Cmd / check'},
+    {n:'2', title:'过 check', col:COL.amber, l1:'raise unless …', l2:'下一棒全文必须合法', l3:'括号、结尾、常量池…'},
+    {n:'3', title:'再折叠', col:COL.violet, l1:'GenSteps.inject', l2:'多套一层（90 → 91 段）', l3:'run_check 重放整条链'},
+    {n:'4', title:'再压缩', col:COL.mint, l1:'ABBREV · rp · uroboros.txt', l2:'重新缩写、Re-Pair、挖洞', l3:'写回新的 QR.rb'}
+  ];
+  for(let i = 0; i < steps4.length; i++){
+    const s = steps4[i];
+    const x = 96 + i * 438, y = 266 + dy;
+    const sa = smooth(194.8 + i * 0.35, 195.3 + i * 0.35, t);
+    if(sa <= 0.002) continue;
+    ctx.save(); ctx.globalAlpha *= sa;
+    card(x, y, 414, 236, {r:16, accent:s.col, shadow:16});
+    rr(x + 24, y + 28, 40, 40, 10); ctx.fillStyle = hexA(s.col, 0.14); ctx.fill();
+    ctx.strokeStyle = hexA(s.col, 0.5); ctx.lineWidth = 1.2; ctx.stroke();
+    txt(s.n, x + 44, y + 55, {s:22, w:700, a:'center', c:s.col});
+    txt(s.title, x + 82, y + 58, {s:28, w:700, c:'#F4F9F7', f:ZH});
+    txt(s.l1, x + 26, y + 112, {s:19, w:600, c:s.col});
+    txt(s.l2, x + 26, y + 154, {s:20, w:500, c:'rgba(235,244,240,0.92)', f:ZH});
+    txt(s.l3, x + 26, y + 192, {s:17, w:500, c:COL.dim, f:ZH});
+    ctx.restore();
+  }
+  ctx.restore();
+  const ra = smooth(197.6, 198.2, t);
+  if(ra > 0.002){
+    ctx.save(); ctx.globalAlpha *= ra;
+    const ring2 = D.ring.slice(0, 64).concat(['X']).concat(D.ring.slice(64));
+    const cx = 520, cy = 670, R = 146;
+    drawDotRing(cx, cy, R, ring2, 1, {
+      dotR:3.0, insertAt:64, ringW:2.4,
+      labels: [{i:64, t:'X', c:COL.amber, s:24, off:22}]
+    });
+    txt('129 / 129', cx, cy - 2, {s:32, w:700, a:'center', c:'#F4F9F7'});
+    txt('插入后示意', cx, cy + 30, {s:18, w:600, a:'center', c:COL.mint, f:ZH});
+    txt('A → X → B：位置任意', cx, cy + R + 56, {s:21, w:600, a:'center', c:COL.amber, f:ZH});
+    txt('最后一棒仍打印回 QR.rb，环照样闭合。', cx, cy + R + 92, {s:23, w:600, a:'center', c:'#F4F9F7', f:ZH});
+    const lines = [
+      ['插入不是往名单里加一行', '而是写一个类、多折叠一层、多过一道 check。'],
+      ['原版 128 种语言 = 91 个 CodeGen 子类', '有的子类一次串起多种语言（如 Python→R→Ratfor→rc→REXX）。'],
+      ['体积会重新计算', 'ABBREV / Re-Pair / uroboros.txt 重跑，新 QR.rb 仍是一个 Ruby 文件。'],
+      ['运行方式没有变', 'ruby QR.rb > QR.rs → rustc QR.rs … → QR2.rb = QR.rb。']
+    ];
+    for(let i = 0; i < lines.length; i++){
+      const yy = 566 + i * 92;
+      ctx.fillStyle = hexA(COL.mint, 0.85); ctx.beginPath(); ctx.arc(806, yy - 8, 4, 0, Math.PI * 2); ctx.fill();
+      txt(lines[i][0], 824, yy, {s:23, w:700, f:ZH, c:'#F4F9F7'});
+      txt(lines[i][1], 824, yy + 32, {s:18, w:500, f:ZH, c:COL.dim});
+    }
+    ctx.restore();
+  }
+}
+function c42(t){
+  if(t < 214) return;
+  const a = smooth(214.2, 214.8, t);
+  if(a <= 0.002) return;
+  ctx.save(); ctx.globalAlpha *= a;
+  txt('在自打印里插进一种语言', W / 2, 372, {s:70, w:700, a:'center', c:'#F4F9F7', f:ZH});
+  txt('Quine Relay 视频系列 · 02 · 回到原版 QR.rb', W / 2, 438, {s:26, w:600, a:'center', c:COL.mint, ls:2, f:ZH});
+  ctx.fillStyle = hexA(COL.mint, 0.6); ctx.fillRect(W / 2 - 50, 470, 100, 3);
+  txt('Based on mame/quine-relay', W / 2, 526, {s:24, w:500, a:'center', c:COL.dim});
+  txt('github.com/mame/quine-relay', W / 2, 564, {s:24, w:600, a:'center', c:COL.mint});
+  txt('MIT License · Yusuke Endoh (@mametter), @hirekoke', W / 2, 606, {s:20, w:500, a:'center', c:COL.faint});
+  txt('源码阅读：本机无 Ruby，未运行 128 步；数字、模板与片段均读自本仓库文件', W / 2, 700, {s:20, w:500, a:'center', c:COL.dim, f:ZH});
+  ctx.restore();
 }
 function sceneC4(t){
-  if(t>=225 && t<240) c41(t);
-  if(t>=240 && t<254) c42(t);
-  if(t>=254) c43(t);
+  if(t >= 194 && t < 214) c41(t);
+  if(t >= 214) c42(t);
 }
 
 // ---------- render ----------

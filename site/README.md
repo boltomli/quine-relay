@@ -1,55 +1,58 @@
 # 系列站点（GitHub Pages）
 
-这个目录是视频系列的介绍站：系列介绍、视频卡片（**视频链接位置已预留**）、片尾预告与原型、两个可直接在浏览器播放的 HTML 分镜，以及资料链接。
+这个目录是视频系列的介绍站：系列介绍、视频卡片（**视频链接位置已预留**）、原版机制与源码入口、三个可直接在浏览器播放的 HTML 分镜，以及资料链接。
 
 ## 目录
 
 | 文件 | 作用 |
 | --- | --- |
-| §index.html§ | 首页骨架（由 §app.js§ 用 §series.js§ 的数据渲染） |
-| §series.js§ | **要改的就是这个文件**：文案、视频列表、**视频链接（§videoUrl§ / §embedUrl§）**、资源列表 |
-| §style.css§ | 深色终端风格样式（与视频视觉一致），响应式 |
-| §app.js§ | 渲染首页、视频链接槽位（预留位 / 播放入口 / 嵌入播放器） |
-| §build.mjs§ | 构建脚本：运行 §video/*/extract-data.mjs§ 生成 §data.js§，复制站点、仓库图片与两个 HTML 分镜到 §site/dist/§，写 §build-info.js§ 与 §.nojekyll§ |
-| §dist/§ | 构建产物（已 gitignore，不入库） |
+| `index.html` | 首页骨架（由 `app.js` 用 `series.js` 的数据渲染） |
+| `series.js` | **要改的就是这个文件**：文案、视频列表、**视频链接（`videoUrl` / `embedUrl`）**、资源列表 |
+| `style.css` | 深色终端风格样式（与视频视觉一致），响应式 |
+| `app.js` | 渲染首页、视频链接槽位（预留位 / 播放入口 / 嵌入播放器） |
+| `build.mjs` | 构建脚本：运行 `video/*/extract-data.mjs` 生成 `data.js`，复制站点、仓库图片与三个 HTML 分镜到 `site/dist/`，写 `build-info.js` 与 `.nojekyll` |
+| `dist/` | 构建产物（已 gitignore，不入库） |
 
 ## 填视频链接（预留位）
 
-打开 §site/series.js§，找到对应 §episodes§ 条目：
+打开 `site/series.js`，找到对应 `episodes` 条目：
 
-§§§js
+```js
 videoUrl: "",   // ← 发布后填观看链接，例如 https://www.bilibili.com/video/BVxxxx
 embedUrl: "",   // ← 可选：可嵌入播放器地址；填了它就直接在卡片里嵌入播放器
-§§§
+```
 
 - 两个都为空：卡片显示虚线占位框「视频链接预留位 · 待发布」。
-- 只填 §videoUrl§：占位框变成「▶ 观看视频」入口（新窗口打开）。
-- 填 §embedUrl§：卡片内直接嵌入 16:9 播放器（此时 §videoUrl§ 可留空）。
+- 只填 `videoUrl`：占位框变成「▶ 观看视频」入口（新窗口打开）。
+- 填 `embedUrl`：卡片内直接嵌入 16:9 播放器（此时 `videoUrl` 可留空）。
 
-改完 §series.js§ 提交即可；下一次部署会自动带上。也可以先本地构建预览：§node site/build.mjs§，然后直接打开 §site/dist/index.html§（或起任意静态服务器）。
+改完 `series.js` 提交即可；下一次部署会自动带上。也可以先本地构建预览：`node site/build.mjs`，然后直接打开 `site/dist/index.html`（或起任意静态服务器）。
 
 ## 部署（GitHub Actions → GitHub Pages）
 
-工作流：§.github/workflows/pages.yml§（官方 Pages actions：§configure-pages§ / §upload-pages-artifact§ / §deploy-pages§）。
+工作流：`.github/workflows/pages.yml`（官方 Pages actions：`configure-pages` / `upload-pages-artifact` / `deploy-pages`）。
 
-- **自动**：发布 GitHub Release（§release: published§）时，部署该 release tag 指向的提交。
-- **手动**：Actions → **Pages** → Run workflow（§workflow_dispatch§）。
-- 权限：§contents: read§、§pages: write§、§id-token: write§；§concurrency: pages§ 不取消进行中的部署。
-- 站点地址：§https://<owner>.github.io/<repo>/§（项目站点；页面内全部使用相对路径，无需改 base）。
-- 构建步骤：Node 22 → §node site/build.mjs§ → 上传 §site/dist§。
+- **自动**：发布 GitHub Release（`release: published`）时，部署该 release tag 指向的提交。
+- **手动**：Actions → **Pages** → Run workflow（`workflow_dispatch`）。
+- 权限：`contents: read`、`pages: write`、`id-token: write`；`concurrency: pages` 不取消进行中的部署。
+- 站点地址：`https://<owner>.github.io/<repo>/`（项目站点；页面内全部使用相对路径，无需改 base）。
+- 构建步骤：Node 22 → `node site/build.mjs` → 上传 `site/dist`。
 
 ### 首次启用（只需一次）
 
 仓库 Settings → **Pages** → Build and deployment → Source 选择 **GitHub Actions**。
-（如果 Pages 未启用，§deploy-pages§ 会失败并提示 Get Pages site failed。）
+（如果 Pages 未启用，`deploy-pages` 会失败并提示 Get Pages site failed。）
 
 ### 触发顺序注意
 
-§release§ 事件检出的是该 release 的 tag，所以站点内容（§site/§、§.github/workflows/pages.yml§）要先合并进 tag 指向的分支，再打 tag / 发布 Release。手动 §workflow_dispatch§ 则直接构建所选分支。
+`release` 事件检出的是该 release 的 tag，所以站点内容（`site/`、`.github/workflows/pages.yml`）要先合并进 tag 指向的分支，再打 tag / 发布 Release。手动 `workflow_dispatch` 则直接构建所选分支。
+
+注意：仓库的 `github-pages` 环境保护规则目前只允许 `master` 分支部署；由 `site-v1` 这类 tag 触发的部署会被拒（构建成功、deploy 失败）。可在 Settings → Environments → `github-pages` 增加允许的 tag 规则后重跑，或把分支合并进 `master` 后手动触发工作流。
 
 ## 页面内容来源
 
-- 视频 1 Uroboros（30 秒）、旧版 128 层套娃（190 秒）与视频 2《在自打印里插进一种语言》（260 秒）的 HTML 分镜：从 `video/uroboros/index.html`、`video/nested-dolls/index.html`、`video/insert-language/index.html` 复制，并在构建时运行各自的 `extract-data.mjs` 重新生成 `data.js`（断言失败构建即失败）。
-- 视频 2 卡片直接指向 `scenes/insert-language/index.html`（`series.js` 的 `episodes[1].scene` 与 `scenes` 里的 `insert-language` 条目）；视频链接与 embed 仍是预留位。
+- 视频 1 Uroboros（30 秒）、旧版 128 层套娃（190 秒 · 归档）与视频 2《在自打印里插进一种语言》（228 秒 · 原版机制版）的 HTML 分镜：从 `video/uroboros/index.html`、`video/nested-dolls/index.html`、`video/insert-language/index.html` 复制，并在构建时运行各自的 `extract-data.mjs` 重新生成 `data.js`（断言失败构建即失败）。
+- 视频 2 卡片直接指向 `scenes/insert-language/index.html`（`series.js` 的 `episodes[1].scene` 与 `scenes` 里的 `insert-language` 条目）；视频链接与 embed 仍是预留位；当前阶段只交付文本与 HTML 分镜，未导出成片。
+- 视频 2 叙事已回到仓库原版 `QR.rb` 的真实机制（CodeGen 子类 + PREV 模板、inject 折叠 90 段模板、check 钩子与 run_check、ABBREV / Re-Pair / uroboros.txt 挖洞）；早期自造 Q 表四方案演示、Chrono-Relay 年代链与 `demo/*` 原型不进站点主叙事，只在仓库里作为历史归档保留。
 - 视频 1《Uroboros》已发布到 B 站（`https://www.bilibili.com/video/BV1wVmZziEqT/`）：卡片里同时填了 `embedUrl`（B 站播放器 iframe）与 `videoUrl`（外链），页面嵌入播放器并在下方附“在 B 站打开”。
-- 页面里的仓库链接通过 §build-info.js§ 里的 §ref§/§sha§ 指向部署时的 tag 或分支。
+- 页面里的仓库链接通过 `build-info.js` 里的 `ref`/`sha` 指向部署时的 tag 或分支。
