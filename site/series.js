@@ -30,7 +30,7 @@ window.QR_SERIES = {
       "这个系列围绕 mame/quine-relay 的 128 语言 quine 接力环：先用 30 秒把“环”记住，再用 2 分 06 秒的技术解说《128 层套娃》拆开原版 QR.rb 的壳、折叠与压缩，然后把原版机制落到一个操作——在自打印的中间插入一种语言。",
       "原版里没有语言清单式的排布：91 个 CodeGen 子类给出 90 段带 PREV 洞的模板，inject 从自引用种子 \"eval$s=%q(#$s)\" 由内向外折叠，覆盖 128 棒；每个 PREV 洞先包一层 check[...] 钩子，写文件前剥掉，再由 run_check 重放整条链。",
       "嵌套把中间程序撑到 4.69 MB，三道压缩压回 13,664 字节：ABBREV 把 12 个高频片段换成单字符、rp 做 Re-Pair、再按 uroboros.txt 的 # 洞把代码切碎（9,888 + 3,715 + 61 = 13,664）。插入一种语言，就是再写一个 CodeGen 子类、多折叠一层、多过一道 check，再重算压缩，128 棒变 129 棒仍闭合。",
-      "本机没有 Ruby：视频 02《128 层套娃》与后续《在自打印里插进一种语言》的分镜都是仓库源码阅读，数字、模板、check 片段都读自 QR.rb、src/code-gen.rb、src/QR.rb.gen.rb、src/uroboros.txt、Makefile 与真实生成物大小快照，并带文件路径与行号。"
+      "视频 02《128 层套娃》与后续《在自打印里插进一种语言》的分镜都是仓库源码阅读，数字、模板、check 片段都读自 QR.rb、src/code-gen.rb、src/QR.rb.gen.rb、src/uroboros.txt、Makefile 与真实生成物大小快照，并带文件路径与行号。"
     ],
     thread: [
       { label: "概念", title: "Uroboros", text: "30 秒短片：128 种语言，一个环；静音也看得懂。" },
@@ -89,15 +89,16 @@ window.QR_SERIES = {
       ]
     },
     {
-      no: "03",
+      no: "02+",
       id: "insert-language",
-      kind: "长片 · 后续分镜",
+      kind: "长片 · 视频 02 原版机制版 · 视频 03 前导",
       title: "在自打印里插进一种语言",
       subtitle: "回到原版 QR.rb：环是套出来的，插入就是多写一个子类",
       duration: "3:48（228 秒）· 5 章 · 1920×1080 / 30fps",
       status: { label: "HTML 分镜可播 · 成片未导出", tone: "ready" },
-      summary: "回到原版 QR.rb 的真实机制：一个 13,664 字节的文件，91 个 CodeGen 子类、90 段带 PREV 洞的模板由 inject 从自引用种子折叠成 128 棒；每层先过 check 钩子、剥掉钩子、run_check 重放；最后 ABBREV、Re-Pair 与 uroboros.txt 挖洞把 4.69 MB 压回 13.7 KB。",
+      summary: "回到原版 QR.rb 的真实机制：一个 13,664 字节的文件，91 个 CodeGen 子类、90 段带 PREV 洞的模板由 inject 从自引用种子折叠成 128 棒；每层先过 check 钩子、剥掉钩子、run_check 重放整条链；最后 ABBREV、Re-Pair 与 uroboros.txt 挖洞把 4.69 MB 压回 13.7 KB。本片同时作为视频 03《Chrono-Relay》具体实现的前导：先看原版怎么插入一种语言，再看本期怎么把顺序和实现一起换掉。",
       points: [
+        "视频 03 前导：原版 QR.rb 用 90 段带 PREV 洞的模板套出 128 棒；插入一种语言只改「多一棒」，视频 03 改的是「顺序 + 实现」",
         "每一棒 = 一段带 PREV 洞的模板；90 段模板由内向外折叠，91 个 CodeGen 子类覆盖 128 个语言文件/步",
         "每层套 check[...] 钩子，写文件前剥掉，run_check 重放整条链；6 门真实 check 带行号与代码",
         "插入一种语言 = 写一个 CodeGen 子类、多折叠一层、多过一道 check，再重算压缩；128 棒变 129 棒仍闭合"
@@ -117,31 +118,38 @@ window.QR_SERIES = {
       ]
     },
     {
-      no: "04",
+      no: "03",
       id: "chrono-relay",
       kind: "玩法 · 年代重排 MVP",
       title: "Chrono-Relay",
       subtitle: "12 种语言，按首次出现年份首尾相接",
-      duration: "90 秒 · 5 章 · 1920×1080 / 30fps",
+      duration: "2:10（130 秒）· 7 章 · 1920×1080 / 30fps",
       status: { label: "HTML 分镜可播 · 成片未导出", tone: "ready" },
-      summary: "片尾预告的「年代重排」第一版：C 1972 → AWK 1977 → C++ 1985 → Perl 5 1987 → Bash 1989 → Python 3 1991 → JavaScript 1995 → Ruby 1995 → Go 2009 → Rust 2010 → TypeScript 2012 → Zig 2016 → 回到 C。12 种语言全部本机现成、0 次安装，实测 12 跳逐字节相等且第二圈仍闭合。",
+      summary: "「年代重排」第一版，主线为不带共享表 Q 的 Q-free 闭环：C 1972 → AWK 1977 → C++ 1985 → Perl 5 1987 → Bash 1989 → Python 3 1991 → JavaScript 1995 → Ruby 1995 → Go 2009 → Rust 2010 → TypeScript 2012 → Zig 2016 → 回到 C。2 分 10 秒、7 章：先以前导《在自打印里插进一种语言》（视频 02+）看原版 QR.rb 怎么插入一种语言，再进入 A–E 方案对比表交代取舍，最后跑唯一的实际实现——JS 用 f.toString() 自打印生成器，其余 11 棒是纯字面包装器，实测 12 跳逐字节相等且第二圈一致。",
       points: [
-        "共享表 Q 路线（玩法 demo，非原版 QR.rb 嵌套机制）：每棒 = pre[next] + Q + post[next]；合并早期「插入一种语言」实验（1 棒自打印逐次插入 + 非闭合边对照）",
-        "12 阶段插入实测：共享表 Q 1,199 → 8,947 B；12 跳输出与下一棒源码逐字节相等，第二圈一致",
-        "源码 9–10 KB · 纯 ASCII + LF；本阶段不含 Swift，纳入 C++ / JavaScript / TypeScript"
+        "前导（C2 17–40 s）：视频 02+《在自打印里插进一种语言》——原版 QR.rb 13,664 B、91 个 CodeGen 子类、90 段带 PREV 洞的模板套出 128 棒；插入一种语言 = 写一个 CodeGen 子类 + 多折叠一层 + 多过一道 check + 重算压缩，128 棒变 129 棒仍闭合；它只改「多一棒」，本期改「顺序 + 实现」",
+        "方案对比表（C3 40–61 s，仅文档与分镜）：A 共享表 Q（源码 111,826 B + 表 8,947 B，历史对照）、B Q-free（源码 59,131 B）、C 纯字面嵌套（无法闭环）、D 原版 QR.rb（128 棒 13,664 B，源码阅读）、E 自读文件（排除）；实际实现与后续画面只走 B",
+        "Q-free 主线（无共享表）：唯一 JS 生成器 3,243 B 自打印 + 11 层字面包装（Ruby 6,961 B → … → Python 3,485 B → JS 3,243 B），源码合计 59,131 B，12/12 闭合 + 第二圈一致；demo 不再保留 Q 实现",
+        "执行命令：C 用 gcc、C++ 用 g++；源码 3–7 KB · 纯 ASCII + LF；本阶段不含 Swift，纳入 C++ / JavaScript / TypeScript",
+        "2 分 10 秒成片含程序化配乐（130.000 s AAC 48 kHz 立体声，-24.7 LUFS / 真峰值 -7.5 dBFS）；结尾多媒体预告涵盖 PNG、PostScript、MIDI 与 XSLT/SVG",
+        "基准代码库：boltomli/quine-relay 的 plan/videos-and-remix 分支（上游 mame/quine-relay，MIT License）"
       ],
       videoUrl: "",
       embedUrl: "",
       placeholder: "视频链接预留位 · 尚未导出成片",
       scene: "scenes/chrono-relay/index.html",
-      sceneLabel: "浏览器内实时预览（90 秒 · 5 章）",
+      sceneLabel: "浏览器内实时预览（130 秒 · 7 章）",
       sourcePaths: [
         "video/chrono-relay/index.html",
         "video/chrono-relay/extract-data.mjs",
+        "video/chrono-relay/trim-snapshot.mjs",
+        "video/chrono-relay/music.mjs",
         "video/chrono-relay/script.md",
         "video/chrono-relay/run-snapshot.json",
         "demo/chrono-relay/README.md",
-        "demo/chrono-relay/langs.mjs"
+        "demo/chrono-relay/langs.mjs",
+        "demo/chrono-relay/qfree.mjs",
+        "demo/chrono-relay/run-qfree.mjs"
       ]
     }
   ],
@@ -160,7 +168,7 @@ window.QR_SERIES = {
       {
         label: "原版生成器",
         title: "QR.rb",
-        text: "13,664 字节 / 61 行 / 223 列 · sha256 01424c50ff47。读法：ruby QR.rb > QR.rs → rustc QR.rs … → QR2.rb = QR.rb（本机无 Ruby，片中未运行 128 步）。",
+        text: "13,664 字节 / 61 行 / 223 列 · sha256 01424c50ff47。读法：ruby QR.rb > QR.rs → rustc QR.rs … → QR2.rb = QR.rb（源码阅读，片中未运行 128 步）。",
         run: "ruby QR.rb > QR2.rb",
         path: "QR.rb"
       }
@@ -184,15 +192,15 @@ window.QR_SERIES = {
     },
     {
       id: "insert-language",
-      title: "在自打印里插进一种语言（228 秒 · 后续分镜）",
-      desc: "下一支技术解说的 HTML + Canvas 分镜：5 章 228 秒——真实 QR.rb 文件卡、Rust/Scala 模板、inject 折叠 90 段模板、check 钩子与 run_check、写一个 CodeGen 子类、六门真实 check、4.69 MB 压回 13,664 字节的三道压缩、129 棒闭合；空格暂停、逐帧查看。",
+      title: "在自打印里插进一种语言（228 秒 · 视频 02+ · 视频 03 前导）",
+      desc: "下一支技术解说的 HTML + Canvas 分镜，同时是视频 03《Chrono-Relay》具体实现的前导：5 章 228 秒——真实 QR.rb 文件卡、Rust/Scala 模板、inject 折叠 90 段模板、check 钩子与 run_check、写一个 CodeGen 子类、六门真实 check、4.69 MB 压回 13,664 字节的三道压缩、129 棒闭合；空格暂停、逐帧查看。",
       href: "scenes/insert-language/index.html",
       status: { label: "分镜可播 · 待出片", tone: "muted" }
     },
     {
       id: "chrono-relay",
-      title: "Chrono-Relay（90 秒 · 年代重排 MVP）",
-      desc: "零安装 12 语言年代环的 HTML + Canvas 分镜：5 章 90 秒——标题环、1972–2016 年代轴、共享表 Q 机制与 12 阶段插入、12 跳实测表、换介质接力预告；空格暂停、逐帧查看。",
+      title: "Chrono-Relay（130 秒 · 年代重排 MVP）",
+      desc: "12 语言 Q-free 年代环的 HTML + Canvas 分镜：7 章 130 秒——标题环、1972–2016 年代轴、视频 02+ 前导（插入一种语言）、A–E 方案对比表、JS 自打印生成器 + 11 层字面包装、Q-free 12 跳实测表、含 MIDI/声音的多媒体接力预告；成片带程序化配乐。",
       href: "scenes/chrono-relay/index.html",
       status: { label: "分镜可播 · 待出片", tone: "muted" }
     }
@@ -204,8 +212,8 @@ window.QR_SERIES = {
     { label: "src/QR.rb.gen.rb（折叠、钩子与压缩）", path: "src/QR.rb.gen.rb", kind: "blob" },
     { label: "src/uroboros.txt（59×211 洞模板）", path: "src/uroboros.txt", kind: "blob" },
     { label: "视频 02 脚本与交付说明（128 层套娃）", path: "video/nested-dolls/script.md", kind: "blob" },
-    { label: "视频 03 分镜脚本（在自打印里插进一种语言）", path: "video/insert-language/script.md", kind: "blob" },
-    { label: "视频 04 分镜脚本（Chrono-Relay · 90 秒）", path: "video/chrono-relay/script.md", kind: "blob" },
+    { label: "视频 02 原版机制版分镜脚本（在自打印里插进一种语言）", path: "video/insert-language/script.md", kind: "blob" },
+    { label: "视频 03 分镜脚本（Chrono-Relay · 130 秒）", path: "video/chrono-relay/script.md", kind: "blob" },
     { label: "Chrono-Relay 实现说明、插入实验与实测", path: "demo/chrono-relay/README.md", kind: "blob" },
     { label: "Chrono-Relay 年代环规划（已实现 MVP）", path: "plans/chrono-relay-demo.md", kind: "blob" },
     { label: "视频 02 规划（原版机制版）", path: "plans/video-02-nested-dolls.md", kind: "blob" },

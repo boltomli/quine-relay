@@ -26,7 +26,7 @@ embedUrl: "",   // ← 可选：可嵌入播放器地址；填了它就直接在
 - 只填 `videoUrl`：占位框变成「▶ 观看视频」入口（新窗口打开）。
 - 填 `embedUrl`：卡片内直接嵌入 16:9 播放器（此时 `videoUrl` 可留空）。
 
-改完 `series.js` 提交即可；下一次部署会自动带上。也可以先本地构建预览：`node site/build.mjs`，然后直接打开 `site/dist/index.html`（或起任意静态服务器）。
+改完 `series.js` 提交即可；下一次部署会自动带上。也可以先构建预览：`node site/build.mjs`，然后直接打开 `site/dist/index.html`（或起任意静态服务器）。
 
 ## 部署（GitHub Actions → GitHub Pages）
 
@@ -51,10 +51,10 @@ embedUrl: "",   // ← 可选：可嵌入播放器地址；填了它就直接在
 
 ## 页面内容来源
 
-- 视频 1 Uroboros（30 秒）、视频 2《128 层套娃》（126 秒 · 技术解说）、视频 3 分镜《在自打印里插进一种语言》（228 秒 · 后续）与视频 4 分镜《Chrono-Relay》（90 秒 · 年代重排 MVP）的 HTML 分镜：从 `video/uroboros/index.html`、`video/nested-dolls/index.html`、`video/insert-language/index.html`、`video/chrono-relay/index.html` 复制，并在构建时运行各自的 `extract-data.mjs` 重新生成 `data.js`（断言失败构建即失败）。
+- 视频 1 Uroboros（30 秒）、视频 2《128 层套娃》（126 秒 · 技术解说）、视频 02+ 长片分镜《在自打印里插进一种语言》（228 秒 · 视频 02 原版机制版 · 视频 03 前导）与视频 3 分镜《Chrono-Relay》（130 秒 · 年代重排 MVP）的 HTML 分镜：从 `video/uroboros/index.html`、`video/nested-dolls/index.html`、`video/insert-language/index.html`、`video/chrono-relay/index.html` 复制，并在构建时运行各自的 `extract-data.mjs` 重新生成 `data.js`（断言失败构建即失败）。
 - 视频 2《128 层套娃》已发布到 B 站（`https://www.bilibili.com/video/BV1eQUHzoEzn/`）：卡片里同时填了 `embedUrl`（B 站播放器 iframe，点击封面后才加载，`autoplay=0` 不自动播放）与 `videoUrl`（外链），播放器下方附“在 B 站打开”；卡片场景指向 `scenes/nested-dolls/index.html`。
-- 视频 3《在自打印里插进一种语言》仍是后续分镜（`episodes[2]` / `scenes/insert-language/index.html`），视频链接与 embed 保留预留位，成片尚未导出。
-- 视频 4《Chrono-Relay》是片尾预告「年代重排」的**玩法 MVP** 分镜（`episodes[3]` / `scenes/chrono-relay/index.html`）：`demo/chrono-relay/` 的零安装 12 语言闭环（C/AWK/C++/Perl/Bash/Python/JavaScript/Ruby/Go/Rust/TypeScript/Zig，本阶段不含 Swift），共享表 Q 路线，合并早期「插入一种语言」实验（1 棒自打印逐次插入 + 非闭合边对照），实测 12 跳逐字节相等 + 第二圈一致；视频链接与 embed 保留预留位，成片尚未导出。
-- 叙事以仓库原版 `QR.rb` 的真实机制为主线（CodeGen 子类 + PREV 模板、inject 折叠 90 段模板、check 钩子与 run_check、ABBREV / Re-Pair / uroboros.txt 挖洞）；早期自造 Q 表四方案演示、`qfree-ring` 与旧 5 语言原型已清理（结论保留在 `plans/q-table-necessity.md`），不进站点主叙事；`demo/chrono-relay` 仅以独立玩法分镜出现，不冒充原版机制。
+- 视频 02+ 长片《在自打印里插进一种语言》（视频 02 原版机制版）仍是后续分镜（`episodes[2]` / `scenes/insert-language/index.html`），同时作为**视频 03《Chrono-Relay》具体实现的前导**（站点与视频 03 均标注）；视频链接与 embed 保留预留位，成片尚未导出。
+- 视频 3《Chrono-Relay》是「年代重排」的**玩法 MVP** 分镜（`episodes[3]` / `scenes/chrono-relay/index.html`）：**基准代码库为 `boltomli/quine-relay` 的 `plan/videos-and-remix` 分支**（上游 `mame/quine-relay`）；`demo/chrono-relay/` 的 12 语言年代闭环（C/AWK/C++/Perl/Bash/Python/JavaScript/Ruby/Go/Rust/TypeScript/Zig，本阶段不含 Swift），**唯一实现为不带共享表 Q 的 Q-free 环**（JS `f.toString()` 自打印生成器 3,243 B + 11 层字面包装，源码合计 59,131 B）；A 共享表 Q / C 纯字面嵌套 / D 原版 QR.rb / E 自读文件只在文档与分镜的「方案对比」章节对比表出现，demo 不再实现 Q 版；C/C++ 分别用 `gcc`/`g++`；实测 12 跳逐字节相等 + 第二圈一致；**7 章 130 秒**：先以视频 02+《插入一种语言》为前导（17–40 s），再用 A–E 方案对比表（40–61 s）进入 Q-free 机制与实测；成片含 130 秒程序化配乐（AAC 48 kHz 立体声），结尾预告含 PNG、PostScript、MIDI 与 XSLT/SVG；视频链接与 embed 保留预留位，成片已导出但尚未发布。
+- 叙事以仓库原版 `QR.rb` 的真实机制为主线（CodeGen 子类 + PREV 模板、inject 折叠 90 段模板、check 钩子与 run_check、ABBREV / Re-Pair / uroboros.txt 挖洞）；早期自造 Q 表四方案演示与旧 5 语言原型已清理（结论保留在 `plans/q-table-necessity.md`），不进站点主叙事；`demo/chrono-relay` 仅以独立玩法分镜出现，不冒充原版机制。
 - 视频 1《Uroboros》已发布到 B 站（`https://www.bilibili.com/video/BV1wVmZziEqT/`）：卡片里同时填了 `embedUrl`（B 站播放器 iframe，点击封面后才加载，`autoplay=0` 不自动播放）与 `videoUrl`（外链），播放器下方附“在 B 站打开”。
 - 页面里的仓库链接通过 `build-info.js` 里的 `ref`/`sha` 指向部署时的 tag 或分支。

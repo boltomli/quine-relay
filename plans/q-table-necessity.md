@@ -4,7 +4,7 @@
 >
 > 日期：2026-12-18（原为视频 2 第三版的“视频后半”研究底稿，2026-12-19 降级为历史归档）。
 >
-> 目录清理（2026-12-20）：文中旧 `demo/chrono-relay`（5 语言共享表原型）与 `demo/qfree-ring` 两个实验目录已清理；`demo/chrono-relay/` 现为合并后的 12 棒零安装实现。下文涉及这两个旧目录的路径、`run/report.json` 与 Windows 实测数据均为 2026-12-18 的历史记录。
+> 目录清理（2026-12-20）：文中旧 `demo/chrono-relay`（5 语言共享表原型）与 `demo/qfree-ring` 两个实验目录已清理；`demo/chrono-relay/` 现为合并后的 12 棒实现，**只实现 B（Q-free，无共享表）**：`qfree.mjs` + `run-qfree.mjs`（12 棒、逐跳实测闭合 + 第二圈）；A 共享表 Q 实现脚本已移除，A/C/D/E 只作为对比表内容与本文历史记录保留。下文涉及这两个旧目录的路径、`run/report.json` 与 Windows 实测数据均为 2026-12-18 的历史记录。
 > 证据分两类，文中逐条标明：**【实测】** = 本机（win32，node v22.22.3）运行 `demo/*/run.mjs` 产生 `run/report.json`，逐字节比对通过退出码 0；**【源码】** = 读本仓库 `src/code-gen.rb`、`src/QR.rb.gen.rb` 与 `QR.rb`（本机无 Ruby，未运行 QR.rb 的 128 步）。
 
 ## 1. 问题

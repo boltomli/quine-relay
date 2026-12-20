@@ -44,6 +44,8 @@
   setText('hero-caption', S.site.heroCaption);
   $('nav-repo').href = REPO;
   $('hero-repo').href = REPO;
+  var footRepo = $('foot-repo');
+  if (footRepo) footRepo.href = REPO;
   $('foot-upstream').href = S.site.upstream;
 
   $('hero-stats').innerHTML = (S.site.stats || []).map(function (st) {

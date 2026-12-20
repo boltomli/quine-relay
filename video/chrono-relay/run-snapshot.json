@@ -1,498 +1,334 @@
 {
-  "generatedAt": "2026-12-20T05:33:39.075Z",
-  "platform": "darwin",
-  "arch": "arm64",
-  "node": "v26.15.1",
+  "generatedAt": "2026-12-20T09:27:11.750Z",
   "languages": [
     {
       "key": "c",
       "name": "C",
       "year": "1972",
-      "runtime": "clang",
+      "tool": "gcc",
       "file": "ring01_c.c"
     },
     {
       "key": "awk",
       "name": "AWK",
       "year": "1977",
-      "runtime": "awk",
+      "tool": "awk",
       "file": "ring02_awk.awk"
     },
     {
       "key": "cpp",
       "name": "C++",
       "year": "1985",
-      "runtime": "clang++",
+      "tool": "g++",
       "file": "ring03_cpp.cpp"
     },
     {
       "key": "perl",
       "name": "Perl 5",
       "year": "1987",
-      "runtime": "perl",
+      "tool": "perl",
       "file": "ring04_perl.pl"
     },
     {
       "key": "bash",
       "name": "Bash",
       "year": "1989",
-      "runtime": "bash",
+      "tool": "bash",
       "file": "ring05_bash.sh"
     },
     {
       "key": "python",
       "name": "Python 3",
       "year": "1991",
-      "runtime": "python3",
+      "tool": "python3",
       "file": "ring06_python.py"
     },
     {
       "key": "javascript",
       "name": "JavaScript",
       "year": "1995",
-      "runtime": "node",
+      "tool": "node",
       "file": "ring07_javascript.js"
     },
     {
       "key": "ruby",
       "name": "Ruby",
       "year": "1995",
-      "runtime": "ruby",
+      "tool": "ruby",
       "file": "ring08_ruby.rb"
     },
     {
       "key": "go",
       "name": "Go",
       "year": "2009",
-      "runtime": "go",
+      "tool": "go",
       "file": "ring09_go.go"
     },
     {
       "key": "rust",
       "name": "Rust",
       "year": "2010",
-      "runtime": "rustc",
+      "tool": "rustc",
       "file": "ring10_rust.rs"
     },
     {
       "key": "typescript",
       "name": "TypeScript",
       "year": "2012",
-      "runtime": "node (TS)",
+      "tool": "node (TS)",
       "file": "ring11_typescript.ts"
     },
     {
       "key": "zig",
       "name": "Zig",
       "year": "2016",
-      "runtime": "zig",
+      "tool": "zig",
       "file": "ring12_zig.zig"
     }
   ],
-  "stages": [
-    {
-      "id": "stage01",
-      "title": "1 种：插入 C（1972）",
-      "insert": "C 打印它自己（quine）",
-      "order": [
-        "C"
-      ],
-      "tableBytes": 1199,
-      "hops": 1,
-      "ok": true
-    },
-    {
-      "id": "stage02",
-      "title": "2 种：插入 AWK（1977）",
-      "insert": "插到闭合边 C -> C 之间",
-      "order": [
-        "C",
-        "AWK"
-      ],
-      "tableBytes": 2205,
-      "hops": 2,
-      "ok": true
-    },
-    {
-      "id": "stage03",
-      "title": "3 种：插入 C++（1985）",
-      "insert": "插到闭合边 AWK -> C 之间",
-      "order": [
-        "C",
-        "AWK",
-        "C++"
-      ],
-      "tableBytes": 3495,
-      "hops": 3,
-      "ok": true
-    },
-    {
-      "id": "stage04",
-      "title": "4 种：插入 Perl 5（1987）",
-      "insert": "插到闭合边 C++ -> C 之间",
-      "order": [
-        "C",
-        "AWK",
-        "C++",
-        "Perl 5"
-      ],
-      "tableBytes": 3783,
-      "hops": 4,
-      "ok": true
-    },
-    {
-      "id": "stage05",
-      "title": "5 种：插入 Bash（1989）",
-      "insert": "插到闭合边 Perl 5 -> C 之间",
-      "order": [
-        "C",
-        "AWK",
-        "C++",
-        "Perl 5",
-        "Bash"
-      ],
-      "tableBytes": 4153,
-      "hops": 5,
-      "ok": true
-    },
-    {
-      "id": "stage06",
-      "title": "6 种：插入 Python 3（1991）",
-      "insert": "插到闭合边 Bash -> C 之间",
-      "order": [
-        "C",
-        "AWK",
-        "C++",
-        "Perl 5",
-        "Bash",
-        "Python 3"
-      ],
-      "tableBytes": 4403,
-      "hops": 6,
-      "ok": true
-    },
-    {
-      "id": "stage07",
-      "title": "7 种：插入 JavaScript（1995）",
-      "insert": "插到闭合边 Python 3 -> C 之间",
-      "order": [
-        "C",
-        "AWK",
-        "C++",
-        "Perl 5",
-        "Bash",
-        "Python 3",
-        "JavaScript"
-      ],
-      "tableBytes": 4741,
-      "hops": 7,
-      "ok": true
-    },
-    {
-      "id": "stage08",
-      "title": "8 种：插入 Ruby（1995）",
-      "insert": "插到闭合边 JavaScript -> C 之间",
-      "order": [
-        "C",
-        "AWK",
-        "C++",
-        "Perl 5",
-        "Bash",
-        "Python 3",
-        "JavaScript",
-        "Ruby"
-      ],
-      "tableBytes": 5001,
-      "hops": 8,
-      "ok": true
-    },
-    {
-      "id": "stage09",
-      "title": "9 种：插入 Go（2009）",
-      "insert": "插到闭合边 Ruby -> C 之间",
-      "order": [
-        "C",
-        "AWK",
-        "C++",
-        "Perl 5",
-        "Bash",
-        "Python 3",
-        "JavaScript",
-        "Ruby",
-        "Go"
-      ],
-      "tableBytes": 5553,
-      "hops": 9,
-      "ok": true
-    },
-    {
-      "id": "stage10",
-      "title": "10 种：插入 Rust（2010）",
-      "insert": "插到闭合边 Go -> C 之间",
-      "order": [
-        "C",
-        "AWK",
-        "C++",
-        "Perl 5",
-        "Bash",
-        "Python 3",
-        "JavaScript",
-        "Ruby",
-        "Go",
-        "Rust"
-      ],
-      "tableBytes": 6691,
-      "hops": 10,
-      "ok": true
-    },
-    {
-      "id": "stage11",
-      "title": "11 种：插入 TypeScript（2012）",
-      "insert": "插到闭合边 Rust -> C 之间",
-      "order": [
-        "C",
-        "AWK",
-        "C++",
-        "Perl 5",
-        "Bash",
-        "Python 3",
-        "JavaScript",
-        "Ruby",
-        "Go",
-        "Rust",
-        "TypeScript"
-      ],
-      "tableBytes": 7081,
-      "hops": 11,
-      "ok": true
-    },
-    {
-      "id": "stage12",
-      "title": "12 种：插入 Zig（2016）",
-      "insert": "插到闭合边 TypeScript -> C 之间",
-      "order": [
-        "C",
-        "AWK",
-        "C++",
-        "Perl 5",
-        "Bash",
-        "Python 3",
-        "JavaScript",
-        "Ruby",
-        "Go",
-        "Rust",
-        "TypeScript",
-        "Zig"
-      ],
-      "tableBytes": 8947,
-      "hops": 12,
-      "ok": true
-    }
-  ],
-  "final": {
-    "order": [
-      "C",
-      "AWK",
-      "C++",
-      "Perl 5",
-      "Bash",
-      "Python 3",
+  "qfree": {
+    "ok": true,
+    "sequence": [
       "JavaScript",
       "Ruby",
       "Go",
       "Rust",
       "TypeScript",
-      "Zig"
+      "Zig",
+      "C",
+      "AWK",
+      "C++",
+      "Perl 5",
+      "Bash",
+      "Python 3"
     ],
-    "tableBytes": 8947,
+    "generatorBytes": 3243,
+    "totalBytes": 59131,
+    "sizes": [
+      {
+        "key": "c",
+        "name": "C",
+        "bytes": 4877
+      },
+      {
+        "key": "awk",
+        "name": "AWK",
+        "bytes": 4033
+      },
+      {
+        "key": "cpp",
+        "name": "C++",
+        "bytes": 3655
+      },
+      {
+        "key": "perl",
+        "name": "Perl 5",
+        "bytes": 3550
+      },
+      {
+        "key": "bash",
+        "name": "Bash",
+        "bytes": 3515
+      },
+      {
+        "key": "python",
+        "name": "Python 3",
+        "bytes": 3485
+      },
+      {
+        "key": "javascript",
+        "name": "JavaScript",
+        "bytes": 3243
+      },
+      {
+        "key": "ruby",
+        "name": "Ruby",
+        "bytes": 6961
+      },
+      {
+        "key": "go",
+        "name": "Go",
+        "bytes": 6904
+      },
+      {
+        "key": "rust",
+        "name": "Rust",
+        "bytes": 6831
+      },
+      {
+        "key": "typescript",
+        "name": "TypeScript",
+        "bytes": 6790
+      },
+      {
+        "key": "zig",
+        "name": "Zig",
+        "bytes": 5287
+      }
+    ],
     "hops": [
       {
         "hop": 1,
-        "year": "1972",
-        "lang": "C",
-        "runtime": "clang",
-        "input": "steps/stage12/ring01_c.c",
-        "target": "ring02_awk.awk",
+        "year": "1995",
+        "lang": "JavaScript",
+        "tool": "node",
+        "target": "ring08_ruby.rb",
         "closes": false,
-        "bytes": 9449,
-        "expectedBytes": 9449,
-        "match": true,
-        "sha256": "979a8b4c48c9",
-        "compileMs": 42,
-        "runMs": 326
+        "bytes": 6961,
+        "sha256": "56a1bf37d89a",
+        "compileMs": 0,
+        "runMs": 39,
+        "match": true
       },
       {
         "hop": 2,
-        "year": "1977",
-        "lang": "AWK",
-        "runtime": "awk",
-        "input": "run/stage12/ring02_awk.awk",
-        "target": "ring03_cpp.cpp",
+        "year": "1995",
+        "lang": "Ruby",
+        "tool": "ruby",
+        "target": "ring09_go.go",
         "closes": false,
-        "bytes": 9591,
-        "expectedBytes": 9591,
-        "match": true,
-        "sha256": "08c964619ee0",
+        "bytes": 6904,
+        "sha256": "718dcbbbe419",
         "compileMs": 0,
-        "runMs": 9
+        "runMs": 46,
+        "match": true
       },
       {
         "hop": 3,
-        "year": "1985",
-        "lang": "C++",
-        "runtime": "clang++",
-        "input": "run/stage12/ring03_cpp.cpp",
-        "target": "ring04_perl.pl",
+        "year": "2009",
+        "lang": "Go",
+        "tool": "go",
+        "target": "ring10_rust.rs",
         "closes": false,
-        "bytes": 9090,
-        "expectedBytes": 9090,
-        "match": true,
-        "sha256": "639cd1904877",
-        "compileMs": 177,
-        "runMs": 309
+        "bytes": 6831,
+        "sha256": "049466d85d21",
+        "compileMs": 35,
+        "runMs": 33,
+        "match": true
       },
       {
         "hop": 4,
-        "year": "1987",
-        "lang": "Perl 5",
-        "runtime": "perl",
-        "input": "run/stage12/ring04_perl.pl",
-        "target": "ring05_bash.sh",
+        "year": "2010",
+        "lang": "Rust",
+        "tool": "rustc",
+        "target": "ring11_typescript.ts",
         "closes": false,
-        "bytes": 9133,
-        "expectedBytes": 9133,
-        "match": true,
-        "sha256": "7c33f82fab75",
-        "compileMs": 0,
-        "runMs": 14
+        "bytes": 6790,
+        "sha256": "777c4cefd175",
+        "compileMs": 107,
+        "runMs": 448,
+        "match": true
       },
       {
         "hop": 5,
-        "year": "1989",
-        "lang": "Bash",
-        "runtime": "bash",
-        "input": "run/stage12/ring05_bash.sh",
-        "target": "ring06_python.py",
+        "year": "2012",
+        "lang": "TypeScript",
+        "tool": "node (TS)",
+        "target": "ring12_zig.zig",
         "closes": false,
-        "bytes": 9071,
-        "expectedBytes": 9071,
-        "match": true,
-        "sha256": "b81236474642",
+        "bytes": 5287,
+        "sha256": "4e7de8e4d61a",
         "compileMs": 0,
-        "runMs": 22
+        "runMs": 110,
+        "match": true
       },
       {
         "hop": 6,
-        "year": "1991",
-        "lang": "Python 3",
-        "runtime": "python3",
-        "input": "run/stage12/ring06_python.py",
-        "target": "ring07_javascript.js",
+        "year": "2016",
+        "lang": "Zig",
+        "tool": "zig",
+        "target": "ring01_c.c",
         "closes": false,
-        "bytes": 9115,
-        "expectedBytes": 9115,
-        "match": true,
-        "sha256": "f868486b6455",
-        "compileMs": 0,
-        "runMs": 30
+        "bytes": 4877,
+        "sha256": "33c93a987aa0",
+        "compileMs": 517,
+        "runMs": 324,
+        "match": true
       },
       {
         "hop": 7,
-        "year": "1995",
-        "lang": "JavaScript",
-        "runtime": "node",
-        "input": "run/stage12/ring07_javascript.js",
-        "target": "ring08_ruby.rb",
+        "year": "1972",
+        "lang": "C",
+        "tool": "gcc",
+        "target": "ring02_awk.awk",
         "closes": false,
-        "bytes": 9076,
-        "expectedBytes": 9076,
-        "match": true,
-        "sha256": "6d0a8d99ffef",
-        "compileMs": 0,
-        "runMs": 49
+        "bytes": 4033,
+        "sha256": "096bc348912e",
+        "compileMs": 91,
+        "runMs": 361,
+        "match": true
       },
       {
         "hop": 8,
-        "year": "1995",
-        "lang": "Ruby",
-        "runtime": "ruby",
-        "input": "run/stage12/ring08_ruby.rb",
-        "target": "ring09_go.go",
+        "year": "1977",
+        "lang": "AWK",
+        "tool": "awk",
+        "target": "ring03_cpp.cpp",
         "closes": false,
-        "bytes": 9222,
-        "expectedBytes": 9222,
-        "match": true,
-        "sha256": "ecd972df6710",
+        "bytes": 3655,
+        "sha256": "74d675720f0b",
         "compileMs": 0,
-        "runMs": 38
+        "runMs": 8,
+        "match": true
       },
       {
         "hop": 9,
-        "year": "2009",
-        "lang": "Go",
-        "runtime": "go",
-        "input": "run/stage12/ring09_go.go",
-        "target": "ring10_rust.rs",
+        "year": "1985",
+        "lang": "C++",
+        "tool": "g++",
+        "target": "ring04_perl.pl",
         "closes": false,
-        "bytes": 9515,
-        "expectedBytes": 9515,
-        "match": true,
-        "sha256": "38cab3326062",
-        "compileMs": 35,
-        "runMs": 34
+        "bytes": 3550,
+        "sha256": "32f710f26b37",
+        "compileMs": 80,
+        "runMs": 421,
+        "match": true
       },
       {
         "hop": 10,
-        "year": "2010",
-        "lang": "Rust",
-        "runtime": "rustc",
-        "input": "run/stage12/ring10_rust.rs",
-        "target": "ring11_typescript.ts",
+        "year": "1987",
+        "lang": "Perl 5",
+        "tool": "perl",
+        "target": "ring05_bash.sh",
         "closes": false,
-        "bytes": 9141,
-        "expectedBytes": 9141,
-        "match": true,
-        "sha256": "a914947e4165",
-        "compileMs": 117,
-        "runMs": 97
+        "bytes": 3515,
+        "sha256": "09efa7adf374",
+        "compileMs": 0,
+        "runMs": 14,
+        "match": true
       },
       {
         "hop": 11,
-        "year": "2012",
-        "lang": "TypeScript",
-        "runtime": "node (TS)",
-        "input": "run/stage12/ring11_typescript.ts",
-        "target": "ring12_zig.zig",
+        "year": "1989",
+        "lang": "Bash",
+        "tool": "bash",
+        "target": "ring06_python.py",
         "closes": false,
-        "bytes": 9877,
-        "expectedBytes": 9877,
-        "match": true,
-        "sha256": "6e2e7bbc6f26",
+        "bytes": 3485,
+        "sha256": "8cd7e2d276ac",
         "compileMs": 0,
-        "runMs": 74
+        "runMs": 11,
+        "match": true
       },
       {
         "hop": 12,
-        "year": "2016",
-        "lang": "Zig",
-        "runtime": "zig",
-        "input": "run/stage12/ring12_zig.zig",
-        "target": "ring01_c.c",
+        "year": "1991",
+        "lang": "Python 3",
+        "tool": "python3",
+        "target": "ring07_javascript.js",
         "closes": true,
-        "bytes": 9546,
-        "expectedBytes": 9546,
-        "match": true,
-        "sha256": "760e29a66d8b",
-        "compileMs": 527,
-        "runMs": 409
+        "bytes": 3243,
+        "sha256": "617758b54289",
+        "compileMs": 0,
+        "runMs": 36,
+        "match": true
       }
     ],
     "lap2": {
-      "target": "ring02_awk.awk",
-      "bytes": 9449,
-      "match": true,
-      "sha256": "979a8b4c48c9"
-    },
-    "ok": true
+      "target": "ring08_ruby.rb",
+      "bytes": 6961,
+      "sha256": "56a1bf37d89a",
+      "match": true
+    }
   }
 }

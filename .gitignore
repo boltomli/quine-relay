@@ -21,7 +21,7 @@ tmp.*proj
 /video/*/data.js
 /video/*/out/
 
-# generated chrono-relay demo artifacts (rebuild with node demo/chrono-relay/run.mjs)
+# generated chrono-relay demo artifacts (rebuild with node demo/chrono-relay/run-qfree.mjs)
 /demo/*/steps/
 /demo/*/run/
 

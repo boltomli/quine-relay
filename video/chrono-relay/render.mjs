@@ -1,6 +1,6 @@
-// render.mjs — deterministic frame capture: headless Chromium/Edge (CDP over WebSocket) -> ffmpeg (H.264 MP4, no audio)
+// render.mjs — deterministic frame capture: headless Chromium/Edge (CDP over WebSocket) -> ffmpeg (H.264 MP4, optional AAC audio via --music)
 // Usage:
-//   node render.mjs                                   # full 90s 1080p30 MP4 -> out/chrono-relay-16x9.mp4
+//   node render.mjs --music out/chrono-relay-bgm.wav    # full 130s 1080p30 MP4 with AAC soundtrack -> out/chrono-relay-16x9.mp4
 //   node render.mjs --stills 2.0,12.0,30.0,56.0,82.0  # PNG stills -> out/check/
 //   node render.mjs --out out/x.mp4 --crf 15 --preset slow --fmt jpeg --q 0.94 --start 0 --end 900
 // Browser: set CHROME_PATH (or EDGE_PATH), pass --chrome, or let it find a local Chromium/Chrome/Edge
@@ -53,12 +53,14 @@ function findBrowser(explicit){
 function parseArgs(argv){
   const a = {
     out: path.join(here, 'out', 'chrono-relay-16x9.mp4'),
+    music: null,
     stills: null, start: null, end: null, crf: 15, preset: 'slow', fmt: 'jpeg', q: 0.94,
     edge: findBrowser(null)
   };
   for(let i=0;i<argv.length;i++){
     const k = argv[i];
     if(k === '--out') a.out = path.resolve(argv[++i]);
+    else if(k === '--music') a.music = path.resolve(argv[++i]);
     else if(k === '--stills') a.stills = argv[++i];
     else if(k === '--start') a.start = +argv[++i];
     else if(k === '--end') a.end = +argv[++i];
@@ -205,12 +207,20 @@ async function main(){
     fs.mkdirSync(path.dirname(args.out), { recursive: true });
     const ffArgs = [
       '-y', '-hide_banner', '-loglevel', 'error',
-      '-f', 'image2pipe', '-framerate', String(fps), '-vcodec', args.fmt === 'png' ? 'png' : 'mjpeg', '-i', '-',
+      '-f', 'image2pipe', '-framerate', String(fps), '-vcodec', args.fmt === 'png' ? 'png' : 'mjpeg', '-i', '-'
+    ];
+    if(args.music) ffArgs.push('-i', args.music);
+    ffArgs.push('-map', '0:v:0');
+    if(args.music) ffArgs.push('-map', '1:a:0');
+    ffArgs.push(
       '-vf', 'scale=in_range=full:out_range=limited:out_color_matrix=bt709,format=yuv420p',
       '-c:v', 'libx264', '-preset', args.preset, '-crf', String(args.crf), '-pix_fmt', 'yuv420p',
       '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
-      '-profile:v', 'high', '-movflags', '+faststart', '-an', args.out
-    ];
+      '-profile:v', 'high'
+    );
+    if(args.music) ffArgs.push('-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2', '-shortest');
+    else ffArgs.push('-an');
+    ffArgs.push('-movflags', '+faststart', args.out);
     const ff = spawn('ffmpeg', ffArgs, { stdio: ['pipe', 'ignore', 'pipe'] });
     let ffErr = '';
     ff.stderr.on('data', (d) => { ffErr += d.toString(); if(ffErr.length > 8000) ffErr = ffErr.slice(-8000); });
