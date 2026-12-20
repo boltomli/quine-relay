@@ -1,0 +1,16 @@
+nodejs
+ruby
+python3
+perl
+ghostscript
+xsltproc
+php-cli
+valac
+mono-devel
+gcc
+make
+unzip
+libpng-dev
+libgd-dev
+groff
+ca-certificates

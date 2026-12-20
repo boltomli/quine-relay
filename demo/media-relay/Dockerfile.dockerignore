@@ -1,0 +1,10 @@
+.git
+._*
+**/._*
+**/.DS_Store
+/video
+/site
+/demo/chrono-relay/steps
+/demo/chrono-relay/run
+/demo/media-relay/steps
+/demo/media-relay/run

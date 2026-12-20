@@ -1,0 +1,120 @@
+{
+  "demo": "media-relay",
+  "baseImage": "ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd",
+  "testedAt": "2026-12-20",
+  "testedPlatform": "linux/arm64 container built from demo/media-relay/Dockerfile",
+  "tools": [
+    {
+      "tool": "node",
+      "command": "node",
+      "source": "apt:nodejs",
+      "testedVersion": "v22.22.1",
+      "notes": "JavaScript generator (step 01); plain ESM only, no TypeScript type stripping needed"
+    },
+    {
+      "tool": "ghostscript",
+      "command": "gs -dNODISPLAY -q 02_qr.ps",
+      "source": "apt:ghostscript",
+      "testedVersion": "10.06.0",
+      "notes": "executes the PostScript document (step 02)"
+    },
+    {
+      "tool": "ruby",
+      "command": "ruby 03_wrap.rb",
+      "source": "apt:ruby",
+      "testedVersion": "3.3.8",
+      "notes": "heredoc literal wrapper (step 03)"
+    },
+    {
+      "tool": "php",
+      "command": "php 04_qr.php",
+      "source": "apt:php-cli",
+      "testedVersion": "8.5.4",
+      "notes": "writes the 128-row truecolour PNG (step 04); needs gzcompress, pack, crc32"
+    },
+    {
+      "tool": "npiet",
+      "command": "npiet 04_qr.png",
+      "source": "vendor:npiet-1.3e.tar.gz",
+      "testedVersion": "v1.3e (with GD support, without GIF support, with PNG support)",
+      "notes": "executes the Piet PNG (step 04); built by vendor/Makefile; libpng-dev is required for PNG read, libgd-dev + groff are required because the default make target also builds npiet-foogol and man pages; no version flag (no-arg usage prints version)"
+    },
+    {
+      "tool": "python3",
+      "command": "python3 05_wrap.py",
+      "source": "apt:python3",
+      "testedVersion": "3.14.4",
+      "notes": "sys.stdout.write wrapper (step 05)"
+    },
+    {
+      "tool": "xsltproc",
+      "command": "xsltproc 06_qr.xslt",
+      "source": "apt:xsltproc",
+      "testedVersion": "libxml 21502, libxslt 10145, libexslt 825",
+      "notes": "executes the XSLT stylesheet with output method=text (step 06); payload must not contain the CDATA terminator or XML 1.0 control characters"
+    },
+    {
+      "tool": "perl",
+      "command": "perl 07_wrap.pl",
+      "source": "apt:perl",
+      "testedVersion": "5.40.1",
+      "notes": "heredoc literal wrapper (step 07)"
+    },
+    {
+      "tool": "valac",
+      "command": "valac -o 08_qr 08_qr.vala",
+      "source": "apt:valac",
+      "testedVersion": "0.56.18",
+      "notes": "compiles the MIDI writer (step 08); payload must be ASCII with LF only"
+    },
+    {
+      "tool": "mono",
+      "command": "mono vendor/local/bin/Vlt.exe /s 08_qr.mid && mono 08_qr.exe",
+      "source": "apt:mono-devel",
+      "testedVersion": "6.14.1",
+      "notes": "runs Vlt.exe (compiles the MIDI into 08_qr.exe) and 08_qr.exe (prints the next source)"
+    },
+    {
+      "tool": "mcs",
+      "command": "mcs --version",
+      "source": "apt:mono-devel",
+      "testedVersion": "6.14.1.0",
+      "notes": "Mono C# compiler used by Vlt.exe /s when producing 08_qr.exe"
+    },
+    {
+      "tool": "Vlt.exe",
+      "command": "mono vendor/local/bin/Vlt.exe /s 08_qr.mid",
+      "source": "vendor:Velato_0_1.zip",
+      "testedVersion": "Velato 0.1 (2009)",
+      "notes": "Velato compiler; extracted by vendor/Makefile to vendor/local/bin/Vlt.exe"
+    },
+    {
+      "tool": "gcc",
+      "command": "gcc --version",
+      "source": "apt:gcc",
+      "testedVersion": "15.2.0",
+      "notes": "build dependency for npiet (vendor/Makefile)"
+    },
+    {
+      "tool": "make",
+      "command": "make --version",
+      "source": "apt:make",
+      "testedVersion": "4.4.1",
+      "notes": "builds vendor/local/bin/npiet and vendor/local/bin/Vlt.exe"
+    },
+    {
+      "tool": "unzip",
+      "command": "unzip -v",
+      "source": "apt:unzip",
+      "testedVersion": "6.00",
+      "notes": "extracts vendor/Velato_0_1.zip to vendor/local/bin"
+    },
+    {
+      "tool": "groff",
+      "command": "groff --version",
+      "source": "apt:groff",
+      "testedVersion": "1.23.0",
+      "notes": "build dependency of npiet (man page HTML target in its default make)"
+    }
+  ]
+}
