@@ -10,8 +10,9 @@
 // time to verify lap 2.
 //
 // Artifacts: steps/<source> holds every hop's program source; run/media keeps
-// 04_qr.png and 08_qr.mid (the two medium carriers) plus the compiled 08_qr
-// and 08_qr.exe; run/report.json records the full result.
+// 04_qr.png and 08_qr.mid (the two medium carriers), 02_qr.pdf (the PostScript
+// page written by gs -sDEVICE=pdfwrite) plus the compiled 08_qr and 08_qr.exe;
+// run/report.json records the full result.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -27,7 +28,7 @@ const mediaDir = path.join(runRoot, 'media');
 
 const STEPS = [
   { key: 'javascript', name: 'JavaScript generator', medium: 'text', tool: 'node', note: 'f.toString() self-source' },
-  { key: 'postscript', name: 'PostScript', medium: 'document', tool: 'gs', note: '( … )print quit' },
+  { key: 'postscript', name: 'PostScript', medium: 'document', tool: 'gs', note: 'print stdout + pdfwrite page' },
   { key: 'ruby', name: 'Ruby', medium: 'text', tool: 'ruby', note: 'heredoc' },
   { key: 'php_piet', name: 'PHP → Piet PNG', medium: 'image', tool: 'php + npiet', note: 'PHP writes PNG, npiet runs it' },
   { key: 'python', name: 'Python 3', medium: 'text', tool: 'python3', note: 'sys.stdout.write' },
@@ -116,6 +117,18 @@ for (let k = 0; k < STEPS.length; k++) {
       heightMatches: png.height === 128
     };
   }
+  if (res.artifacts && res.artifacts.pdf) {
+    const p = res.artifacts.pdf;
+    record.pdfCheck = {
+      header: p.header,
+      eof: p.eof,
+      pages: p.pages,
+      width: p.width,
+      height: p.height,
+      singlePage: p.pages === 1,
+      landscape: p.width === 792 && p.height === 612
+    };
+  }
   if (res.artifacts && res.artifacts.midi) {
     const midi = res.artifacts.midi;
     record.midiCheck = {
@@ -202,6 +215,12 @@ for (const h of hops) {
     console.log('png: ' + p.width + 'x' + p.height + ' (expected ' + p.expectedWidth + 'x' + p.expectedHeight + ')'
       + ' sig=' + (p.signature ? 'ok' : 'bad') + ' ihdr=' + (p.ihdr ? 'ok' : 'bad') + ' iend=' + (p.iend ? 'ok' : 'bad')
       + ' width=' + (p.widthMatches ? 'ok' : 'DIFF') + ' height=' + (p.heightMatches ? 'ok' : 'DIFF'));
+  }
+  if (h.pdfCheck) {
+    const p = h.pdfCheck;
+    console.log('pdf: ' + p.pages + ' page ' + p.width + 'x' + p.height
+      + ' header=' + (p.header ? 'ok' : 'bad') + ' eof=' + (p.eof ? 'ok' : 'bad')
+      + ' single=' + (p.singlePage ? 'ok' : 'DIFF') + ' landscape=' + (p.landscape ? 'ok' : 'DIFF'));
   }
   if (h.midiCheck) {
     const m = h.midiCheck;

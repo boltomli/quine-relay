@@ -75,6 +75,26 @@ export function readPng(buf) {
   return info;
 }
 
+export function readPdf(buf) {
+  const text = buf.toString('latin1');
+  const info = {
+    bytes: buf.length,
+    header: text.slice(0, 5) === '%PDF-',
+    eof: /%%EOF\s*$/.test(text),
+    pages: (text.match(/\/Type\s*\/Page\b/g) || []).length,
+    width: 0,
+    height: 0,
+    mediaBox: ''
+  };
+  const box = text.match(/\/MediaBox\s*\[\s*(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s*\]/);
+  if (box) {
+    info.width = (+box[3]) - (+box[1]);
+    info.height = (+box[4]) - (+box[2]);
+    info.mediaBox = box[0];
+  }
+  return info;
+}
+
 export function readMidi(buf) {
   const info = {
     bytes: buf.length,
@@ -115,6 +135,11 @@ export function execHop(key, inputFile, mediaDir) {
     if (key === 'postscript') {
       const r = run('gs', ['-dNODISPLAY', '-q', inputFile], mediaDir);
       stages.push({ name: 'gs', ms: r.ms });
+      const pdfPath = path.join(mediaDir, '02_qr.pdf');
+      const r2 = run('gs', ['-q', '-dNOPAUSE', '-dBATCH', '-sDEVICE=pdfwrite', '-sOutputFile=' + pdfPath, inputFile], mediaDir);
+      stages.push({ name: 'gs pdfwrite', ms: r2.ms });
+      artifacts.pdf = readPdf(fs.readFileSync(pdfPath));
+      artifacts.pdfFile = pdfPath;
       return { out: r.stdout, stages: stages, artifacts: artifacts };
     }
     if (key === 'ruby') {

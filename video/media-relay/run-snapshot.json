@@ -1,0 +1,340 @@
+{
+  "generatedAt": "2026-12-20T14:32:10.095Z",
+  "ok": true,
+  "order": [
+    "JavaScript generator",
+    "PostScript",
+    "Ruby",
+    "PHP → Piet PNG",
+    "Python 3",
+    "XSLT",
+    "Perl 5",
+    "Vala → MIDI → Velato"
+  ],
+  "generatorBytes": 7905,
+  "totalBytes": 80908,
+  "lap2": {
+    "target": "02_qr.ps",
+    "bytes": 16731,
+    "sha256": "75ed3aef0a71",
+    "stages": [
+      {
+        "name": "node",
+        "ms": 40
+      }
+    ],
+    "match": true
+  },
+  "sizes": [
+    {
+      "key": "javascript",
+      "name": "JavaScript generator",
+      "file": "01_gen.js",
+      "bytes": 7905
+    },
+    {
+      "key": "postscript",
+      "name": "PostScript",
+      "file": "02_qr.ps",
+      "bytes": 16731
+    },
+    {
+      "key": "ruby",
+      "name": "Ruby",
+      "file": "03_wrap.rb",
+      "bytes": 10657
+    },
+    {
+      "key": "php_piet",
+      "name": "PHP → Piet PNG",
+      "file": "04_qr.php",
+      "bytes": 10602
+    },
+    {
+      "key": "python",
+      "name": "Python 3",
+      "file": "05_wrap.py",
+      "bytes": 9242
+    },
+    {
+      "key": "xslt",
+      "name": "XSLT",
+      "file": "06_qr.xslt",
+      "bytes": 8720
+    },
+    {
+      "key": "perl",
+      "name": "Perl 5",
+      "file": "07_wrap.pl",
+      "bytes": 8541
+    },
+    {
+      "key": "vala_velato",
+      "name": "Vala → MIDI → Velato",
+      "file": "08_qr.vala",
+      "bytes": 8510
+    }
+  ],
+  "hops": [
+    {
+      "hop": 1,
+      "key": "javascript",
+      "name": "JavaScript generator",
+      "medium": "text",
+      "tool": "node",
+      "input": "steps/01_gen.js",
+      "prints": "02_qr.ps",
+      "closes": false,
+      "bytes": 16731,
+      "sha256": "75ed3aef0a71",
+      "stages": [
+        {
+          "name": "node",
+          "ms": 41
+        }
+      ],
+      "match": true,
+      "artifacts": {}
+    },
+    {
+      "hop": 2,
+      "key": "postscript",
+      "name": "PostScript",
+      "medium": "document",
+      "tool": "gs",
+      "input": "steps/02_qr.ps",
+      "prints": "03_wrap.rb",
+      "closes": false,
+      "bytes": 10657,
+      "sha256": "072de0acbdd8",
+      "stages": [
+        {
+          "name": "gs",
+          "ms": 36
+        },
+        {
+          "name": "gs pdfwrite",
+          "ms": 32
+        }
+      ],
+      "match": true,
+      "pdfCheck": {
+        "header": true,
+        "eof": true,
+        "pages": 1,
+        "width": 792,
+        "height": 612,
+        "singlePage": true,
+        "landscape": true
+      },
+      "artifacts": {
+        "pdf": {
+          "bytes": 9857,
+          "header": true,
+          "eof": true,
+          "pages": 1,
+          "width": 792,
+          "height": 612,
+          "mediaBox": "/MediaBox [0 0 792 612]"
+        }
+      }
+    },
+    {
+      "hop": 3,
+      "key": "ruby",
+      "name": "Ruby",
+      "medium": "text",
+      "tool": "ruby",
+      "input": "steps/03_wrap.rb",
+      "prints": "04_qr.php",
+      "closes": false,
+      "bytes": 10602,
+      "sha256": "9f237a0551e6",
+      "stages": [
+        {
+          "name": "ruby",
+          "ms": 20
+        }
+      ],
+      "match": true,
+      "artifacts": {}
+    },
+    {
+      "hop": 4,
+      "key": "php_piet",
+      "name": "PHP → Piet PNG",
+      "medium": "image",
+      "tool": "php + npiet",
+      "input": "steps/04_qr.php",
+      "prints": "05_wrap.py",
+      "closes": false,
+      "bytes": 9242,
+      "sha256": "6c922322dbcb",
+      "stages": [
+        {
+          "name": "php",
+          "ms": 1130
+        },
+        {
+          "name": "npiet",
+          "ms": 113
+        }
+      ],
+      "match": true,
+      "pngCheck": {
+        "signature": true,
+        "ihdr": true,
+        "iend": true,
+        "width": 27728,
+        "height": 128,
+        "expectedWidth": 27728,
+        "expectedHeight": 128,
+        "widthMatches": true,
+        "heightMatches": true
+      },
+      "artifacts": {
+        "png": {
+          "bytes": 183348,
+          "signature": true,
+          "ihdr": true,
+          "width": 27728,
+          "height": 128,
+          "bitDepth": 8,
+          "colorType": 2,
+          "idatBytes": 183291,
+          "iend": true
+        }
+      }
+    },
+    {
+      "hop": 5,
+      "key": "python",
+      "name": "Python 3",
+      "medium": "text",
+      "tool": "python3",
+      "input": "steps/05_wrap.py",
+      "prints": "06_qr.xslt",
+      "closes": false,
+      "bytes": 8720,
+      "sha256": "926b6606fc21",
+      "stages": [
+        {
+          "name": "python3",
+          "ms": 5
+        }
+      ],
+      "match": true,
+      "artifacts": {}
+    },
+    {
+      "hop": 6,
+      "key": "xslt",
+      "name": "XSLT",
+      "medium": "document",
+      "tool": "xsltproc",
+      "input": "steps/06_qr.xslt",
+      "prints": "07_wrap.pl",
+      "closes": false,
+      "bytes": 8541,
+      "sha256": "9ac6269a32c3",
+      "stages": [
+        {
+          "name": "xsltproc",
+          "ms": 1
+        }
+      ],
+      "match": true,
+      "artifacts": {}
+    },
+    {
+      "hop": 7,
+      "key": "perl",
+      "name": "Perl 5",
+      "medium": "text",
+      "tool": "perl",
+      "input": "steps/07_wrap.pl",
+      "prints": "08_qr.vala",
+      "closes": false,
+      "bytes": 8510,
+      "sha256": "346c7288b50a",
+      "stages": [
+        {
+          "name": "perl",
+          "ms": 1
+        }
+      ],
+      "match": true,
+      "artifacts": {}
+    },
+    {
+      "hop": 8,
+      "key": "vala_velato",
+      "name": "Vala → MIDI → Velato",
+      "medium": "audio",
+      "tool": "valac + mono",
+      "input": "steps/08_qr.vala",
+      "prints": "01_gen.js",
+      "closes": true,
+      "bytes": 7905,
+      "sha256": "b9d0bb03cf32",
+      "stages": [
+        {
+          "name": "valac",
+          "ms": 53
+        },
+        {
+          "name": "08_qr (MIDI writer)",
+          "ms": 8
+        },
+        {
+          "name": "Vlt.exe /s",
+          "ms": 73
+        },
+        {
+          "name": "08_qr.exe",
+          "ms": 20
+        }
+      ],
+      "match": true,
+      "midiCheck": {
+        "header": true,
+        "format": 0,
+        "tracks": 1,
+        "division": 480,
+        "trackTag": true,
+        "trackBytes": 569164,
+        "expectedTrackBytes": 569164,
+        "trackBytesMatch": true
+      },
+      "artifacts": {
+        "midi": {
+          "bytes": 569186,
+          "header": true,
+          "headerLength": 6,
+          "format": 0,
+          "tracks": 1,
+          "division": 480,
+          "trackTag": true,
+          "trackBytes": 569164
+        }
+      }
+    }
+  ],
+  "media": {
+    "png": {
+      "file": "demo/media-relay/run/media/04_qr.png",
+      "bytes": 183348,
+      "sha256": "05d15f4ef4f61221d75c3d1c2abf9a1e95ac60037797f28eb822a52f96a4616b"
+    },
+    "pdf": {
+      "file": "demo/media-relay/run/media/02_qr.pdf",
+      "bytes": 9857,
+      "sha256": "1b3bcbdcff2cd47ffb8d0cb9e991e615c0d6d3cb6f418400487c17c57241aae5"
+    },
+    "midi": {
+      "file": "demo/media-relay/run/media/08_qr.mid",
+      "bytes": 569186,
+      "sha256": "7750d37a0d55ee8a46a9a904a83143af2f6df8bbb5a94ee60e5dd4e080bd0bc2"
+    }
+  }
+}

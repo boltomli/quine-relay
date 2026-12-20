@@ -1,0 +1,1089 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>换介质接力 · Media Relay — 8 棒花插环 (134s)</title>
+<style>
+  html,body{margin:0;height:100%;background:#05070a;color:#dfe9e5;font-family:Menlo,Consolas,"PingFang SC","Microsoft YaHei",monospace;overflow:hidden}
+  #stage{position:absolute;inset:0 0 62px 0;display:flex;align-items:center;justify-content:center}
+  #c{display:block;max-width:100%;max-height:100%;background:#0B0E11;box-shadow:0 20px 80px rgba(0,0,0,.6)}
+  #ui{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:10px 18px;border-radius:999px;background:rgba(8,12,16,.82);border:1px solid rgba(120,160,175,.22);backdrop-filter:blur(8px);font-size:13px;width:min(980px,94vw);box-sizing:border-box}
+  #ui button{all:unset;cursor:pointer;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(92,255,157,.14);color:#5CFF9D;font-size:13px}
+  #seek{flex:1;accent-color:#5CFF9D}
+  #tc{font-variant-numeric:tabular-nums;min-width:124px;text-align:right;color:#9fd9bf}
+  .hint{color:#6b8794;font-size:12px;white-space:nowrap}
+  body.export{overflow:hidden;background:#000}
+  body.export #stage{position:static;display:block}
+  body.export #c{position:absolute;left:0;top:0;width:1920px;height:1080px;max-width:none;max-height:none;box-shadow:none}
+  body.export #ui{display:none}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c" width="1920" height="1080"></canvas></div>
+<div id="ui"><button id="play" title="播放/暂停 (空格)">❚❚</button><input id="seek" type="range" min="0" max="4199" value="0" step="1"><span id="tc">00.00 / 140.00</span><span class="hint">空格播放/暂停 · 拖动逐帧查看</span></div>
+<script src="data.js"></script>
+<script>
+'use strict';
+(function(){
+const EXPORT = new URLSearchParams(location.search).has('export');
+if(EXPORT) document.body.classList.add('export');
+const D = window.MR;
+const W = 1920, H = 1080, FPS = D.fps, DUR = D.duration, TOTAL = Math.round(FPS * DUR);
+const MONO = '"SF Mono","Menlo","Consolas","Courier New",monospace';
+const ZH = '"PingFang SC","Microsoft YaHei","Microsoft YaHei UI",sans-serif';
+const COL = {
+  bg:'#0B0E11', mint:'#5CFF9D', amber:'#FFB454', cyan:'#6CC7FF', pink:'#FF7D9C',
+  violet:'#B79CFF', text:'#EAF5F0', dim:'#8FA6AF', faint:'#566B74'
+};
+const CHAPTERS = D.chapters;
+const CUES = D.cues;
+const MEDIUM = {
+  text: { c: COL.mint, zh: '文本' },
+  document: { c: COL.cyan, zh: '文档' },
+  image: { c: COL.amber, zh: '图片' },
+  audio: { c: COL.violet, zh: '音频' }
+};
+const NOTE_NAMES = ['C4','C#4','D4','D#4','E4','F4','F#4','G4','G#4','A4','A#4','B4'];
+function pitchColor(p, a){
+  const h = (p * 30 + 8) % 360;
+  return 'hsla(' + h + ',88%,64%,' + (a === undefined ? 1 : a) + ')';
+}
+
+// ---------- math ----------
+const clamp = function(x,a,b){ if(a===undefined)a=0; if(b===undefined)b=1; return Math.max(a,Math.min(b,x)); };
+const smooth = function(a,b,x){ const t=clamp((x-a)/(b-a)); return t*t*(3-2*t); };
+const easeOutCubic = function(t){ t=clamp(t); return 1-Math.pow(1-t,3); };
+const easeInOutCubic = function(t){ t=clamp(t); return t<0.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2; };
+const mulberry32 = function(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; };
+const fmtInt = function(n){ return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
+const hexA = function(hex,a){
+  const h=hex.replace('#',''); const n=parseInt(h,16);
+  return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+(a===undefined?1:a)+')';
+};
+
+// ---------- canvas ----------
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let bgCanvas = null;
+let PNG_IMG = null;
+let PDF_IMG = null;
+const DUST = [];
+(function(){
+  const rnd = mulberry32(20261221);
+  for(let i=0;i<90;i++) DUST.push({x:rnd()*W, y:rnd()*H, r:0.7+rnd()*1.7, sp:4+rnd()*12, a:0.05+rnd()*0.14, ph:rnd()*6.28});
+})();
+
+function rr(x,y,w,h,r){
+  ctx.beginPath();
+  if(Array.isArray(r)) ctx.roundRect(x,y,w,h,r);
+  else ctx.roundRect(x,y,w,h,r===undefined?12:r);
+}
+function txt(s,x,y,o){
+  o=o||{};
+  ctx.save();
+  ctx.font=(o.w||400)+' '+o.s+'px '+(o.f||MONO);
+  ctx.letterSpacing=(o.ls||0)+'px';
+  ctx.textAlign=o.a||'left';
+  ctx.textBaseline=o.b||'alphabetic';
+  ctx.fillStyle=o.c||'#fff';
+  if(o.glow){ ctx.shadowColor=o.glow.c; ctx.shadowBlur=o.glow.b; }
+  ctx.fillText(s,x,y);
+  ctx.restore();
+}
+function meas(s,o){
+  o=o||{};
+  ctx.save();
+  ctx.font=(o.w||400)+' '+(o.s||20)+'px '+(o.f||MONO);
+  ctx.letterSpacing=(o.ls||0)+'px';
+  const w=ctx.measureText(s).width;
+  ctx.restore();
+  return w;
+}
+function fit(s,maxW,o){
+  o=Object.assign({},o);
+  if(meas(s,o)<=maxW) return s;
+  let out=String(s);
+  while(out.length>1 && meas(out+'…',o)>maxW) out=out.slice(0,-1);
+  return out+'…';
+}
+function card(x,y,w,h,o){
+  o=o||{};
+  ctx.save();
+  if(o.alpha!==undefined) ctx.globalAlpha*=o.alpha;
+  if(o.shadow){ ctx.shadowColor='rgba(0,0,0,0.55)'; ctx.shadowBlur=o.shadow; ctx.shadowOffsetY=o.shadowOffsetY===undefined?10:o.shadowOffsetY; }
+  rr(x,y,w,h,o.r===undefined?18:o.r);
+  const g=ctx.createLinearGradient(0,y,0,y+h);
+  g.addColorStop(0,o.fill0||'rgba(19,28,34,0.94)');
+  g.addColorStop(1,o.fill1||'rgba(12,18,22,0.94)');
+  ctx.fillStyle=g; ctx.fill();
+  ctx.shadowColor='transparent'; ctx.shadowBlur=0; ctx.shadowOffsetY=0;
+  ctx.lineWidth=o.lw||1.5;
+  ctx.strokeStyle=o.stroke||'rgba(130,170,180,0.20)';
+  ctx.stroke();
+  if(o.accent){ ctx.fillStyle=o.accent; ctx.fillRect(x+22,y,72,3); }
+  ctx.restore();
+}
+function pill(text,x,y,o){
+  o=o||{};
+  const s=o.s||18, w=o.w||600, f=o.f||(o.zh?ZH:MONO), padX=o.px===undefined?14:o.px, h=o.h||Math.round(s*1.75);
+  const tw=meas(text,{s:s,w:w,f:f});
+  const ww=tw+padX*2;
+  const a=o.a===undefined?1:o.a;
+  ctx.save(); ctx.globalAlpha*=a;
+  ctx.fillStyle=o.bg||hexA(o.c||COL.mint,0.12);
+  rr(x,y,ww,h,h/2); ctx.fill();
+  ctx.strokeStyle=o.stroke||hexA(o.c||COL.mint,0.48); ctx.lineWidth=1.2; ctx.stroke();
+  txt(text,x+padX,y+h/2+s*0.35,{s:s,w:w,f:f,c:o.c||COL.mint});
+  ctx.restore();
+  return ww;
+}
+function chapterAt(t){
+  for(let i=CHAPTERS.length-1;i>=0;i--) if(t>=CHAPTERS[i].a) return {i:i,c:CHAPTERS[i]};
+  return {i:0,c:CHAPTERS[0]};
+}
+function drawChrome(t){
+  const a=smooth(0.15,0.5,t);
+  if(a<=0.002) return;
+  ctx.save(); ctx.globalAlpha=a;
+  ctx.fillStyle=COL.mint; ctx.fillRect(72,56,8,8);
+  txt('MEDIA RELAY — 8 HOPS · TEXT ↔ DOCUMENT / IMAGE / AUDIO', 94, 67, {s:20,w:600,c:'rgba(160,195,205,0.66)',ls:2.5});
+  const ch=chapterAt(t);
+  txt(ch.c.id+' · '+ch.c.name, 1824, 46, {s:19,w:600,a:'right',c:'rgba(175,205,210,0.82)',ls:1.5,f:ZH});
+  const gap=5, usable=380-gap*(CHAPTERS.length-1);
+  let px=1824-380;
+  for(let i=0;i<CHAPTERS.length;i++){
+    const c=CHAPTERS[i];
+    const w=usable*((c.b-c.a)/DUR);
+    ctx.fillStyle='rgba(140,180,190,0.18)';
+    rr(px,62,w,5,2.5); ctx.fill();
+    const p=clamp((t-c.a)/(c.b-c.a),0,1);
+    if(p>0){ ctx.fillStyle=i===ch.i?COL.mint:'rgba(92,255,157,0.55)'; rr(px,62,Math.max(2,w*p),5,2.5); ctx.fill(); }
+    px+=w+gap;
+  }
+  ctx.restore();
+}
+function drawCurtain(t){
+  let a=0;
+  if(t<0.5) a=Math.max(a,1-smooth(0,0.5,t));
+  for(const c of CHAPTERS){
+    if(c.a<=0) continue;
+    if(t>=c.a-0.02 && t<c.a+0.36) a=Math.max(a,1-smooth(c.a-0.02,c.a+0.36,t));
+    if(t>c.b-0.30 && t<=c.b+0.02) a=Math.max(a,smooth(c.b-0.30,c.b,t));
+  }
+  if(t>DUR-0.9) a=Math.max(a,smooth(DUR-0.9,DUR,t));
+  if(a>0.002){ ctx.save(); ctx.fillStyle='rgba(5,7,9,'+a.toFixed(3)+')'; ctx.fillRect(0,0,W,H); ctx.restore(); }
+}
+function subhead(kicker,title,t,t0,accent){
+  const a=smooth(t0+0.02,t0+0.38,t);
+  if(a<=0.002) return;
+  const dy=(1-easeOutCubic((t-t0-0.02)/0.55))*22;
+  txt(kicker,96,148+dy,{s:22,w:600,c:hexA(accent||COL.mint,a),ls:3});
+  txt(title,96,206+dy,{s:54,w:700,f:ZH,c:hexA('#F4F9F7',a)});
+  ctx.save(); ctx.globalAlpha=a; ctx.fillStyle=accent||COL.mint; ctx.fillRect(96,228+dy,72,4); ctx.restore();
+}
+function drawSubs(t){
+  let active=null, bandA=0;
+  for(let i=0;i<D.subs.length;i++){
+    const s=D.subs[i];
+    if(t<s.a || t>s.b) continue;
+    let a=1;
+    if(t<s.a+0.22) a=smooth(s.a,s.a+0.22,t);
+    else if(t>s.b-0.22) a=1-smooth(s.b-0.22,s.b,t);
+    if(a<=0.002) continue;
+    active={s:s,a:a}; if(a>bandA) bandA=a;
+  }
+  if(!active) return;
+  const lines=active.s.zh.split('\n').slice(0,2);
+  let size=50;
+  while(size>38 && Math.max.apply(null,lines.map(function(l){ return meas(l,{s:size,w:600,f:ZH}); }))>1720) size-=2;
+  if(bandA>0.002){
+    ctx.save(); ctx.globalAlpha=bandA;
+    const top=lines.length>1?848:884;
+    const g=ctx.createLinearGradient(0,top,0,H);
+    g.addColorStop(0,'rgba(7,10,13,0)'); g.addColorStop(0.42,'rgba(7,10,13,0.68)'); g.addColorStop(1,'rgba(7,10,13,0.94)');
+    ctx.fillStyle=g; ctx.fillRect(0,top,W,H-top);
+    ctx.restore();
+  }
+  ctx.save(); ctx.globalAlpha=active.a;
+  if(lines.length===1){
+    txt(lines[0],W/2,1002,{w:600,s:size,f:ZH,a:'center',c:'#F4F9F7',glow:{c:'rgba(0,0,0,0.85)',b:12}});
+  }else{
+    txt(lines[0],W/2,956,{w:600,s:size,f:ZH,a:'center',c:'#F4F9F7',glow:{c:'rgba(0,0,0,0.85)',b:12}});
+    txt(lines[1],W/2,956+Math.round(size*1.44),{w:600,s:size,f:ZH,a:'center',c:'#F4F9F7',glow:{c:'rgba(0,0,0,0.85)',b:12}});
+  }
+  ctx.restore();
+}
+
+// ---------- background ----------
+function buildBackground(){
+  bgCanvas=document.createElement('canvas'); bgCanvas.width=W; bgCanvas.height=H;
+  const b=bgCanvas.getContext('2d');
+  const g=b.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#0C1115'); g.addColorStop(0.55,'#0A0E12'); g.addColorStop(1,'#07090C');
+  b.fillStyle=g; b.fillRect(0,0,W,H);
+  const rg=b.createRadialGradient(W*0.78,H*0.18,20,W*0.78,H*0.18,900);
+  rg.addColorStop(0,'rgba(255,180,84,0.06)'); rg.addColorStop(0.5,'rgba(108,199,255,0.035)'); rg.addColorStop(1,'rgba(0,0,0,0)');
+  b.fillStyle=rg; b.fillRect(0,0,W,H);
+  b.strokeStyle='rgba(120,160,175,0.035)'; b.lineWidth=1;
+  for(let x=0;x<=W;x+=80){ b.beginPath(); b.moveTo(x,0); b.lineTo(x,H); b.stroke(); }
+  for(let y=0;y<=H;y+=80){ b.beginPath(); b.moveTo(0,y); b.lineTo(W,y); b.stroke(); }
+}
+function drawDust(t){
+  ctx.save();
+  for(const d of DUST){
+    const y=(d.y + t*d.sp) % (H+40) - 20;
+    ctx.fillStyle='rgba(170,230,210,'+(d.a*(0.65+0.35*Math.sin(t*0.7+d.ph))).toFixed(3)+')';
+    ctx.beginPath(); ctx.arc(d.x,y,d.r,0,Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+// ---------- shared: 8-node ring ----------
+function ringPos(k,cx,cy,R){
+  const ang=-Math.PI/2 + k/8*Math.PI*2;
+  return {x:cx+Math.cos(ang)*R, y:cy+Math.sin(ang)*R, ang:ang};
+}
+function drawRing8(cx,cy,R,t,o){
+  o=o||{};
+  const litBase=o.litBase===undefined?-99:o.litBase;
+  const litStep=o.litStep===undefined?0:o.litStep;
+  const labelAlpha=o.labelAlpha===undefined?1:o.labelAlpha;
+  const scale=o.scale||1;
+  // links
+  for(let k=0;k<8;k++){
+    const a=ringPos(k,cx,cy,R), b=ringPos((k+1)%8,cx,cy,R);
+    const la=smooth(litBase+(k+1)*litStep, litBase+(k+1)*litStep+0.35, t);
+    const active=litStep>0 ? la : 1;
+    if(active<=0.002) continue;
+    ctx.save(); ctx.globalAlpha=active*labelAlpha;
+    ctx.strokeStyle=k===7?hexA(COL.amber,0.62):'rgba(120,190,175,0.26)';
+    ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+    ctx.restore();
+  }
+  if(o.flow && t>o.flow){
+    const hop=Math.floor((t-o.flow)/0.46)%8;
+    const a=ringPos(hop,cx,cy,R), b=ringPos((hop+1)%8,cx,cy,R);
+    const p=clamp(((t-o.flow)%0.46)/0.46,0,1);
+    const mx=a.x+(b.x-a.x)*p, my=a.y+(b.y-a.y)*p;
+    ctx.save();
+    ctx.strokeStyle='rgba(92,255,157,0.40)'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+    ctx.fillStyle=COL.mint; ctx.shadowColor='rgba(92,255,157,0.9)'; ctx.shadowBlur=18;
+    ctx.beginPath(); ctx.arc(mx,my,7*scale,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+  for(let k=0;k<8;k++){
+    const h=D.hops[k];
+    const p=ringPos(k,cx,cy,R);
+    const mc=MEDIUM[h.medium].c;
+    const lit=litStep>0 ? smooth(litBase+k*litStep, litBase+k*litStep+0.35, t) : 1;
+    const nr=30*scale;
+    ctx.save(); ctx.globalAlpha=labelAlpha*(litStep>0 ? (0.25+0.75*lit) : 1);
+    const pulse=0.5+0.5*Math.sin(t*2.0+k*0.8);
+    ctx.fillStyle=hexA(mc,0.18+0.10*lit); ctx.beginPath(); ctx.arc(p.x,p.y,nr,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle=hexA(mc,0.62+0.30*pulse); ctx.lineWidth=2.4; ctx.stroke();
+    txt(String(k+1).padStart(2,'0'),p.x,p.y+6*scale,{s:18*scale,w:700,a:'center',c:lit>0.5?'#F4F9F7':hexA('#EAF5F0',0.7)});
+    const lx=cx+Math.cos(p.ang)*(R+44*scale), ly=cy+Math.sin(p.ang)*(R+44*scale);
+    const cosv=Math.cos(p.ang), sinv=Math.sin(p.ang);
+    const align=cosv>0.25?'left':(cosv<-0.25?'right':'center');
+    const ny=ly+(sinv>0.5?20:(sinv<-0.5?-10:6));
+    txt(h.short,lx,ny,{s:16*scale,w:600,a:align,c:hexA('#EAF5F0',0.94)});
+    txt(MEDIUM[h.medium].zh+' · '+fmtInt(h.sourceBytes)+' B',lx,ny+22*scale,{s:13*scale,w:500,a:align,c:hexA(mc,0.88),f:ZH});
+    ctx.restore();
+  }
+}
+
+// ---------- C0: cold open on the Piet PNG ----------
+function sceneC0(t){
+  if(t>=18.05) return;
+  const C=CUES.C0;
+  const aImg=smooth(C.img,C.img+0.5,t);
+  const outImg=1-smooth(C.cmd-0.35,C.cmd+0.1,t);
+  if(aImg>0.002 && outImg>0.002){
+    ctx.save(); ctx.globalAlpha=aImg*outImg;
+    const zoomA=smooth(C.zoom,C.zoom+0.5,t);
+    // whole strip
+    const stripY=430-156*zoomA;
+    const stripX=120+30*zoomA;
+    const stripW=1680-60*zoomA;
+    const stripH=Math.max(12,Math.round(stripW*D.media.pngHeight/D.media.pngWidth));
+    txt('04_qr.png · '+D.media.pngWidth+' × '+D.media.pngHeight+' · '+fmtInt(D.media.pngBytes)+' B · 整图',stripX,stripY-20,{s:21,w:600,c:COL.amber,ls:0.5});
+    ctx.save();
+    ctx.strokeStyle=hexA(COL.amber,0.45); ctx.lineWidth=1.2;
+    rr(stripX-3,stripY-3,stripW+6,stripH+6,4); ctx.stroke();
+    ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
+    ctx.drawImage(PNG_IMG,stripX,stripY,stripW,stripH);
+    ctx.restore();
+    if(zoomA>0.002){
+      // crop window on the strip (source x 0..480)
+      const frac=480/D.media.pngWidth;
+      ctx.save(); ctx.globalAlpha=zoomA;
+      ctx.fillStyle='rgba(255,180,84,0.18)'; ctx.fillRect(stripX,stripY-3,Math.max(8,stripW*frac),stripH+6);
+      ctx.strokeStyle=hexA(COL.amber,0.95); ctx.lineWidth=1.6; ctx.strokeRect(stripX,stripY-3,Math.max(8,stripW*frac),stripH+6);
+      ctx.restore();
+      const za=smooth(C.zoom+0.05,C.zoom+0.55,t);
+      // zoom panel
+      const zx=240, zy2=344, zw=1440, zh=384;
+      ctx.save(); ctx.globalAlpha=zoomA*za;
+      txt('放大 480 像素 × 128 行（160 个字节列，3 倍最近邻）',zx,zy2-14,{s:19,w:600,c:'rgba(190,215,210,0.86)',f:ZH});
+      ctx.fillStyle='#05070a'; rr(zx-4,zy2-4,zw+8,zh+8,8); ctx.fill();
+      ctx.imageSmoothingEnabled=false;
+      ctx.drawImage(PNG_IMG,0,0,480,128,zx,zy2,zw,zh);
+      ctx.clearRect(0,0,0,0);
+      ctx.strokeStyle=hexA(COL.amber,0.42); ctx.lineWidth=1.4; rr(zx-4,zy2-4,zw+8,zh+8,8); ctx.stroke();
+      ctx.restore();
+      // side callouts
+      const ca=smooth(C.zoom+0.6,C.zoom+1.0,t);
+      if(ca>0.002){
+        ctx.save(); ctx.globalAlpha=ca;
+        txt('每列',120,zy2+150,{s:20,w:600,c:COL.mint,f:ZH});
+        txt('3 px',120,zy2+182,{s:26,w:700,c:COL.mint});
+        txt('宽',120,zy2+212,{s:20,w:600,c:COL.mint,f:ZH});
+        txt('列高',1712,zy2+150,{s:20,w:600,c:COL.amber,f:ZH});
+        txt('= 字节',1712,zy2+182,{s:24,w:700,c:COL.amber,f:ZH});
+        txt('10–126',1712,zy2+212,{s:20,w:600,c:COL.amber});
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+  // terminal phase
+  const termA=smooth(C.cmd,C.cmd+0.4,t)*(1-smooth(C.ring-0.4,C.ring+0.05,t));
+  if(termA>0.002){
+    ctx.save(); ctx.globalAlpha=termA;
+    card(170,236,1580,560,{r:18,accent:COL.mint,stroke:'rgba(92,255,157,0.24)',shadow:22});
+    txt('终端 · 第 4 棒（图片）',206,286,{s:22,w:600,c:'rgba(160,195,200,0.82)',ls:1.5,f:ZH});
+    const cmd='$ npiet 04_qr.png';
+    const typed=Math.min(cmd.length,Math.max(0,Math.floor((t-C.cmd-0.1)*34)));
+    txt(cmd.slice(0,typed),210,354,{s:30,w:600,c:'#F1F8F5'});
+    if(Math.floor(t*2)%2===0 && typed<cmd.length) txt('▌',210+meas(cmd.slice(0,typed),{s:30,w:600}),354,{s:30,w:600,c:COL.mint});
+    const outA=smooth(C.out,C.out+0.35,t);
+    if(outA>0.002){
+      ctx.save(); ctx.globalAlpha=outA;
+      ctx.fillStyle='rgba(8,12,15,0.72)'; rr(206,392,1508,300,12); ctx.fill();
+      ctx.strokeStyle='rgba(130,170,180,0.18)'; ctx.lineWidth=1.2; rr(206,392,1508,300,12); ctx.stroke();
+      const lines=D.snippets.py.split('\n');
+      for(let i=0;i<lines.length;i++){
+        const la=smooth(C.out+i*0.22,C.out+i*0.22+0.3,t);
+        if(la<=0.002) continue;
+        ctx.save(); ctx.globalAlpha=outA*la;
+        txt(fit(lines[i],1460,{s:22,w:500}),230,440+i*44,{s:22,w:500,c:i===0?'#F1F8F5':'rgba(206,228,222,0.90)'});
+        ctx.restore();
+      }
+      const moreA=smooth(C.out+1.1,C.out+1.5,t);
+      if(moreA>0.002){
+        ctx.save(); ctx.globalAlpha=outA*moreA;
+        txt('…这一行后面还有 '+fmtInt(D.snippets.pyExtra)+' 个字符，全是转义后的 XSLT 源码',230,528,{s:18,w:500,c:'rgba(140,175,185,0.82)',f:ZH});
+        ctx.restore();
+      }
+      const meta=['→ 05_wrap.py',fmtInt(D.hops[3].bytes)+' B','sha256 '+D.hops[3].sha256,'逐字节一致 OK'];
+      let mx=230;
+      const metaA=smooth(C.out+0.9,C.out+1.3,t);
+      if(metaA>0.002){
+        ctx.save(); ctx.globalAlpha=outA*metaA;
+        for(let i=0;i<meta.length;i++){
+          const c=i===0?COL.mint:(i===3?COL.mint:COL.amber);
+          mx+=pill(meta[i],mx,636,{s:20,c:c,px:14,h:40,f:i===0?ZH:MONO,w:600})+12;
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  // ring + title
+  const ringA=smooth(C.ring,C.ring+0.5,t);
+  if(ringA>0.002){
+    ctx.save(); ctx.globalAlpha=ringA;
+    const dy=(1-easeOutCubic((t-C.ring)/0.6))*22;
+    txt('QUINE RELAY · REMIX 02',960,138+dy,{s:23,w:600,a:'center',c:'rgba(160,205,195,0.82)',ls:4});
+    txt('换介质接力 · Media Relay',960,224+dy,{s:74,w:700,a:'center',c:'#F4F9F7',f:ZH,glow:{c:'rgba(255,180,84,0.26)',b:26}});
+    const chips=[['8 棒花插环',COL.amber],['4 类介质',COL.cyan],['逐字节闭合',COL.mint]];
+    const ws=chips.map(function(c){ return meas(c[0],{s:22,w:600,f:ZH})+34; });
+    const tot=ws.reduce(function(x,y){return x+y;},0)+2*18;
+    let px=960-tot/2;
+    for(let i=0;i<chips.length;i++){
+      const ca=smooth(C.ring+0.25+i*0.16,C.ring+0.55+i*0.16,t);
+      if(ca>0.002){ ctx.save(); ctx.globalAlpha=ringA*ca; pill(chips[i][0],px,258,{s:22,c:chips[i][1],px:17,h:46,f:ZH,w:600}); ctx.restore(); }
+      px+=ws[i]+18;
+    }
+    drawRing8(960,578,166,t,{litBase:C.ring+0.15,litStep:0.26,flow:C.ring+2.6,labelAlpha:ringA,scale:0.96});
+    txt('8 棒花插环',960,578-18,{s:20,w:600,a:'center',c:'rgba(150,195,190,0.80)',ls:1.5,f:ZH});
+    txt(fmtInt(D.meta.generatorBytes)+' B 生成器',960,578+26,{s:32,w:700,a:'center',c:COL.amber});
+    txt('文本 ↔ 文档 / 图片 / 音频',960,578+58,{s:16,w:500,a:'center',c:'rgba(140,180,185,0.72)',f:ZH});
+    ctx.restore();
+  }
+}
+
+// ---------- C1: medium nodes already in code-gen.rb ----------
+function sceneC1(t){
+  if(t<18.0 || t>=34.05) return;
+  const C=CUES.C1;
+  subhead('01 / 介质盘点','四类介质，原版 code-gen.rb 里本来就各有一棒',t,18.0,COL.amber);
+  const ca=smooth(18.15,18.55,t);
+  if(ca<=0.002) return;
+  ctx.save(); ctx.globalAlpha=ca;
+  card(90,256,1740,566,{r:18,accent:COL.amber,stroke:'rgba(255,180,84,0.24)',shadow:20});
+  const cols=[
+    {k:'介质',x:124},{k:'CodeGen 类',x:246},{k:'源码位置',x:520},{k:'执行命令',x:770},{k:'要点',x:1260},{k:'定位',x:1640}
+  ];
+  for(const c of cols) txt(c.k,c.x,306,{s:17,w:600,c:'rgba(150,185,195,0.80)',f:ZH});
+  ctx.save(); ctx.globalAlpha=ca*0.18; ctx.fillStyle='#90b0b8'; ctx.fillRect(116,320,1688,1.5); ctx.restore();
+  const rowY=[384,478,572,666];
+  for(let i=0;i<D.codegen.length;i++){
+    const r=D.codegen[i];
+    const ra=smooth(C.row+i*C.step, C.row+i*C.step+0.32, t);
+    if(ra<=0.002) continue;
+    const y=rowY[i];
+    const accent=r.active?COL.amber:COL.dim;
+    ctx.save(); ctx.globalAlpha=ca*ra*(r.active?1:0.72);
+    ctx.fillStyle=r.active?'rgba(255,180,84,0.055)':'rgba(140,170,180,0.035)';
+    rr(112,y-44,1696,66,12); ctx.fill();
+    ctx.strokeStyle=r.active?hexA(COL.amber,0.26):'rgba(140,170,180,0.14)'; ctx.lineWidth=1.2; rr(112,y-44,1696,66,12); ctx.stroke();
+    pill(r.kind,126,y-6,{s:16,c:accent,px:12,h:34,f:ZH,w:600});
+    txt(r.name,246,y,{s:25,w:700,c:r.active?'#F1F8F5':'rgba(220,235,230,0.78)'});
+    txt(r.source,520,y,{s:19,w:600,c:r.active?COL.cyan:'rgba(140,180,190,0.72)'});
+    txt(fit(r.exec,470,{s:18,w:500}),770,y,{s:18,w:500,c:'rgba(210,230,226,0.90)'});
+    txt(fit(r.detail,350,{s:17,w:500,f:ZH}),1260,y,{s:17,w:500,c:'rgba(190,212,208,0.86)',f:ZH});
+    txt(r.role,1640,y,{s:17,w:600,c:r.active?COL.mint:COL.dim,f:ZH});
+    ctx.restore();
+  }
+  const noteA=smooth(C.note,C.note+0.5,t);
+  if(noteA>0.002){
+    ctx.save(); ctx.globalAlpha=ca*noteA;
+    txt('四类介质各出一棒：文档 2 棒、图片 1 棒、音频 1 棒；与 4 棒文本交替成环',124,752,{s:19,w:500,c:'rgba(190,215,210,0.86)',f:ZH});
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+// ---------- C2: 8-hop ring + sizes ----------
+function sceneC2(t){
+  if(t<34.0 || t>=50.05) return;
+  const C=CUES.C2;
+  subhead('02 / 8 棒花插环','文本 ↔ 介质交替，8 棒闭合成环',t,34.0,COL.cyan);
+  const ca=smooth(34.12,34.5,t);
+  if(ca<=0.002) return;
+  ctx.save(); ctx.globalAlpha=ca;
+  card(90,256,980,566,{r:18,accent:COL.cyan,stroke:'rgba(108,199,255,0.24)',shadow:20});
+  txt('8 棒源码（8 个独立文件）',124,310,{s:22,w:700,c:'#F1F8F5',f:ZH});
+  for(let i=0;i<D.hops.length;i++){
+    const h=D.hops[i];
+    const ra=smooth(C.row+i*C.step, C.row+i*C.step+0.28, t);
+    if(ra<=0.002) continue;
+    const y=366+i*50;
+    const mc=MEDIUM[h.medium].c;
+    ctx.save(); ctx.globalAlpha=ca*ra;
+    if(i%2===0){ ctx.fillStyle='rgba(188,216,208,0.05)'; ctx.fillRect(112,y-24,936,42); }
+    txt(String(h.hop).padStart(2,'0'),124,y,{s:19,w:600,c:'rgba(150,185,195,0.82)'});
+    pill(h.mediumZh,166,y-15,{s:15,c:mc,px:10,h:28,f:ZH,w:600});
+    txt(h.zh,270,y,{s:21,w:700,c:'#EFF8F4',f:h.key==='javascript'?ZH:MONO});
+    txt(h.file,590,y,{s:16,w:500,c:'rgba(155,190,198,0.82)'});
+    txt(fmtInt(h.sourceBytes)+' B',940,y,{s:19,w:600,a:'right',c:'rgba(220,240,232,0.92)'});
+    ctx.restore();
+  }
+  const totA=smooth(C.row+8*C.step, C.row+8*C.step+0.35,t);
+  if(totA>0.002){
+    ctx.save(); ctx.globalAlpha=ca*totA;
+    ctx.save(); ctx.globalAlpha=ca*totA*0.18; ctx.fillStyle='#90b0b8'; ctx.fillRect(116,778,936,1.5); ctx.restore();
+    txt('合计',124,806,{s:20,w:700,c:'#F1F8F5',f:ZH});
+    txt(fmtInt(D.meta.totalBytes)+' B',940,806,{s:22,w:700,a:'right',c:COL.amber});
+    txt('（'+fmtInt(D.meta.sourceMin)+'–'+fmtInt(D.meta.sourceMax)+' B / 棒 · 生成器 '+fmtInt(D.meta.generatorBytes)+' B）',270,806,{s:16,w:500,c:'rgba(160,190,198,0.82)',f:ZH});
+    ctx.restore();
+  }
+  ctx.restore();
+  const ringA=smooth(34.3,34.8,t);
+  if(ringA>0.002){
+    ctx.save(); ctx.globalAlpha=ringA;
+    drawRing8(1462,512,182,t,{litBase:C.ring,litStep:0.22,flow:38.2,labelAlpha:ringA,scale:0.94});
+    txt('8 棒花插环',1462,498,{s:19,w:600,a:'center',c:'rgba(150,195,190,0.80)',ls:1.5});
+    txt(fmtInt(D.meta.generatorBytes)+' B',1462,536,{s:30,w:700,a:'center',c:COL.amber});
+    txt('f.toString() 自打印',1462,566,{s:15,w:500,a:'center',c:'rgba(140,180,185,0.74)'});
+    ctx.restore();
+  }
+}
+
+// ---------- hop table helper (C3 / C4 / C5) ----------
+function drawHopTable(rows, y0, t, t0, step, o){
+  o=o||{};
+  const rowH=o.rowH||50;
+  for(let i=0;i<rows.length;i++){
+    const h=rows[i];
+    const ra=smooth(t0+i*step, t0+i*step+0.26, t);
+    if(ra<=0.002) continue;
+    const y=y0+i*rowH;
+    const mc=MEDIUM[h.medium].c;
+    ctx.save(); ctx.globalAlpha=ra;
+    if(h.closes){
+      ctx.fillStyle='rgba(255,180,84,0.075)'; rr(110,y-30,1700,44,10); ctx.fill();
+      ctx.strokeStyle=hexA(COL.amber,0.35); ctx.lineWidth=1.2; rr(110,y-30,1700,44,10); ctx.stroke();
+    } else if(i%2===0){
+      ctx.fillStyle='rgba(188,216,208,0.045)'; ctx.fillRect(116,y-27,1688,38);
+    }
+    txt(String(h.hop).padStart(2,'0'),126,y,{s:18,w:600,c:'rgba(150,185,195,0.82)'});
+    pill(h.mediumZh,176,y-16,{s:14,c:mc,px:10,h:27,f:ZH,w:600});
+    txt(h.short,272,y,{s:20,w:700,c:'#EFF8F4',f:(h.key==='javascript'||h.key==='php_piet'||h.key==='vala_velato')?ZH:MONO});
+    txt(h.tool,520,y,{s:15,w:500,c:'rgba(160,190,200,0.80)'});
+    const runTxt=h.file+' → '+h.prints+(h.closes?'  ↺':'');
+    txt(fit(runTxt,500,{s:15,w:500}),760,y,{s:15,w:500,c:h.closes?hexA(COL.amber,0.95):'rgba(190,215,210,0.86)'});
+    txt(fmtInt(h.bytes),1290,y,{s:18,w:600,a:'right',c:'rgba(220,240,232,0.92)'});
+    txt(h.sha256,1350,y,{s:17,w:500,c:'rgba(160,195,200,0.86)'});
+    txt(h.ms+' ms',1560,y,{s:15,w:500,c:'rgba(150,185,195,0.74)'});
+    txt('OK',1720,y,{s:18,w:700,c:COL.mint});
+    ctx.restore();
+  }
+}
+const HOP_COLS = [
+  {k:'#',x:126},{k:'介质',x:176},{k:'棒',x:272},{k:'执行命令',x:520},{k:'运行 → 打印',x:760},
+  {k:'字节',x:1290,a:'right'},{k:'sha256',x:1350},{k:'耗时',x:1560},{k:'结果',x:1720}
+];
+function drawHopHead(t, t0){
+  const a=smooth(t0, t0+0.35, t);
+  if(a<=0.002) return;
+  ctx.save(); ctx.globalAlpha=a;
+  for(const c of HOP_COLS) txt(c.k,c.x,312,{s:17,w:600,a:c.a||'left',c:'rgba(150,185,195,0.80)',f:ZH});
+  ctx.globalAlpha=a*0.18; ctx.fillStyle='#90b0b8'; ctx.fillRect(116,326,1688,1.5);
+  ctx.restore();
+}
+
+// ---------- C3: measured first half + Piet PNG ----------
+function sceneC3(t){
+  if(t<50.0 || t>=80.05) return;
+  const C=CUES.C3;
+  subhead('03 / 实测 01–04','前四棒：JS → PostScript → Ruby → Piet PNG',t,50.0,COL.mint);
+  const tableA=smooth(50.15,50.5,t)*(1-smooth(C.detail-0.35,C.detail-0.02,t));
+  if(tableA>0.002){
+    ctx.save(); ctx.globalAlpha=tableA;
+    card(90,256,1740,308,{r:18,accent:COL.mint,stroke:'rgba(92,255,157,0.22)',shadow:20});
+    drawHopHead(t, 50.3);
+    drawHopTable(D.hops.slice(0,4), 358, t, C.row, C.step, {rowH:50});
+    ctx.restore();
+  }
+  // 02 detail: the PostScript document and the page gs prints from it
+  const detailA=smooth(C.detail,C.detail+0.4,t)*(1-smooth(C.img-0.35,C.img-0.02,t));
+  if(detailA>0.002){
+    const r2=D.hops[1], r3=D.hops[2], pdf=D.media.pdf;
+    const gsMs=r2.stages[0].ms, pdfMs=r2.stages[1].ms;
+    ctx.save(); ctx.globalAlpha=detailA;
+    card(90,262,620,560,{r:18,accent:COL.cyan,stroke:'rgba(108,199,255,0.24)',shadow:20});
+    txt('第 02 棒 · PostScript · gs',126,316,{s:25,w:700,c:'#F1F8F5',f:ZH});
+    pill('文档',126,338,{s:15,c:COL.cyan,px:12,h:30,f:ZH,w:600});
+    txt('同一份 02_qr.ps，两个 device 各取所需；',126,388,{s:16,w:500,c:'rgba(190,215,210,0.86)',f:ZH});
+    const rowOutA=smooth(C.detail+0.7,C.detail+1.1,t);
+    if(rowOutA>0.002){
+      ctx.save(); ctx.globalAlpha=detailA*rowOutA;
+      txt('stdout · 打印下一棒',126,430,{s:15,w:600,c:'rgba(140,180,190,0.82)',f:ZH,ls:1});
+      pill('gs -dNODISPLAY -q 02_qr.ps',126,444,{s:15,c:COL.amber,px:14,h:36});
+      pill('→ 03_wrap.rb · '+fmtInt(r2.bytes)+' B · '+r2.sha256+' · '+gsMs+' ms · OK',126,492,{s:15,c:COL.mint,px:14,h:36,f:ZH});
+      ctx.restore();
+    }
+    const rowPdfA=smooth(C.detail+1.3,C.detail+1.7,t);
+    if(rowPdfA>0.002){
+      ctx.save(); ctx.globalAlpha=detailA*rowPdfA;
+      txt('pdfwrite · 打出一页纸',126,566,{s:15,w:600,c:'rgba(140,180,190,0.82)',f:ZH,ls:1});
+      pill('gs -sDEVICE=pdfwrite 02_qr.ps -o 02_qr.pdf',126,580,{s:15,c:COL.amber,px:14,h:36});
+      pill('→ 02_qr.pdf · 1 页 · 792×612 · '+fmtInt(pdf.bytes)+' B · '+pdfMs+' ms · OK',126,628,{s:15,c:COL.mint,px:14,h:36,f:ZH});
+      ctx.restore();
+    }
+    txt('页眉、8 棒环、整份 03_wrap.rb 与红色印章',126,712,{s:15,w:500,c:'rgba(160,190,200,0.82)',f:ZH});
+    txt('都是 PS 指令画的；同一份源码，两种输出。',126,738,{s:15,w:500,c:'rgba(160,190,200,0.82)',f:ZH});
+    txt('下一棒 Ruby 用 heredoc 打印 04_qr.php（'+fmtInt(r3.bytes)+' B）',126,786,{s:14,w:500,c:'rgba(130,165,175,0.78)',f:ZH});
+    ctx.restore();
+    // the page gs actually printed (rasterised from 02_qr.pdf, 1760 x 1360 @160dpi)
+    const sheetA=smooth(C.detail+0.35,C.detail+0.85,t);
+    if(sheetA>0.002 && PDF_IMG && PDF_IMG.complete){
+      const capA=smooth(C.detail+0.5,C.detail+0.95,t);
+      const region={x:750,y:258,w:1116,h:577};
+      const sw=Math.min(region.w,Math.round(region.h*pdf.width/pdf.height));
+      const sh=Math.round(sw*pdf.height/pdf.width);
+      const sx=Math.round(region.x+(region.w-sw)/2), sy=Math.round(region.y+(region.h-sh)/2);
+      const sc=0.975+0.025*easeOutCubic(clamp((t-C.detail-0.35)/0.6));
+      ctx.save(); ctx.globalAlpha=detailA*sheetA;
+      if(capA>0.002){
+        ctx.globalAlpha=detailA*sheetA*capA;
+        txt('gs -sDEVICE=pdfwrite 02_qr.ps → 02_qr.pdf · 1 页 · 792 × 612 横版 · 浅色打印页',750,248,{s:19,w:600,c:COL.amber});
+        ctx.globalAlpha=detailA*sheetA;
+      }
+      ctx.translate(sx+sw/2, sy+sh/2); ctx.scale(sc, sc); ctx.translate(-(sx+sw/2), -(sy+sh/2));
+      ctx.save();
+      ctx.shadowColor='rgba(0,0,0,0.65)'; ctx.shadowBlur=38; ctx.shadowOffsetY=16;
+      ctx.fillStyle='#FBF9F2'; rr(sx-1,sy-1,sw+2,sh+2,3); ctx.fill();
+      ctx.restore();
+      ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
+      ctx.drawImage(PDF_IMG,sx,sy,sw,sh);
+      ctx.strokeStyle='rgba(255,255,255,0.16)'; ctx.lineWidth=1; rr(sx-1,sy-1,sw+2,sh+2,3); ctx.stroke();
+      ctx.restore();
+    }
+  }
+  // Piet PNG panel
+  const pngA=smooth(C.img,C.img+0.45,t);
+  if(pngA>0.002){
+    const P=D.media, h4=D.hops[3];
+    ctx.save(); ctx.globalAlpha=pngA;
+    // whole strip
+    const wx=96, wy=298, ww=1728, wh=Math.max(12,Math.round(ww*P.pngHeight/P.pngWidth));
+    txt('04_qr.png · '+P.pngWidth+' × '+P.pngHeight+' · '+fmtInt(P.pngBytes)+' B（整图，全宽缩放）',wx,282,{s:20,w:600,c:COL.amber});
+    ctx.save(); ctx.strokeStyle=hexA(COL.amber,0.45); ctx.lineWidth=1.2; rr(wx-3,wy-3,ww+6,wh+6,4); ctx.stroke();
+    ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
+    ctx.drawImage(PNG_IMG,wx,wy,ww,wh); ctx.restore();
+    const zA=smooth(C.zoom,C.zoom+0.45,t);
+    if(zA>0.002){
+      const frac=480/P.pngWidth;
+      ctx.save(); ctx.globalAlpha=pngA*zA;
+      ctx.fillStyle='rgba(255,180,84,0.22)'; ctx.fillRect(wx,wy-3,Math.max(8,ww*frac),wh+6);
+      ctx.strokeStyle=hexA(COL.amber,0.95); ctx.lineWidth=1.6; ctx.strokeRect(wx,wy-3,Math.max(8,ww*frac),wh+6);
+      const zx=240, zy=342, zw=1440, zh=384;
+      txt('放大 480 像素 × 128 行（160 个字节列 × 3 倍）',zx,zy-14,{s:19,w:600,c:'rgba(190,215,210,0.88)',f:ZH});
+      ctx.fillStyle='#05070a'; rr(zx-4,zy-4,zw+8,zh+8,8); ctx.fill();
+      ctx.imageSmoothingEnabled=false;
+      ctx.drawImage(PNG_IMG,0,0,480,128,zx,zy,zw,zh);
+      ctx.strokeStyle=hexA(COL.amber,0.42); ctx.lineWidth=1.4; rr(zx-4,zy-4,zw+8,zh+8,8); ctx.stroke();
+      ctx.restore();
+      const caA=smooth(C.zoom+0.6,C.zoom+1.0,t);
+      if(caA>0.002){
+        ctx.save(); ctx.globalAlpha=pngA*caA;
+        txt('每列',120,zy+150,{s:20,w:600,c:COL.mint,f:ZH});
+        txt('3 px 宽',120,zy+182,{s:24,w:700,c:COL.mint});
+        txt('列高',1712,zy+150,{s:20,w:600,c:COL.amber,f:ZH});
+        txt('= 字节',1712,zy+182,{s:24,w:700,c:COL.amber,f:ZH});
+        txt('范围 10–126',1712,zy+214,{s:17,w:500,c:'rgba(255,180,84,0.82)',f:ZH});
+        ctx.restore();
+      }
+      // byte mapping row
+      const mapA=smooth(C.labels,C.labels+0.35,t);
+      if(mapA>0.002){
+        ctx.save(); ctx.globalAlpha=pngA*mapA;
+        txt('05_wrap.py 开头 → 前 11 列：',118,766,{s:19,w:600,c:'rgba(190,215,210,0.88)',f:ZH});
+        let mx=470;
+        for(let i=0;i<P.columnsFirst.length;i++){
+          const c=P.columnsFirst[i];
+          const ia=smooth(C.labels+i*0.11,C.labels+i*0.11+0.22,t);
+          if(ia<=0.002) continue;
+          ctx.save(); ctx.globalAlpha=pngA*mapA*ia;
+          const shown=c.ch===' '?'␣':(c.ch==='\\n'?'\\n':c.ch);
+          const label=shown+'='+c.code;
+          txt(label,mx,766,{s:20,w:600,c:i===0?COL.mint:'rgba(220,238,232,0.92)'});
+          mx+=meas(label,{s:20,w:600})+22;
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+      // command bar
+      const cmdA=smooth(C.cmd,C.cmd+0.4,t);
+      if(cmdA>0.002){
+        ctx.save(); ctx.globalAlpha=pngA*cmdA;
+        const phpMs=h4.stages[0].ms, npietMs=h4.stages[1].ms;
+        let x=118;
+        x+=pill('php 04_qr.php > 04_qr.png · '+phpMs+' ms',x,792,{s:17,c:COL.amber,px:14,h:38})+10;
+        txt('→',x,817,{s:23,w:700,c:'rgba(180,205,200,0.85)'}); x+=34;
+        x+=pill('npiet 04_qr.png · '+npietMs+' ms',x,792,{s:17,c:COL.cyan,px:14,h:38})+10;
+        txt('→',x,817,{s:23,w:700,c:'rgba(180,205,200,0.85)'}); x+=34;
+        pill('05_wrap.py · '+fmtInt(h4.bytes)+' B · sha '+h4.sha256+' · OK',x,792,{s:17,c:COL.mint,px:14,h:38});
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+}
+
+// ---------- C4: measured second half + real MIDI playback + Velato ----------
+function sceneC4(t){
+  if(t<80.0 || t>=106.05) return;
+  const C=CUES.C4;
+  subhead('04 / 实测 05–08 · MIDI','后四棒，加一盘真的出声的 MIDI',t,80.0,COL.violet);
+  // phase A: table 05-08
+  const tableA=smooth(80.15,80.5,t)*(1-smooth(C.detail-0.35,C.detail-0.02,t));
+  if(tableA>0.002){
+    ctx.save(); ctx.globalAlpha=tableA;
+    card(90,256,1740,308,{r:18,accent:COL.violet,stroke:'rgba(183,156,255,0.24)',shadow:20});
+    drawHopHead(t, 80.3);
+    drawHopTable(D.hops.slice(4,8), 358, t, C.row, C.step, {rowH:50});
+    ctx.restore();
+  }
+  // phase B: Vala + MIDI structure
+  const detailA=smooth(C.detail,C.detail+0.4,t)*(1-smooth(C.pre-0.35,C.pre+0.05,t));
+  if(detailA>0.002){
+    ctx.save(); ctx.globalAlpha=detailA;
+    card(90,262,900,560,{r:18,accent:COL.violet,stroke:'rgba(183,156,255,0.24)',shadow:20});
+    txt('第 08 棒 · Vala 写出一盘 MIDI',126,316,{s:26,w:700,c:'#F1F8F5',f:ZH});
+    pill('音频',126,338,{s:15,c:COL.violet,px:12,h:30,f:ZH,w:600});
+    txt('每个字符写 9 个音符；Vlt.exe 把 MIDI 编译成程序。',350,358,{s:17,w:500,c:'rgba(190,215,210,0.86)',f:ZH});
+    ctx.fillStyle='rgba(8,12,15,0.72)'; rr(122,392,836,300,12); ctx.fill();
+    ctx.strokeStyle='rgba(130,170,180,0.18)'; ctx.lineWidth=1.2; rr(122,392,836,300,12); ctx.stroke();
+    txt('08_qr.vala 模板结构（原源码为单行，此处按结构分行）',146,426,{s:15,w:600,c:'rgba(140,180,190,0.78)',f:ZH,ls:1});
+    const vl=[
+      'void p(int[]c){foreach(int v in c)stdout.printf("%c%c",v>>8,v);}',
+      'void main(){int[]a;p({19796,26724,0,6,0,1,480,19796,29291,'+Math.floor(D.midi.trackBytes/65536)+','+(D.midi.trackBytes%65536)+'});',
+      'foreach(int c in("f=(dump) => {...}").data)',
+      '  foreach(int v in a={0,9,7,4,5, c/100*7/6+1, c%100/10*7/6+1,',
+      '                         c%10*7/6+1, 7})',
+      '    p({144,v=15450+v*256,384,v});  // note-on, Δt=1, note-off',
+      '  p({255,12032});  // end of track'
+    ];
+    for(let i=0;i<vl.length;i++){
+      const la=smooth(C.detail+0.3+i*0.16,C.detail+0.3+i*0.16+0.3,t);
+      if(la<=0.002) continue;
+      ctx.save(); ctx.globalAlpha=detailA*la;
+      txt(fit(vl[i],790,{s:17,w:500}),146,462+i*30,{s:17,w:500,c:i===3||i===4?COL.amber:(i===5?COL.mint:'rgba(212,232,226,0.92)')});
+      ctx.restore();
+    }
+    ctx.restore();
+    ctx.save(); ctx.globalAlpha=detailA;
+    card(1020,262,810,560,{r:18,accent:COL.mint,stroke:'rgba(92,255,157,0.24)',shadow:20});
+    txt('08_qr.mid 结构（实测）',1056,316,{s:26,w:700,c:'#F1F8F5',f:ZH});
+    const facts=[
+      ['MThd',  'format 0 · 1 track · division 480'],
+      ['文件大小', fmtInt(D.midi.bytes)+' B；MTrk '+fmtInt(D.midi.trackBytes)+' B = '+fmtInt(D.midi.chars)+' × 72 + 4'],
+      ['音符数',  fmtInt(D.midi.noteCount)+' 个 note-on = '+fmtInt(D.midi.chars)+' × 9（每个字符 9 个音）'],
+      ['音高',    '12 个：C4–B4（60–71）· 力度 90'],
+      ['速度',    '960 音符/秒 · 全长 '+D.midi.duration.toFixed(3)+' s（'+fmtInt(D.midi.ticks)+' ticks）'],
+      ['编码',    '0,9,7,4,5 + 字符的三位十进制数字 + 7']
+    ];
+    for(let i=0;i<facts.length;i++){
+      const fa=smooth(C.facts+i*0.5, C.facts+i*0.5+0.35, t);
+      if(fa<=0.002) continue;
+      const y=382+i*64;
+      ctx.save(); ctx.globalAlpha=detailA*fa;
+      txt(facts[i][0],1056,y,{s:17,w:600,c:'rgba(150,185,195,0.80)',f:ZH});
+      txt(fit(facts[i][1],710,{s:20,w:600,f:ZH}),1056,y+28,{s:20,w:600,c:i===2?COL.amber:'rgba(226,242,236,0.94)',f:ZH});
+      ctx.restore();
+    }
+    const preA=smooth(C.pre,C.pre+0.45,t);
+    if(preA>0.002){
+      ctx.save(); ctx.globalAlpha=detailA*preA;
+      pill('接下来：慢放这盘 MIDI 的开头 8 个字符（柔和音色重排）',1056,742,{s:19,c:COL.pink,px:16,h:44,f:ZH,w:600});
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  // phase C: slowed, softened MIDI replay (pre-roll at C.pre, audio at C.play)
+  const playA=smooth(C.pre,C.pre+0.4,t)*(1-smooth(C.vlt-0.35,C.vlt-0.02,t));
+  if(playA>0.002 && t>=C.pre-0.02 && t<C.vlt){
+    const slow=D.midi.slow;
+    const dur=slow.duration;
+    const pre=t<C.play;
+    const u=pre?0:clamp(t-C.play,0,dur);
+    const frame=pre?-1:Math.max(0,Math.min(D.midi.rmsWindow.length-1,Math.floor(u*FPS)));
+    const ci=pre?0:Math.min(slow.chars-1,Math.floor(u/slow.groupSpan));
+    ctx.save(); ctx.globalAlpha=playA;
+    card(90,250,1740,590,{r:18,accent:COL.pink,stroke:'rgba(255,125,156,0.26)',shadow:22});
+    txt('08_qr.mid · 慢放重排（开头 8 个字符）',124,296,{s:28,w:700,c:'#F1F8F5',f:ZH});
+    txt(pre?'即将播放 · 慢速柔和重放':'原速 960 音符/秒 · 慢放每 '+Math.round(slow.noteDt*1000)+' ms 一个音',1796,296,{s:19,w:500,a:'right',c:pre?COL.pink:'rgba(190,215,210,0.86)',f:ZH});
+    // note roll: all 72 slow notes across the clip; played notes light up
+    const rollX=236, rollY=334, rollW=1556, laneStep=16.5;
+    ctx.save();
+    ctx.fillStyle='rgba(8,12,15,0.72)'; rr(rollX-56,rollY-8,rollW+76,12*laneStep+16,10); ctx.fill();
+    ctx.strokeStyle='rgba(130,170,180,0.18)'; ctx.lineWidth=1.2; rr(rollX-56,rollY-8,rollW+76,12*laneStep+16,10); ctx.stroke();
+    for(let i=0;i<slow.chars;i++){
+      const x0=rollX+(i*slow.groupSpan/dur)*rollW;
+      const x1=Math.min(rollX+rollW,rollX+((i+1)*slow.groupSpan/dur)*rollW);
+      if(i%2===0){ ctx.fillStyle='rgba(188,216,208,0.035)'; ctx.fillRect(x0,rollY-2,x1-x0,12*laneStep-4); }
+      if(i>0){ ctx.strokeStyle='rgba(130,170,180,0.12)'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(x0,rollY-4); ctx.lineTo(x0,rollY+12*laneStep-2); ctx.stroke(); }
+    }
+    for(let p=0;p<12;p++){
+      const y=rollY+(11-p)*laneStep;
+      txt(NOTE_NAMES[p],rollX-14,y+12,{s:13,w:500,a:'right',c:pitchColor(p,0.86)});
+      ctx.strokeStyle='rgba(120,160,175,0.07)'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(rollX,y+laneStep-2); ctx.lineTo(rollX+rollW,y+laneStep-2); ctx.stroke();
+    }
+    if(!pre){
+      for(let k=0;k<slow.notes.length;k++){
+        const n=slow.notes[k];
+        if(n.t>u) continue;
+        const x=rollX+(n.t/dur)*rollW;
+        const y=rollY+(11-n.p)*laneStep;
+        const fresh=(u-n.t)<0.32;
+        if(fresh){ ctx.save(); ctx.shadowColor=pitchColor(n.p,0.85); ctx.shadowBlur=14; }
+        ctx.fillStyle=pitchColor(n.p, fresh?1:0.62);
+        rr(x-3.5,y+1.5,7,laneStep-5,3); ctx.fill();
+        if(fresh) ctx.restore();
+      }
+      const px=rollX+(u/dur)*rollW;
+      ctx.save(); ctx.shadowColor=hexA(COL.pink,0.9); ctx.shadowBlur=12;
+      ctx.fillStyle=hexA(COL.pink,0.95); ctx.fillRect(px-1,rollY-6,2,12*laneStep+4);
+      ctx.beginPath(); ctx.arc(px,rollY-8,4,0,Math.PI*2); ctx.fill();
+      ctx.restore();
+    } else {
+      ctx.fillStyle=hexA(COL.pink,0.5); ctx.fillRect(rollX-1,rollY-6,2,12*laneStep+4);
+    }
+    ctx.restore();
+    // 8 character cells: glyph + its 9 pitch bars
+    const cellX0=124, cellW=196, cellGap=12;
+    ctx.save();
+    txt('01_gen.js 开头 8 个字符',cellX0,566,{s:15,w:600,c:'rgba(150,185,195,0.80)',f:ZH});
+    txt('字符 #'+fmtInt(ci+1)+' · 0x'+(pre?'--':slow.charList[ci].code.toString(16))+' · 第 '+fmtInt(ci*9+1)+'–'+fmtInt(ci*9+9)+' 个音',1796,566,{s:15,w:500,a:'right',c:'rgba(160,195,200,0.82)',f:ZH});
+    for(let i=0;i<slow.charList.length;i++){
+      const c=slow.charList[i];
+      const x=cellX0+i*(cellW+cellGap);
+      const isCur=!pre && i===ci;
+      const done=!pre && i<ci;
+      ctx.save();
+      ctx.globalAlpha=playA*(isCur?1:(done?0.92:0.6));
+      ctx.fillStyle=isCur?hexA(COL.amber,0.16):'rgba(160,190,200,0.05)';
+      rr(x,582,cellW,62,12); ctx.fill();
+      ctx.strokeStyle=isCur?hexA(COL.amber,0.9):'rgba(130,170,180,0.18)'; ctx.lineWidth=isCur?1.8:1.1;
+      rr(x,582,cellW,62,12); ctx.stroke();
+      const shown=c.ch===' '?'␣':(c.ch==='\\n'?'\\n':c.ch);
+      txt(shown,x+18,628,{s:32,w:700,c:isCur?COL.amber:(done?'#EAF5F0':'rgba(200,220,215,0.7)')});
+      txt('#'+(i+1),x+62,602,{s:12,w:600,c:isCur?hexA(COL.amber,0.92):'rgba(140,175,185,0.7)'});
+      for(let k=0;k<9;k++){
+        const p=c.pitches[k];
+        const bx=x+96+k*10;
+        const bh=5+p*1.55;
+        const lit=!pre && (i<ci || (i===ci && u>=c.t0+k*slow.noteDt));
+        ctx.fillStyle=pitchColor(p, lit?0.95:0.34);
+        rr(bx,636-bh,6,bh,2.5); ctx.fill();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+    // current char's 9 pitches + RMS waveform
+    const eqX=1170, eqY=680, eqW=620, eqH=98;
+    ctx.save();
+    txt('当前字符的 9 个音高',eqX,eqY-12,{s:16,w:600,c:'rgba(160,195,200,0.82)',f:ZH});
+    const counts=new Array(12).fill(0);
+    if(!pre){ for(const p of slow.charList[ci].pitches) counts[p]++; }
+    const cMax=Math.max.apply(null,counts);
+    for(let p=0;p<12;p++){
+      const x=eqX+p*(eqW/12)+4;
+      const h=cMax>0?Math.max(3,(counts[p]/cMax)*eqH):0;
+      ctx.fillStyle='rgba(140,180,190,0.10)'; rr(x,eqY,eqW/12-8,eqH,6); ctx.fill();
+      if(h>0){ ctx.fillStyle=pitchColor(p,0.88); rr(x,eqY+eqH-h,eqW/12-8,h,6); ctx.fill(); }
+      txt(NOTE_NAMES[p],x+(eqW/12-8)/2,eqY+eqH+20,{s:12,w:500,a:'center',c:pitchColor(p,0.86)});
+    }
+    ctx.restore();
+    ctx.save();
+    const wfX=124, wfY=680, wfW=1000, wfH=98;
+    txt('WAV 电平（RMS，逐帧实测）',wfX,wfY-12,{s:16,w:600,c:'rgba(160,195,200,0.82)',f:ZH});
+    const nFr=D.midi.rmsWindow.length, fw=wfW/nFr;
+    for(let i=0;i<nFr;i++){
+      const v=D.midi.rmsWindow[i];
+      const h=Math.max(2,v*wfH);
+      const x=wfX+i*fw;
+      ctx.fillStyle=(frame>=0 && i<=frame)?(i===frame?COL.pink:'rgba(255,125,156,0.55)'):'rgba(140,180,190,0.18)';
+      ctx.fillRect(x,wfY+wfH-h,Math.max(1,fw-0.8),h);
+    }
+    if(pre) txt('准备播放…',wfX+4,wfY+wfH+24,{s:16,w:600,c:COL.pink,f:ZH});
+    else txt('RMS '+(D.midi.rmsWindowDb[frame]===undefined?'-':D.midi.rmsWindowDb[frame].toFixed(1))+' dBFS',wfX+4,wfY+wfH+24,{s:16,w:600,c:COL.pink});
+    txt('00:'+String(Math.floor(u)).padStart(2,'0')+'.'+String(Math.floor((u%1)*10))+' / 00:'+dur.toFixed(1).padStart(4,'0'),wfX+wfW-4,wfY+wfH+24,{s:16,w:600,a:'right',c:'rgba(200,222,216,0.88)'});
+    ctx.restore();
+    const noteA=smooth(C.pre+0.5,C.pre+0.9,t);
+    if(noteA>0.002){
+      ctx.save(); ctx.globalAlpha=playA*noteA;
+      txt('慢放只用于试听开头；完整 08_qr.mid 仍原样交给 Vlt.exe 编译执行。',124,822,{s:18,w:500,c:'rgba(190,215,210,0.86)',f:ZH});
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  // phase D: Vlt.exe closes the ring
+  const vltA=smooth(C.vlt,C.vlt+0.4,t);
+  if(vltA>0.002){
+    ctx.save(); ctx.globalAlpha=vltA;
+    card(90,262,900,560,{r:18,accent:COL.mint,stroke:'rgba(92,255,157,0.24)',shadow:20});
+    txt('Vlt.exe 把 MIDI 编译成程序',126,316,{s:26,w:700,c:'#F1F8F5',f:ZH});
+    txt('音高与时长是源码：Velato 把它还原成一棵可执行树。',126,352,{s:17,w:500,c:'rgba(190,215,210,0.86)',f:ZH});
+    ctx.fillStyle='rgba(8,12,15,0.72)'; rr(122,382,836,300,12); ctx.fill();
+    ctx.strokeStyle='rgba(130,170,180,0.18)'; ctx.lineWidth=1.2; rr(122,382,836,300,12); ctx.stroke();
+    const t1=smooth(C.vlt+0.2,C.vlt+0.55,t);
+    if(t1>0.002){
+      ctx.save(); ctx.globalAlpha=vltA*t1;
+      txt('$ mono vendor/local/bin/Vlt.exe /s 08_qr.mid',146,426,{s:20,w:600,c:'#F1F8F5'});
+      txt('→ 08_qr.exe（'+D.hops[7].stages[2].ms+' ms）',146,462,{s:18,w:500,c:COL.amber});
+      ctx.restore();
+    }
+    const t2=smooth(C.vlt+0.9,C.vlt+1.25,t);
+    if(t2>0.002){
+      ctx.save(); ctx.globalAlpha=vltA*t2;
+      txt('$ mono 08_qr.exe',146,516,{s:20,w:600,c:'#F1F8F5'});
+      txt('→ 01_gen.js · '+fmtInt(D.hops[7].bytes)+' B · sha256 '+D.hops[7].sha256,146,552,{s:18,w:600,c:COL.mint});
+      txt('第 8 棒闭合：打印回第 1 棒的 JavaScript 生成器 ↺',146,594,{s:18,w:600,c:COL.amber,f:ZH});
+      ctx.restore();
+    }
+    const t3=smooth(C.close,C.close+0.4,t);
+    if(t3>0.002){
+      ctx.save(); ctx.globalAlpha=vltA*t3;
+      txt('Vlt.exe '+D.hops[7].stages[2].ms+' ms + 08_qr.exe '+D.hops[7].stages[3].ms+' ms · 输出与第 1 棒源文件逐字节相等 OK',146,640,{s:17,w:500,c:'rgba(190,215,210,0.86)',f:ZH});
+      ctx.restore();
+    }
+    ctx.restore();
+    ctx.save(); ctx.globalAlpha=vltA;
+    card(1020,262,810,560,{r:18,accent:COL.cyan,stroke:'rgba(108,199,255,0.24)',shadow:20});
+    txt('第 08 棒四步（实测耗时）',1056,316,{s:26,w:700,c:'#F1F8F5',f:ZH});
+    const st=D.hops[7].stages;
+    const names=['valac 编译 Vala','08_qr 写出 MIDI','Vlt.exe /s 编译','08_qr.exe 执行'];
+    for(let i=0;i<st.length;i++){
+      const sa=smooth(C.vlt+0.3+i*0.35, C.vlt+0.3+i*0.35+0.3, t);
+      if(sa<=0.002) continue;
+      const y=386+i*66;
+      ctx.save(); ctx.globalAlpha=vltA*sa;
+      ctx.fillStyle='rgba(108,199,255,0.07)'; rr(1052,y-38,746,54,10); ctx.fill();
+      ctx.strokeStyle=hexA(COL.cyan,0.22); ctx.lineWidth=1.1; rr(1052,y-38,746,54,10); ctx.stroke();
+      txt(names[i],1076,y-4,{s:22,w:600,c:'#EFF8F4',f:ZH});
+      txt(st[i].ms+' ms',1774,y-4,{s:22,w:700,a:'right',c:COL.amber});
+      ctx.restore();
+    }
+    const resA=smooth(C.close,C.close+0.4,t);
+    if(resA>0.002){
+      ctx.save(); ctx.globalAlpha=vltA*resA;
+      pill('输出 = 01_gen.js',1056,676,{s:20,c:COL.mint,px:14,h:42,f:ZH});
+      pill(fmtInt(D.hops[7].bytes)+' B · '+D.hops[7].sha256+' · OK',1290,676,{s:18,c:COL.mint,px:14,h:42});
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+}
+
+// ---------- C5: closed ring + second lap ----------
+function sceneC5(t){
+  if(t<106.0 || t>=122.05) return;
+  const C=CUES.C5;
+  subhead('05 / 闭环与第二圈','8 跳逐字节相等，第二圈仍闭合',t,106.0,COL.mint);
+  const badges=[['8 / 8 OK',COL.mint],['lap 2 OK',COL.cyan],['4 类介质',COL.amber]];
+  let bx=1824;
+  for(let i=badges.length-1;i>=0;i--){
+    const text=badges[i][0];
+    const w=meas(text,{s:20,w:600})+32;
+    bx-=w;
+    const ba=smooth(106.3+i*0.14,106.7+i*0.14,t);
+    if(ba>0.002){ ctx.save(); ctx.globalAlpha=ba; pill(text,bx,108,{s:20,c:badges[i][1],px:16,h:42,w:600}); ctx.restore(); }
+    bx-=12;
+  }
+  const ca=smooth(106.25,106.65,t);
+  if(ca<=0.002) return;
+  ctx.save(); ctx.globalAlpha=ca;
+  card(90,250,1740,470,{r:18,accent:COL.mint,stroke:'rgba(92,255,157,0.22)',shadow:20});
+  drawHopHead(t, 106.4);
+  drawHopTable(D.hops, 352, t, C.row, C.step, {rowH:44});
+  ctx.restore();
+  const closeA=smooth(C.close,C.close+0.45,t);
+  if(closeA>0.002){
+    ctx.save(); ctx.globalAlpha=closeA;
+    txt('闭合：Vala→MIDI→Velato 输出 = JS 生成器（sha256 '+D.hops[7].sha256+'）',118,786,{s:19,w:600,c:COL.mint,f:ZH});
+    ctx.restore();
+  }
+  const lapA=smooth(C.lap,C.lap+0.45,t);
+  if(lapA>0.002){
+    ctx.save(); ctx.globalAlpha=lapA;
+    txt('第二圈：再跑一遍 01_gen.js → 02_qr.ps（'+fmtInt(D.lap2.bytes)+' B · sha256 '+D.lap2.sha256+' · '+D.lap2.stages[0].ms+' ms）与第 1 跳一致 OK',118,820,{s:19,w:600,c:COL.cyan,f:ZH});
+    ctx.restore();
+  }
+  const exactA=smooth(C.lap+0.9,C.lap+1.35,t);
+  if(exactA>0.002){
+    ctx.save(); ctx.globalAlpha=exactA;
+    txt('源码合计 '+fmtInt(D.meta.totalBytes)+' B（'+fmtInt(D.meta.sourceMin)+'–'+fmtInt(D.meta.sourceMax)+' B / 棒）· 纯 ASCII + LF · 8 棒全部真实执行',118,752,{s:17,w:500,c:'rgba(160,195,200,0.82)',f:ZH});
+    ctx.restore();
+  }
+}
+
+// ---------- C6: outro ----------
+function sceneC6(t){
+  if(t<122.0) return;
+  const C=CUES.C6;
+  const a=smooth(C.title,C.title+0.5,t);
+  if(a<=0.002) return;
+  ctx.save(); ctx.globalAlpha=a;
+  const dy=(1-easeOutCubic((t-C.title)/0.6))*22;
+  txt('QUINE RELAY · REMIX 02 · MEDIA RELAY',960,190+dy,{s:23,w:600,a:'center',c:'rgba(160,205,195,0.82)',ls:3.5});
+  txt('换介质接力 · Media Relay MVP',960,300+dy,{s:76,w:700,a:'center',c:'#F4F9F7',f:ZH,glow:{c:'rgba(255,180,84,0.24)',b:24}});
+  txt('8 棒花插环 · 4 类介质 · '+fmtInt(D.meta.totalBytes)+' B',960,360+dy,{s:32,w:600,a:'center',c:COL.amber,f:ZH});
+  const cA=smooth(C.card,C.card+0.5,t);
+  if(cA>0.002){
+    ctx.save(); ctx.globalAlpha=a*cA;
+    card(330,430,1260,210,{r:18,accent:COL.mint,stroke:'rgba(92,255,157,0.24)',shadow:22});
+    txt('demo/media-relay/ · 文本 ↔ 文档 / 图片 / 音频 ↔ 文本',960,492,{s:28,w:700,a:'center',c:'#F1F8F5',f:ZH});
+    txt('实测：run/report.json · 8/8 逐字节闭合 + 第二圈一致',960,548,{s:22,w:500,a:'center',c:COL.mint,f:ZH});
+    txt('8 棒全部真实执行 · 逐字节校验 · 第二圈一致',960,596,{s:21,w:500,a:'center',c:'rgba(170,200,205,0.86)',f:ZH});
+    ctx.restore();
+  }
+  const tA=smooth(C.closing,C.closing+0.5,t);
+  if(tA>0.002){
+    ctx.save(); ctx.globalAlpha=a*tA;
+    const text='先停在这里 · 8 棒实测闭环';
+    const tw=meas(text,{s:22,w:600,f:ZH});
+    pill(text,960-tw/2-18,690,{s:22,c:COL.amber,px:18,h:48,f:ZH,w:600});
+    ctx.restore();
+  }
+  const fA=smooth(C.credits,C.credits+0.5,t);
+  if(fA>0.002){
+    txt('Quine Relay 玩法 Demo · 基于 boltomli/quine-relay（plan/videos-and-remix 分支 · MIT License）',960,800,{s:20,w:500,a:'center',c:'rgba(150,180,190,0.68)',f:ZH});
+  }
+  ctx.restore();
+}
+
+// ---------- render ----------
+function render(t){
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.globalAlpha=1;
+  ctx.globalCompositeOperation='source-over';
+  ctx.shadowBlur=0; ctx.shadowColor='transparent';
+  ctx.letterSpacing='0px';
+  ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+  ctx.drawImage(bgCanvas,0,0);
+  drawDust(t);
+  if(t<18) sceneC0(t);
+  else if(t<34) sceneC1(t);
+  else if(t<50) sceneC2(t);
+  else if(t<80) sceneC3(t);
+  else if(t<106) sceneC4(t);
+  else if(t<122) sceneC5(t);
+  else sceneC6(t);
+  drawCurtain(t);
+  drawChrome(t);
+  drawSubs(t);
+}
+
+// ---------- preview UI ----------
+function setupUI(){
+  const btn=document.getElementById('play'), seek=document.getElementById('seek'), tc=document.getElementById('tc');
+  seek.max=String(TOTAL-1);
+  let playing=true, curT=0, last=performance.now();
+  const sync=function(){ btn.textContent=playing?'❚❚':'▶'; };
+  btn.onclick=function(){ playing=!playing; last=performance.now(); sync(); };
+  seek.oninput=function(){ playing=false; curT=(+seek.value)/FPS; sync(); };
+  window.addEventListener('keydown',function(e){
+    if(e.code==='Space'){ e.preventDefault(); playing=!playing; last=performance.now(); sync(); }
+    if(e.code==='ArrowRight'){ playing=false; curT=clamp(curT+1/FPS,0,DUR-1/FPS); sync(); }
+    if(e.code==='ArrowLeft'){ playing=false; curT=clamp(curT-1/FPS,0,DUR-1/FPS); sync(); }
+  });
+  const loop=function(now){
+    const dt=Math.min(0.1,(now-last)/1000); last=now;
+    if(playing){ curT+=dt; if(curT>=DUR) curT-=DUR; }
+    render(curT);
+    seek.value=String(Math.round(curT*FPS)%TOTAL);
+    tc.textContent=curT.toFixed(2).padStart(6,'0')+' / '+DUR.toFixed(2);
+    requestAnimationFrame(loop);
+  };
+  sync(); requestAnimationFrame(loop);
+}
+
+async function init(){
+  buildBackground();
+  PNG_IMG = new Image();
+  PNG_IMG.src = D.media.pngDataUrl;
+  PDF_IMG = new Image();
+  PDF_IMG.src = D.media.pdf.pageDataUrl;
+  await Promise.all([PNG_IMG, PDF_IMG].map(function(img){
+    return new Promise(function(res){ if(img.complete) res(); else { img.onload=res; img.onerror=res; } });
+  }));
+  try{
+    await Promise.all([
+      document.fonts.load('600 46px Menlo'),
+      document.fonts.load('700 46px Menlo'),
+      document.fonts.load('600 40px "PingFang SC"'),
+      document.fonts.load('700 40px "PingFang SC"')
+    ]);
+    await document.fonts.ready;
+  }catch(e){}
+  render(0);
+  window.__grab=function(frame,fmt,q){ render(frame/FPS); return canvas.toDataURL(fmt||'image/jpeg',q||0.94); };
+  window.__renderAt=function(sec){ render(sec); return true; };
+  window.__frames=TOTAL; window.__fps=FPS; window.__holes=0;
+  window.__ready=true;
+  if(!EXPORT) setupUI();
+}
+init();
+})();
+</script>
+</body>
+</html>

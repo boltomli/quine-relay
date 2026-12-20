@@ -1,6 +1,6 @@
 # 换介质接力（Media Relay）— 新 demo 设计与视频 04 方案
 
-> **状态：P1–P3 已实现并实测通过（2026-12-20）；P4 视频分镜待做。**
+> **状态：P1–P4 已实现并实测通过（2026-12-20）；视频 04 分镜已导出并通过成片校验（修订版 134 s，未发布）。**
 > 承接视频 03《Chrono-Relay》结尾预告「换介质接力：让图片、文档、声音都来传一棒」，四枚介质胶囊为 **PNG · Piet / PostScript / MIDI / XSLT·SVG**。
 > 基准代码库：**`boltomli/quine-relay` 的 `plan/videos-and-remix` 分支**（上游 `mame/quine-relay`，MIT License）。本文件只做规划，不改 `QR.rb`、`Makefile`、根 `Dockerfile`、`src/` 等任何仓库生成物，不含实现代码。
 > **已拍板（2026-12-20 修订）**：
@@ -59,7 +59,7 @@
 
 | 包装器 | 做法 | 约束 / 备注 |
 | --- | --- | --- |
-| `psW(next)` | `( … )print quit`，转义 `\`、`(`、`)` | 设计阶段已在临时目录验证：多行、括号、反斜杠、引号、`$`、`%` 均可逐字节还原 |
+| `psW(next)` | 把 `next` 编进 PS 字符串（转义 `\`、`(`、`)`）；开头 `dup print` 输出到 stdout，其余指令在 792×612 横版浅色页面上排印标题、8 棒环、全文等宽排版与 `PRINTED BY gs` 红框印章 | `gs -dNODISPLAY -q` 逐字节还原 stdout；`gs -sDEVICE=pdfwrite` 输出单页 `02_qr.pdf`（1 页 792×612 横版）；多行、括号、反斜杠、引号、`$`、`%` 均逐字节还原 |
 | `xsltW(next)` | `<xsl:stylesheet>` + `<output method='text'/>` + `<x xmlns='z:'><![CDATA[ … ]]></x>` | 已验证；`next` 不得含 `]]>` 或 XML 非法控制字符 |
 | `rubyW(next)` / `perlW(next)` | heredoc（自动避开冲突结束标记） | 同 Chrono-Relay 已验证做法 |
 | `pythonW(next)` | `sys.stdout.write(JSON.stringify(next))` | 纯 ASCII + LF |
@@ -75,7 +75,7 @@
 | 执行序 | 棒 | 介质类别 | 程序形态 | 执行命令 | 打印目标（下一棒） | `check` 约束 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 01 | JavaScript 生成器 | **文本**（锚点） | `01_gen.js` | `node 01_gen.js` | `02_qr.ps` | 纯 ASCII + LF；`f.toString()` 自打印 |
-| 02 | PostScript | **文档**（页面语言） | `02_qr.ps` | `gs -dNODISPLAY -q 02_qr.ps` | `03_wrap.rb` | 括号/转义已由生成器处理 |
+| 02 | PostScript | **文档**（页面语言） | `02_qr.ps` | `gs -dNODISPLAY -q 02_qr.ps`（stdout）；`gs -sDEVICE=pdfwrite 02_qr.ps -o 02_qr.pdf`（打印页） | `03_wrap.rb` / `02_qr.pdf` | 括号/转义已由生成器处理；页面为单页 792×612 横版 |
 | 03 | Ruby | **文本** | `03_wrap.rb` | `ruby 03_wrap.rb` | `04_qr.php` | heredoc 结束标记不冲突 |
 | 04 | PHP → Piet PNG | **图片** | `04_qr.php` → `04_qr.png` | `php 04_qr.php > 04_qr.png`，再 `npiet 04_qr.png` | `05_wrap.py` | 下一棒源字节只能是 `10` 或 `0x20..0x7e` |
 | 05 | Python 3 | **文本** | `05_wrap.py` | `python3 05_wrap.py` | `06_qr.xslt` | 纯 ASCII + LF |
@@ -108,10 +108,10 @@
   - C0 冷开场：一张图打印出代码（Piet PNG 整图全屏 → `npiet` 输出）
   - C1 原版已有的介质节点（PostScript :141 / PHP_Piet :166 / XSLT :1458 / Vala_Velato :1571；Makefile :427 作可选扩展注记）
   - C2 花插 8 棒：顺序与「文本 ↔ 介质」交替表
-  - C3 实测前半（01–04）+ **图片展示**：JS → PostScript → Ruby → PHP/Piet PNG（整图 + 放大列高/色块讲解 + `npiet` 输出）
-  - C4 实测后半（05–08）+ **MIDI 出声**：Python → XSLT → Perl → Vala 生成 `.mid` → 音符渲染 **并播放 MIDI 原声** → `Vlt.exe` 执行
+  - C3 实测前半（01–04）+ **打印页与图片展示**：JS → PostScript → Ruby → PHP/Piet PNG（PostScript 页停留 55.0–61.7 s：左卡两个 device + 右侧整张 `02_qr.pdf` 浅色横版页图；图片整图 + 放大列高/色块讲解 + `npiet` 输出）
+  - C4 实测后半（05–08）+ **MIDI 出声**：Python → XSLT → Perl → Vala 生成 `.mid` → 音符渲染 **并播放 MIDI 慢放重排** → `Vlt.exe` 执行
   - C5 闭环与第二圈：8/8 逐字节 + 第二圈一致；附 SVG 预览
-  - C6 收尾：新 demo 独立（`demo/media-relay/`），不改 Chrono-Relay 12 棒；下一期预告
+  - C6 收尾：新 demo 独立（`demo/media-relay/`），不改 Chrono-Relay 12 棒；**不预告后续，先停在这里**（结尾胶囊「先停在这里 · 8 棒实测闭环」）
 - **制作路线**：沿用视频 03——`video/media-relay/`，`extract-data.mjs` 断言、单文件 HTML + Canvas 确定性渲染、`music.mjs` 程序化配乐、`render.mjs` 导出 MP4 与 SRT；成片与中间产物 gitignore，不主动发布。本期的特殊工序：`08_qr.mid` 要渲染成音频并混入成片音轨（见 5.1）。
 
 ### 5.1 素材硬要求：图片要展示、MIDI 要出声
@@ -119,11 +119,11 @@
 | 素材 | 展示要求（画面） | 出声要求（成片音轨） | 验收 |
 | --- | --- | --- | --- |
 | **图片：Piet PNG**（第 4 棒 `04_qr.png`） | 至少两处可见：C0 冷开场整张 128 行 PNG 全屏出现；C3 进入第 4 棒时再次展示整图，并放大一列/一段讲清「列高 = 字节」、`npiet 04_qr.png` 真跑出 Python 代码 | 无需声音 | 成片抽帧可见完整 PNG 与放大细节；不是只出现文件名或缩略图 |
-| **音频：MIDI / Velato**（第 8 棒 `08_qr.mid`） | 画面要有音符渲染（钢琴卷轴/音符序列，与 MIDI 事件同步） | **必须真的出声**：把 `08_qr.mid` 的原声渲染为音频并混进成片，不能只做乐谱/音符渲染 | 成片该段能听到 MIDI 原声（非静音、不是只有 BGM）；音符画面与声音对位；`ffprobe` 有 AAC 音轨、分段响度检查非静音 |
+| **音频：MIDI / Velato**（第 8 棒 `08_qr.mid`） | 画面要有音符渲染（钢琴卷轴/音符序列，与 MIDI 事件同步） | **必须真的出声**：把 `08_qr.mid` 的真实音符序列（取开头 8 个字符 72 音，慢放重排为柔和音色）渲染为音频并混进成片，不能只做乐谱/音符渲染 | 成片该段能听到 MIDI 慢放重排（非静音、不是只有 BGM）；音符画面与声音对位；`ffprobe` 有 AAC 音轨、分段响度检查非静音 |
 
-- **MIDI 出声实现**（推荐零新装路线）：新增 `video/media-relay/midi-render.mjs`——直接解析 `08_qr.mid` 的 MIDI 事件（note on/off、delta time、division）合成 WAV（正弦/三角波 + 音符包络，确定性、无外部素材、与 `music.mjs` 同一路线）；备选 `timidity 2.15.0` 或 `fluid-synth 2.6.4` + SoundFont（brew 可查，需额外安装与素材，非首选）。
-- **混音**：`render.mjs` 封装时在 C4 的 MIDI 播放窗口把 `media-relay-bgm.wav` ducking 压低，MIDI 原声保持清晰；或者 `music.mjs` 预留同一时间窗不铺 BGM。
-- **诚实标注**：这盘 MIDI 同时是一个 Velato 程序，播放的是它的原始音符序列（不一定成旋律）；字幕/旁白写明「这就是那盘 MIDI 的原声：它既是这段声音，也是一个程序」，并让它执行后打印 `01_gen.js`。
+- **MIDI 出声实现**（推荐零新装路线）：新增 `video/media-relay/midi-render.mjs`——直接解析 `08_qr.mid` 的 MIDI 事件（note on/off、delta time、division），全量 71,145 音符核对后，取开头 8 个字符（`f = ( d u m p )`，72 个音符）做慢放重排：每 75 ms 一音、每组 9 音后留 100 ms 组间空档（组跨度 0.775 s）、尾部自然衰减到 6.5 s；bell 音色叠加（基频 + 2/3/4 次泛音 + 指数包络）+ 微失谐/颤音 + 左右声道 spread + 短 Schroeder 混响，确定性、无外部素材；备选 `timidity 2.15.0` 或 `fluid-synth 2.6.4` + SoundFont（brew 可查，需额外安装与素材，非首选）。原速 960 音符/秒版本在首版成片里实测偏吵偏长，修订版改为慢放重排。
+- **混音**：`render.mjs` 封装时在 C4 的 MIDI 播放窗口把 `media-relay-bgm.wav` ducking 压低，MIDI 慢放保持清晰；`music.mjs` 同时在同一时间窗（92–98.5 s）留空不铺 pad/bass。
+- **诚实标注**：这盘 MIDI 同时是一个 Velato 程序，播放的是它的真实音符序列的慢放重排（不是另作的配乐）；字幕/旁白写明「听听这盘 MIDI 慢放后的开头 8 个字符：它既是一段声音，也是一个 Velato 程序」，画面上标明「慢放重排（开头 8 个字符）/ 原速 960 音符/秒 · 慢放每 75 ms 一个音」，随后让完整 MIDI 执行后打印 `01_gen.js`。
 - **配乐与声画**：沿用 `music.mjs` 程序化配乐；C4 播放 MIDI 时画面同步波形/电平条由实际 WAV 数据驱动（不造假动画）。
 
 ## 6. 开发环境控制方案（已落地：Dockerfile 唯一配方 + Colima；执行记录见 6.7–6.8）
@@ -204,7 +204,7 @@
 
 ### 6.6 执行时机
 
-**已执行（2026-12-20）**：按以下顺序完成——**L0 `doctor.mjs` → `brew install colima docker` + `colima start` → `docker build -f demo/media-relay/Dockerfile -t media-relay .` → 第 7 节 P1 / P2 介质棒验证 → P3 合成 8 棒环**；结果见 6.7 / 6.8。**P4 视频分镜（含图片展示 + MIDI 出声）待做**。
+**已执行（2026-12-20）**：按以下顺序完成——**L0 `doctor.mjs` → `brew install colima docker` + `colima start` → `docker build -f demo/media-relay/Dockerfile -t media-relay .` → 第 7 节 P1 / P2 介质棒验证 → P3 合成 8 棒环 → P4 视频分镜（含图片展示 + MIDI 出声）**；结果见 6.7 / 6.8 / 6.9。
 
 ### 6.7 环境实测记录（2026-12-20：Colima 容器跑通 Chrono-Relay 12 棒）
 
@@ -235,9 +235,9 @@
 
 | 项 | 结果 |
 | --- | --- |
-| **P1 图片棒** | PHP 8.5.4 生成 14936×128 真彩 PNG（106,350 B；宽 = `strlen(05_wrap.py)*3+2`，高 128）→ `npiet` 执行，输出 = `05_wrap.py` 逐字节（4,978 B，sha256 `f4aa7d3a7fe9`）；php 627–638 ms + npiet 61–63 ms，全部检查 OK |
-| **P2 音频棒** | Vala 0.56.18 编译 62 ms + MIDI 写入 4 ms → `08_qr.mid` 275,786 B（format 0 / 1 track / division 480 / track 长度 275,764 = 3830×72+4）→ mono 6.14.1 下 `Vlt.exe /s` 44 ms 编译、`08_qr.exe` 13 ms 输出 = `01_gen.js` 逐字节（3,830 B，sha256 `3d3b25764313`），全部检查 OK |
-| **P3 8 棒环** | `run.mjs`：8/8 跳逐字节 OK + 第二圈一致（再打印 `02_qr.ps`，sha256 `0f7282a65e62`）；源码合计 42,375 B（01 `01_gen.js` 3,830 / 02 `02_qr.ps` 7,978 / 03 `03_wrap.rb` 6,178 / 04 `04_qr.php` 6,123 / 05 `05_wrap.py` 4,978 / 06 `06_qr.xslt` 4,559 / 07 `07_wrap.pl` 4,380 / 08 `08_qr.vala` 4,349） |
+| **P1 图片棒** | PHP 8.5.4 生成 27728×128 真彩 PNG（183,348 B；宽 = `strlen(05_wrap.py)*3+2`，高 128）→ `npiet` 执行，输出 = `05_wrap.py` 逐字节（9,242 B，sha256 `6c922322dbcb`）；php 1172 ms + npiet 125 ms，全部检查 OK |
+| **P2 音频棒** | Vala 0.56.18 编译 67 ms + MIDI 写入 8 ms → `08_qr.mid` 569,186 B（format 0 / 1 track / division 480 / track 长度 569,164 = 7905×72+4）→ mono 6.14.1 下 `Vlt.exe /s` 81 ms 编译、`08_qr.exe` 22 ms 输出 = `01_gen.js` 逐字节（7,905 B，sha256 `b9d0bb03cf32`），全部检查 OK |
+| **P3 8 棒环** | `run.mjs`：8/8 跳逐字节 OK + 第二圈一致（再打印 `02_qr.ps`，16,731 B，sha256 `75ed3aef0a71`）；`02_qr.pdf` = 单页 792×612 横版（9,857 B，sha256 `1b3bcbdcff2c`）；源码合计 80,908 B（01 `01_gen.js` 7,905 / 02 `02_qr.ps` 16,731 / 03 `03_wrap.rb` 10,657 / 04 `04_qr.php` 10,602 / 05 `05_wrap.py` 9,242 / 06 `06_qr.xslt` 8,720 / 07 `07_wrap.pl` 8,541 / 08 `08_qr.vala` 8,510） |
 
 **踩坑与硬结论（已写进 Dockerfile / provision / 生成器）**：
 
@@ -250,15 +250,52 @@
 | XSLT CDATA 与生成器源码 | 生成器源码经 Vala → Perl 落入 XSLT 的 CDATA；若源码里出现字面 CDATA 结束标记会提前闭合 | `xsltW` 在源码里把它拆成 `']]' + '>'`，生成器构建时自检整段源码不含该三连字符 |
 | Node 版本 | Ubuntu 26.04 apt `nodejs` 22.22.1 | 本环只跑纯 ESM，不需要 Chrono 那样覆盖 Node 26 |
 
+### 6.9 视频 04 实测记录（2026-12-20 修订版三：`video/media-relay/` 分镜、配乐、混音与成片 134 s；打印页停留 + 不预告后续）
+
+**修订要点（三）**：C3 第 02 棒 gs 打印页停留 55.0–61.7 s（`img` 60.2→61.7、`zoom` 61.3→62.5、`labels` 63.6→64.4、`decode` 66.2→66.5、`cmd` 69.2→69.5，`out` 72.0 / `tail` 76.5 不变；PDF 页由 4.9 s 拉长到约 6.4 s）；字幕 12–15 随新时间点顺延（#12 55.0–60.6、#13 61.7–65.4、#14 65.6–69.9、#15 70.1–74.9）；C6 不再预告后续（`tease` 改名 `closing`，胶囊改「先停在这里 · 8 棒实测闭环」，字幕 #28 改为「这一期先做到这里：8 棒真执行、真打印、逐字节相等，闭环已跑通。」）；C4 卡片「下一步：」改「接下来：」；`music.mjs` 的 C3 提示音与 C6 closing 段落随新 cue 重排，重出 BGM 与混音并重渲染成片（demo 数据、PDF/PNG/MIDI 未变）。
+
+**修订要点（二）**：`02_qr.ps` 改为可打印的横版浅色单页；`demo/media-relay` 全链路重跑并重新裁剪 `run-snapshot.json`——8 棒源码、PNG、MIDI 全部重算（生成器 7,905 B / 合计 80,908 B / PNG 27728×128 / MIDI 569,186 B / 71,145 音符）；C3 第 02 棒由「源码双卡」改为「左卡两个 device 命令/结果 + 右侧整张 `02_qr.pdf` 页图（725×560，含红色 `PRINTED BY gs` 印章）」；字幕与画面数字全部按实测更新；音轨与时间轴未变（MIDI 慢放 WAV、配乐、混音 SHA 不变），仅重渲染画面。
+
+**修订要点（一）**：总时长 140 s → 134 s；C4 80–112 s → 80–106 s、C5 106–122 s、C6 122–134 s；MIDI 窗口由 10 s（94–104 s、960 音符/秒）改为 6.5 s（92.0–98.5 s，开头 8 字符 72 音的慢放重排、柔和音色）；28 条字幕全部重新对位；画面文字去掉不进主线与设计取舍类内容（Makefile / SVG / MEI / 实时音频合成 / AWK 扩展棒 / Q-free / 无共享表 / 7 层包装 / 不改 QR.rb 等），结尾预告改为泛化表述（修订版三起不再预告后续）。
+
+**新增文件**：`video/media-relay/` 下 `timeline.mjs`（134 s / 7 章 / 28 字幕共用时间轴与 CUES；`MIDI_PLAY=6.5`、`MIDI_WINDOW={a:92.0,b:98.5}`、`MIDI_SLOW={chars:8,noteDt:0.075,groupGap:0.10}`）、`trim-snapshot.mjs`（`demo/media-relay/run/report.json` → `run-snapshot.json`）、`midi-render.mjs`（解析 `08_qr.mid` 全量 71,145 音符 + 开头 8 字符慢放重排 → WAV + RMS 报告）、`mix-audio.mjs`（慢放 MIDI 混入配乐）、`extract-data.mjs`（断言 → `data.js` + SRT）、`index.html`（单文件 Canvas 分镜）、`music.mjs`（134 s 程序化配乐）、`render.mjs`（Chromium/Chrome CDP → ffmpeg）、`script.md`（分镜脚本与交付说明）、`run-snapshot.json`（裁剪快照）；`data.js`（413,012 B）与 `out/` 被 gitignore。
+
+**数据校验**（`extract-data.mjs` 退出码 0）：
+
+`OK media-relay: 8 hops, generator=7905B, total=80908B, source 7905-16731B, png=27728x128 (183348B, 9242 columns verified), pdf=9857B (1 page 792x612), midi=569186B / 71145 notes / 74.10938s (slow: 8 chars, 72 notes, 6.5s), chapters=7, subs=28`
+
+- 8 棒 bytes / sha256 与 `buildMediaRelayGenerator()` 逐项核对；第二圈一致；生成器 7,905 B、合计 80,908 B。
+- PNG 逐列核对 9,242 列高度等于 `05_wrap.py` 字节；前 11 列 `i=105 m=109 p=112 o=111 r=114 t=116 ␣=32 s=115 y=121 s=115 \n=10`。
+- PDF 核对单页、MediaBox 792×612、9,857 B 与 sha256，并用宿主 `gs` 栅格化为 1760×1360 页图嵌入 `data.js`。
+- MIDI 全量核对 71,145 个 note-on、每字符 9 音音高公式、960 音符/秒；慢放重排核对 8 字符（`f=(dump)`）72 音符、`noteDt=0.075 s`、`groupGap=0.10 s`、`groupSpan=0.775 s`、`duration=6.5 s`、峰值 0.42；195 帧 RMS 供画面波形（`rmsDb` -70..-17.8）。
+- `src/code-gen.rb` 4 个介质类行号（PostScript 141 / PHP_Piet 166 / XSLT 1458 / Vala_Velato 1571）逐一断言。
+
+**素材硬要求（5.1）**：
+
+| 素材 | 画面 | 声音 |
+| --- | --- | --- |
+| PostScript 打印页 | C3 55.0–60.2 s：左卡列 `gs -dNODISPLAY -q 02_qr.ps` 与 `gs -sDEVICE=pdfwrite 02_qr.ps -o 02_qr.pdf` 的命令/结果胶囊；右侧整张展示 `02_qr.pdf` 栅格化页图（1760×1360 → 725×560），`02_qr.ps` 标题、8 棒环、`PRINTED BY gs` 红框印章与整份 payload 排版可辨 | 无需声音 |
+| Piet PNG | C0 整图细条（0.25 s 起）+ 放大 480×128 → 1440×384（3× 最近邻，3.3 s 起）；C3 再次整图（60.2 s）+ 放大（61.3 s）+ 前 11 列字节映射（63.6 s 起）；终端 `npiet 04_qr.png` 输出 `05_wrap.py` | 无需声音 |
+| MIDI | 钢琴卷轴（12 音高 × 6.5 s 全曲、8 个字符分组底纹、已播音符点亮 + 粉色播放头）、8 个字符格（字形 + `#i` + 9 根音高条）、当前字符 9 音高柱状图、195 帧逐帧 RMS 波形与 `RMS xx.x dBFS` 读数；90.5 s 预卷、92.0–98.5 s 播放 | `midi-render.mjs` 合成 48 kHz 立体声 WAV（6.5 s，峰值 0.42，整体 RMS -21.65 dBFS；bell 音色 + 微失谐/颤音 + spread + 短 Schroeder 混响）；`mix-audio.mjs` 将其放入 92.000–98.500 s：MIDI -21.5 dBFS、BGM -69.6 dBFS、混合 -21.5 dBFS（高出 BGM 48.1 dB），窗内 6/6 个 1 秒块 > -40 dBFS，合成峰值 0.426 |
+
+**成片校验**（脚本与 ffmpeg 测量，未经人耳试听）：
+
+- `ffprobe`：134.000000 s、22,370,183 B、总码率 1,335,533 bps；H.264 1920×1080 30 fps 4,020 帧（1,134,655 bps）；AAC 48 kHz 立体声 191,993 bps（6,283 帧）；SHA-256 `e7d81057c47605fdf04878c7dc76af034f37ede19e893957542d518f3898b246`。
+- `ffmpeg -v error -i out/media-relay-16x9.mp4 -f null -` 全片解码无错误（退出码 0）。
+- 全片 `ebur128=peak=true`：-24.1 LUFS、LRA 5.0 LU、真峰值 -7.5 dBFS；分段 `volumedetect` 平均 / 峰值：0–10 s -25.5 / -7.5 dB，50–60 s -26.8 / -8.2 dB，55–65 s -27.5 / -13.9 dB，80–90 s -25.9 / -9.7 dB，92–98.5 s -20.6 / -7.5 dB（MIDI 慢放窗），99–104 s -27.0 / -15.7 dB，106–116 s -25.9 / -9.6 dB，124–134 s -26.3 / -11.6 dB。
+- 静帧抽检（`out/check/`）：C0（05.2 / 15.5 s）、C2（40.0 s）、C3（52.8 / 56.5 / 58.0 / 61.0 / 62.2 / 63.5 / 70.5 s；确认 61.0 s 仍在展示 `02_qr.pdf` 页图）、C4（88.0 / 90.0 / 92.8 s）、C5（108.5 / 119.0 s）、C6（128.6 / 131.0 s）以及成片抽帧（61.0 / 131.0 s）全部无重叠、无截断；C3 打印页停留拉长、C6 结尾胶囊与字幕已改为「先停在这里」，画面与字幕时间一致。
+- 配乐 `out/media-relay-bgm.wav` 134.000 s（25,728,044 B，SHA-256 `cad3cf45c90fc074090f65d46f97a68ea842893000b871576525208f98e70743`），92–98.5 s 留空（-69.6 dBFS）；混音 `out/media-relay-soundtrack.wav` 134.000 s（25,728,044 B，SHA-256 `1186af2cdcc50a2767080917ece34e32d2ce7bfada3f7feadc95599c33b24f8f`）；MIDI 慢放 `out/08_qr-midi.wav` 6.5 s（1,248,044 B，SHA-256 `3db9d370039d58fdbb3a145db2e43bfc73337e7b811ca0705f74af88142e6430`，未变）。
+- 成片、配乐、MIDI WAV、`data.js`、静帧均在 gitignore 范围；未发布，未打标签。
+
 ## 7. 原型验证顺序
 
 | 步骤 | 验证内容 | 新增安装 | 状态 |
 | --- | --- | --- | --- |
 | P0 | 包装器字符串验证：PostScript / XSLT / Makefile 已在临时目录用已有命令验证（含括号、反斜杠、引号、`$`、`%`、多行，逐字节一致）；Ruby / Python / Perl 包装器同 Chrono-Relay 已验证做法 | 无 | **已完成**（并进入 `media-relay.mjs` 实际实现；PS 转义 `(` `)`、XSLT 单行模板带 `<?xml-stylesheet?>`） |
-| P1 | 图片棒：PHP 生成 128 行 PNG → `npiet` 执行；含 PNG 合法性与图宽检查 | `php-cli`、`npiet`（`vendor/npiet-1.3e.tar.gz` 构建） | **已通过**（容器内 `probe.mjs p1`：14936×128、106,350 B、输出 4,978 B 逐字节一致） |
-| P2 | 音频棒：Vala → MIDI 生成器 → `Vlt.exe` 编译运行 | `valac`、`mono`、`vendor/local/bin/Vlt.exe`（解压 `Velato_0_1.zip`） | **已通过**（容器内 `probe.mjs p2`：`08_qr.mid` 275,786 B、track 275,764、输出 3,830 B 逐字节一致） |
+| P1 | 图片棒：PHP 生成 128 行 PNG → `npiet` 执行；含 PNG 合法性与图宽检查 | `php-cli`、`npiet`（`vendor/npiet-1.3e.tar.gz` 构建） | **已通过**（容器内 `probe.mjs p1`：27728×128、183,348 B、输出 9,242 B 逐字节一致） |
+| P2 | 音频棒：Vala → MIDI 生成器 → `Vlt.exe` 编译运行 | `valac`、`mono`、`vendor/local/bin/Vlt.exe`（解压 `Velato_0_1.zip`） | **已通过**（容器内 `probe.mjs p2`：`08_qr.mid` 569,186 B、track 569,164、输出 7,905 B 逐字节一致） |
 | P3 | 合成 8 棒环 `run.mjs`：8 跳逐字节 + 第二圈一致；写 `run/report.json` | 同上 | **已通过**（容器内 `run.mjs`：8/8 + lap2 OK，`ok=true`） |
-| P4 | 视频分镜：`video/media-relay/`（Piet PNG 冷开场 + 两段实测；**图片整图/放大展示 + MIDI 渲染并真的出声**，见 5.1） | 无（沿用既有渲染链；MIDI→WAV 用仓库内 `midi-render.mjs`） | 待做 |
+| P4 | 视频分镜：`video/media-relay/`（Piet PNG 冷开场 + 两段实测；**图片整图/放大展示 + PostScript 打印页 + MIDI 渲染并真的出声**，见 5.1） | 无（沿用既有渲染链；MIDI→WAV 用仓库内 `midi-render.mjs`） | **已完成**（视频 04 修订版三：134 s / 7 章 / 28 字幕；成片 4,020 帧 + AAC 48 kHz；C3 展示 `02_qr.pdf` 浅色横版单页并多停 1.5 s；MIDI 慢放重排 92.0–98.5 s 混入，窗内 -21.5 dBFS；结尾不预告后续；见 6.9） |
 
 ## 8. 保留备查 / 本期不采用
 
@@ -280,6 +317,7 @@
 3. 不做实时音频合成；MEI 不进本期主环。
 4. 开发环境 = **Dockerfile 唯一配方**，三端同一命令：macOS 用 **Colima**（`brew install colima docker`，Lima 底座）、Windows 用 **Docker Desktop（WSL2 Linux 容器）**、Linux CI 直接跑；直接 Lima / UTM 兜底，Podman / Nix 不采用（对比与 Windows LF/ `.dockerignore` 细节见 6.5）。
 5. 视频素材硬要求 = 图片整图/放大展示；MIDI 音符渲染 + **成片里真的出声**（仓库内 `midi-render.mjs` 解析 `08_qr.mid` 合成 WAV 混入，备选 `timidity` / `fluid-synth`）。
-6. 环境已落地（2026-12-20）：Dockerfile 唯一配方跑通 P1–P3；下一步 P4 视频分镜。
+6. 环境已落地（2026-12-20）：Dockerfile 唯一配方跑通 P1–P3；P4 视频 04《换介质接力 · Media Relay》分镜已完成并导出成片（修订版三 134 s，通过校验，未发布，见 6.9）。
+7. 视频 04 结尾不再预告后续（不把「引入更多介质」当钩子）；本期先停在 8 棒实测闭环，后续方向另行决定。
 
 > 已定：AWK / Makefile **不进主线**，只保留为文档里的「可选扩展棒」；8 棒环、Piet PNG 冷开场、不做实时合成均不再议。
