@@ -1,6 +1,9 @@
 name: Pages
 
 on:
+  push:
+    tags:
+      - 'site-v*'
   release:
     types: [published]
   workflow_dispatch:
