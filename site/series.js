@@ -2,7 +2,8 @@
 //
 // 更新文案或填入视频链接只需要改这个文件，页面（index.html / app.js）不用动。
 // 视频链接槽位：每个 episode 可填 videoUrl（跳转链接）和 embedUrl（可嵌入播放器地址）。
-// 填了 embedUrl 会直接嵌入播放器；若同时填了 videoUrl，播放器下方会附“在 B 站打开”的链接；
+// 填了 embedUrl 会先显示“点击播放”封面，点击后才嵌入播放器（打开页面不会自动播放）；
+// 若同时填了 videoUrl，播放器下方会附“在 B 站打开”的链接；
 // 两者都为空时显示“视频链接预留位”。
 window.QR_SERIES = {
   site: {
@@ -55,7 +56,7 @@ window.QR_SERIES = {
         "画面里的数字、文件名与代码片段全部从仓库读取"
       ],
       videoUrl: "https://www.bilibili.com/video/BV1wVmZziEqT/",
-      embedUrl: "https://player.bilibili.com/player.html?isOutside=true&aid=117802144896996&bvid=BV1wVmZziEqT&cid=44535254453&p=1",
+      embedUrl: "https://player.bilibili.com/player.html?isOutside=true&aid=117802144896996&bvid=BV1wVmZziEqT&cid=44535254453&p=1&autoplay=0",
       placeholder: "",
       scene: "scenes/uroboros/index.html",
       sceneLabel: "浏览器内实时预览（30 秒分镜）",
@@ -76,7 +77,7 @@ window.QR_SERIES = {
         "藏在蛇里：59×211 模板自动扩边成 61×223，再按 # 洞切块填入"
       ],
       videoUrl: "https://www.bilibili.com/video/BV1eQUHzoEzn/",
-      embedUrl: "https://player.bilibili.com/player.html?isOutside=true&aid=117816690744887&bvid=BV1eQUHzoEzn&cid=44604261056&p=1",
+      embedUrl: "https://player.bilibili.com/player.html?isOutside=true&aid=117816690744887&bvid=BV1eQUHzoEzn&cid=44604261056&p=1&autoplay=0",
       placeholder: "",
       scene: "scenes/nested-dolls/index.html",
       sceneLabel: "浏览器内实时预览（126 秒 · 5 章）",

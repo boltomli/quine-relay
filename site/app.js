@@ -70,10 +70,14 @@
         ? '<a class="video-open" href="' + esc(ep.videoUrl) + '" target="_blank" rel="noopener">' +
           '<span>在 B 站打开</span><small>' + esc(ep.videoUrl) + '</small><span aria-hidden="true">↗</span></a>'
         : '';
+      // 默认只显示封面按钮；用户点击后才创建 iframe，避免一打开页面就自动播放。
       return '<div class="video-embed">' +
-        '<div class="video-slot is-embed">' +
-        '<iframe src="' + esc(ep.embedUrl) + '" title="' + esc(ep.title) + ' 视频" loading="lazy" scrolling="no" frameborder="0" allowfullscreen ' +
-        'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"></iframe>' +
+        '<div class="video-slot is-embed" data-embed="' + esc(ep.embedUrl) + '" data-title="' + esc(ep.title) + '">' +
+        '<button type="button" class="video-facade" data-play-embed aria-label="播放：' + esc(ep.title) + '">' +
+        '<span class="play" aria-hidden="true">▶</span>' +
+        '<span class="slot-copy"><b>点击播放 · ' + esc(ep.title) + '</b>' +
+        '<small>页面内嵌入 B 站播放器 · 不会自动播放</small></span>' +
+        '</button>' +
         '</div>' + open + '</div>';
     }
     if (ep.videoUrl) {
@@ -116,6 +120,21 @@
       '</div>' +
     '</article>';
   }).join('');
+
+  // 点击封面后再加载播放器；用户主动点击才允许播放。
+  $('episode-list').addEventListener('click', function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest('[data-play-embed]') : null;
+    if (!btn) return;
+    var host = btn.closest('.video-slot');
+    if (!host) return;
+    var src = host.getAttribute('data-embed') || '';
+    if (!src) return;
+    src = /autoplay=0/.test(src) ? src.replace(/autoplay=0/, 'autoplay=1') : src + (src.indexOf('?') >= 0 ? '&' : '?') + 'autoplay=1';
+    var title = host.getAttribute('data-title') || '';
+    host.classList.add('is-playing');
+    host.innerHTML = '<iframe src="' + esc(src) + '" title="' + esc(title) + ' 视频" scrolling="no" frameborder="0" allowfullscreen ' +
+      'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"></iframe>';
+  });
 
   // ---- teaser -----------------------------------------------------------
   setText('teaser-title', S.teaser.title);

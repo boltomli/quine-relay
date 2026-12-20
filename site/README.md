@@ -9,7 +9,7 @@
 | `index.html` | 首页骨架（由 `app.js` 用 `series.js` 的数据渲染） |
 | `series.js` | **要改的就是这个文件**：文案、视频列表、**视频链接（`videoUrl` / `embedUrl`）**、资源列表 |
 | `style.css` | 深色终端风格样式（与视频视觉一致），响应式 |
-| `app.js` | 渲染首页、视频链接槽位（预留位 / 播放入口 / 嵌入播放器） |
+| `app.js` | 渲染首页、视频链接槽位（预留位 / 播放入口 / 点击后才加载的嵌入播放器） |
 | `build.mjs` | 构建脚本：运行 `video/*/extract-data.mjs` 生成 `data.js`，复制站点、仓库图片与三个 HTML 分镜到 `site/dist/`，写 `build-info.js` 与 `.nojekyll` |
 | `dist/` | 构建产物（已 gitignore，不入库） |
 
@@ -52,8 +52,8 @@ embedUrl: "",   // ← 可选：可嵌入播放器地址；填了它就直接在
 ## 页面内容来源
 
 - 视频 1 Uroboros（30 秒）、视频 2《128 层套娃》（126 秒 · 技术解说）与视频 3 分镜《在自打印里插进一种语言》（228 秒 · 后续）的 HTML 分镜：从 `video/uroboros/index.html`、`video/nested-dolls/index.html`、`video/insert-language/index.html` 复制，并在构建时运行各自的 `extract-data.mjs` 重新生成 `data.js`（断言失败构建即失败）。
-- 视频 2《128 层套娃》已发布到 B 站（`https://www.bilibili.com/video/BV1eQUHzoEzn/`）：卡片里同时填了 `embedUrl`（B 站播放器 iframe）与 `videoUrl`（外链），页面嵌入播放器并在下方附“在 B 站打开”；卡片场景指向 `scenes/nested-dolls/index.html`。
+- 视频 2《128 层套娃》已发布到 B 站（`https://www.bilibili.com/video/BV1eQUHzoEzn/`）：卡片里同时填了 `embedUrl`（B 站播放器 iframe，点击封面后才加载，`autoplay=0` 不自动播放）与 `videoUrl`（外链），播放器下方附“在 B 站打开”；卡片场景指向 `scenes/nested-dolls/index.html`。
 - 视频 3《在自打印里插进一种语言》仍是后续分镜（`episodes[2]` / `scenes/insert-language/index.html`），视频链接与 embed 保留预留位，成片尚未导出。
 - 叙事以仓库原版 `QR.rb` 的真实机制为主线（CodeGen 子类 + PREV 模板、inject 折叠 90 段模板、check 钩子与 run_check、ABBREV / Re-Pair / uroboros.txt 挖洞）；早期自造 Q 表四方案演示、Chrono-Relay 年代链与 `demo/*` 原型不进站点主叙事，只在仓库里作为历史归档保留。
-- 视频 1《Uroboros》已发布到 B 站（`https://www.bilibili.com/video/BV1wVmZziEqT/`）：卡片里同时填了 `embedUrl`（B 站播放器 iframe）与 `videoUrl`（外链），页面嵌入播放器并在下方附“在 B 站打开”。
+- 视频 1《Uroboros》已发布到 B 站（`https://www.bilibili.com/video/BV1wVmZziEqT/`）：卡片里同时填了 `embedUrl`（B 站播放器 iframe，点击封面后才加载，`autoplay=0` 不自动播放）与 `videoUrl`（外链），播放器下方附“在 B 站打开”。
 - 页面里的仓库链接通过 `build-info.js` 里的 `ref`/`sha` 指向部署时的 tag 或分支。
