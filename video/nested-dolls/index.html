@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>128 层套娃 — Quine Relay 技术解说 02 (190s)</title>
+<title>128 层套娃 — Quine Relay 技术解说 02 (126s)</title>
 <style>
   html,body{margin:0;height:100%;background:#05070a;color:#dfe9e5;font-family:Consolas,"Microsoft YaHei",monospace;overflow:hidden}
   #stage{position:absolute;inset:0 0 62px 0;display:flex;align-items:center;justify-content:center}
@@ -20,7 +20,7 @@
 </head>
 <body>
 <div id="stage"><canvas id="c" width="1920" height="1080"></canvas></div>
-<div id="ui"><button id="play" title="播放/暂停 (空格)">❚❚</button><input id="seek" type="range" min="0" max="5699" value="0" step="1"><span id="tc">00.00 / 190.00</span><span class="hint">空格播放/暂停 · 拖动逐帧查看</span></div>
+<div id="ui"><button id="play" title="播放/暂停 (空格)">❚❚</button><input id="seek" type="range" min="0" max="3779" value="0" step="1"><span id="tc">00.00 / 126.00</span><span class="hint">空格播放/暂停 · 拖动逐帧查看</span></div>
 <script src="data.js"></script>
 <script>
 'use strict';
@@ -275,13 +275,15 @@ function excerptDisplay(key,cols){
 }
 
 // ---------- common scene chrome ----------
+// 2026-12-20 第四轮：整体提速（190 s → 126 s）
+// C0 只留「观众定义 + 标题」（原 9–20 s 的自包含核心与 C1 重复，删去）；C1 20 s→14 s；C2 45 s→22 s；C3–C5 105 s→81.7 s
 const CHAPTERS=[
-  {id:'C0',name:'引子',a:0,b:20},
-  {id:'C1',name:'自包含',a:20,b:40},
-  {id:'C2',name:'第一层 · 壳',a:40,b:85},
-  {id:'C3',name:'折叠与缩写',a:85,b:135},
-  {id:'C4',name:'藏在蛇里',a:135,b:175},
-  {id:'C5',name:'收尾',a:175,b:190}
+  {id:'C0',name:'引子',a:0,b:8.30},
+  {id:'C1',name:'自包含',a:8.30,b:22.30},
+  {id:'C2',name:'第一层 · 壳',a:22.30,b:44.30},
+  {id:'C3',name:'折叠与缩写',a:44.30,b:83.21},
+  {id:'C4',name:'藏在蛇里',a:83.21,b:114.33},
+  {id:'C5',name:'收尾',a:114.33,b:126.00}
 ];
 function chapterAt(t){
   for(let i=CHAPTERS.length-1;i>=0;i--){ if(t>=CHAPTERS[i].a) return {i:i,c:CHAPTERS[i]}; }
@@ -331,10 +333,21 @@ function subhead(kicker,title,t,t0,accent){
   if(a<=0.002) return;
   const dy=(1-easeOutCubic((t-t0)/0.55))*22;
   txt(kicker,96,148+dy,{s:22,w:600,c:hexA(accent||COL.mint,a),ls:3});
-  txt(title,96,202+dy,{s:50,w:700,f:ZH,c:hexA('#F4F9F7',a)});
+  txt(title,96,206+dy,{s:54,w:700,f:ZH,c:hexA('#F4F9F7',a)});
   ctx.save(); ctx.globalAlpha=a;
   ctx.fillStyle=accent||COL.mint;
-  ctx.fillRect(96,222+dy,72,4);
+  ctx.fillRect(96,228+dy,72,4);
+  ctx.restore();
+}
+// 问题胶囊：统一放在画面下方（字幕带之上），把回答留给上方大字
+function questionPill(text,t,t0,y){
+  const a=smooth(t0,t0+0.32,t);
+  if(a<=0.002) return;
+  const s=38, padX=28, h=58;
+  const tw=meas(text,{s:s,w:700,f:ZH});
+  const dy=(1-easeOutCubic(clamp((t-t0)/0.45)))*14;
+  ctx.save(); ctx.globalAlpha*=a;
+  pill(text,960-(tw+padX*2)/2,(y===undefined?812:y)+dy,{s:s,c:COL.amber,px:padX,h:h,f:ZH,w:700});
   ctx.restore();
 }
 function drawSubs(t){
@@ -350,28 +363,22 @@ function drawSubs(t){
   }
   if(!active) return;
   const full=active.s.zh;
-  let size=40, lines=[full];
   const maxW=1720;
-  if(meas(full,{s:size,w:600,f:ZH})>maxW){
-    size=36;
+  let size=50, lines;
+  if(full.indexOf('\n')>=0){
+    // 字幕手写断行：每行更短、字号更大（50px 起，超宽再收）
+    lines=full.split('\n').slice(0,2);
+    while(size>38 && Math.max.apply(null,lines.map(function(l){ return meas(l,{s:size,w:600,f:ZH}); }))>maxW) size-=2;
+  }else{
+    size=46; lines=[full];
     if(meas(full,{s:size,w:600,f:ZH})>maxW){
-      const mid=Math.floor(full.length/2);
-      let best=mid, bestD=1e9;
-      for(let i=8;i<full.length-8;i++){
-        const ch=full[i-1];
-        const pen=('，；：、。'.indexOf(ch)>=0?0:(ch===' '?3:8));
-        const d=Math.abs(i-mid)+pen*2;
-        if(d<bestD){ bestD=d; best=i; }
-      }
-      const l1=full.slice(0,best).trim(), l2=full.slice(best).trim();
-      size=38;
-      if(meas(l1,{s:size,w:600,f:ZH})>maxW || meas(l2,{s:size,w:600,f:ZH})>maxW) size=34;
-      lines=[l1,l2];
+      size=40;
+      while(size>34 && meas(full,{s:size,w:600,f:ZH})>maxW) size-=2;
     }
   }
   if(bandA>0.002){
     ctx.save(); ctx.globalAlpha=bandA;
-    const top=lines.length>1?852:884;
+    const top=lines.length>1?848:884;
     const g=ctx.createLinearGradient(0,top,0,H);
     g.addColorStop(0,'rgba(7,10,13,0)'); g.addColorStop(0.42,'rgba(7,10,13,0.68)'); g.addColorStop(1,'rgba(7,10,13,0.94)');
     ctx.fillStyle=g; ctx.fillRect(0,top,W,H-top);
@@ -379,10 +386,10 @@ function drawSubs(t){
   }
   ctx.save(); ctx.globalAlpha=active.a;
   if(lines.length===1){
-    txt(lines[0],W/2,1008,{w:600,s:size,f:ZH,a:'center',c:'#F4F9F7',glow:{c:'rgba(0,0,0,0.85)',b:12}});
+    txt(lines[0],W/2,1002,{w:600,s:size,f:ZH,a:'center',c:'#F4F9F7',glow:{c:'rgba(0,0,0,0.85)',b:12}});
   }else{
-    txt(lines[0],W/2,972,{w:600,s:size,f:ZH,a:'center',c:'#F4F9F7',glow:{c:'rgba(0,0,0,0.85)',b:12}});
-    txt(lines[1],W/2,972+Math.round(size*1.45),{w:600,s:size,f:ZH,a:'center',c:'#F4F9F7',glow:{c:'rgba(0,0,0,0.85)',b:12}});
+    txt(lines[0],W/2,956,{w:600,s:size,f:ZH,a:'center',c:'#F4F9F7',glow:{c:'rgba(0,0,0,0.85)',b:12}});
+    txt(lines[1],W/2,956+Math.round(size*1.44),{w:600,s:size,f:ZH,a:'center',c:'#F4F9F7',glow:{c:'rgba(0,0,0,0.85)',b:12}});
   }
   ctx.restore();
 }
@@ -392,45 +399,39 @@ function sceneC0(t){
   if(t>=20.2) return;
   // --- 0.00-5.05: audience ---
   if(t<5.05){
-    const a=smooth(0.10,0.5,t)*(1-smooth(4.55,4.95,t));
+    const a=smooth(0.02,0.20,t)*(1-smooth(4.55,4.95,t));
     if(a>0.002){
       ctx.save(); ctx.globalAlpha=a;
-      const k0=smooth(0.25,0.65,t);
-      if(k0>0.002){
-        ctx.save(); ctx.globalAlpha=a*k0;
-        const tag='本片给谁看';
-        const tw=meas(tag,{s:24,w:700,f:ZH})+40;
-        pill(tag,960-tw/2,226,{s:24,c:COL.mint,px:20,h:50,f:ZH});
-        ctx.restore();
-      }
-      const t1=smooth(0.55,0.95,t);
+      // 前 3 秒钩子：回答几乎立刻出现（上方大字），问题胶囊随后落到下方
+      const t1=smooth(0.05,0.28,t);
       if(t1>0.002){
-        const dy=(1-easeOutCubic((t-0.55)/0.6))*26;
+        const dy=(1-easeOutCubic((t-0.05)/0.50))*26;
         ctx.save(); ctx.globalAlpha=a*t1; ctx.translate(0,dy);
-        txt('会写代码，',960,386,{s:86,w:700,f:ZH,a:'center',c:'#F5FAF8'});
-        txt('还没写过 quine 的你',960,506,{s:86,w:700,f:ZH,a:'center',c:COL.mint,glow:{c:'rgba(92,255,157,0.28)',b:26}});
+        txt('会写代码，',960,372,{s:92,w:700,f:ZH,a:'center',c:'#F5FAF8'});
+        txt('还没写过 quine 的你',960,498,{s:92,w:700,f:ZH,a:'center',c:COL.mint,glow:{c:'rgba(92,255,157,0.28)',b:26}});
         ctx.restore();
       }
-      const t2=smooth(1.25,1.7,t);
+      const t2=smooth(0.32,0.68,t);
       if(t2>0.002){
         ctx.save(); ctx.globalAlpha=a*t2;
-        ctx.fillStyle=hexA(COL.mint,0.35); ctx.fillRect(860,558,200,2);
-        txt('知道字符串、函数、编译就够了',960,626,{s:30,w:500,f:ZH,a:'center',c:'rgba(210,228,222,0.95)'});
-        const chips=[['不需要会 Ruby',COL.cyan],['不需要认识那 128 种语言',COL.amber],['3 分钟出头',COL.mint]];
-        const ws=chips.map(function(c){ return meas(c[0],{s:23,w:600,f:ZH})+36; });
+        ctx.fillStyle=hexA(COL.mint,0.35); ctx.fillRect(860,556,200,2);
+        txt('知道字符串、函数、编译就够了',960,622,{s:32,w:500,f:ZH,a:'center',c:'rgba(210,228,222,0.95)'});
+        const chips=[['不需要会 Ruby',COL.cyan],['不需要认识那 128 种语言',COL.amber],['2 分钟出头',COL.mint]];
+        const ws=chips.map(function(c){ return meas(c[0],{s:24,w:600,f:ZH})+36; });
         const tot=ws.reduce(function(x,y){return x+y;},0)+2*22;
         let px=960-tot/2;
         for(let i=0;i<chips.length;i++){
-          const ca=smooth(1.7+i*0.22,2.0+i*0.22,t);
+          const ca=smooth(0.50+i*0.11,0.74+i*0.11,t);
           if(ca>0.002){
             ctx.save(); ctx.globalAlpha=a*ca;
-            pill(chips[i][0],px,700,{s:23,c:chips[i][1],px:18,h:48,f:ZH});
+            pill(chips[i][0],px,692,{s:24,c:chips[i][1],px:18,h:48,f:ZH});
             ctx.restore();
           }
           px+=ws[i]+22;
         }
         ctx.restore();
       }
+      questionPill('本片给谁看？',t,1.05,788);
       ctx.restore();
     }
   }
@@ -899,8 +900,8 @@ function sceneC2(t){
     const a=smooth(59.05,59.4,t)*(1-smooth(67.55,68.0,t));
     if(a<=0.002) return;
     ctx.save(); ctx.globalAlpha=a;
-    subhead('06 / 例 2 · Scala','为什么要分块：JVM 单个字符串常量 ≤ 65,535 字节',t,59.25,COL.cyan);
-    card(90,256,860,624,{accent:COL.cyan,stroke:hexA(COL.cyan,0.22)});
+    subhead('06 / 例 2 · Scala','JVM 单个字符串常量 ≤ 65,535 字节',t,59.25,COL.cyan);
+    card(90,256,860,552,{accent:COL.cyan,stroke:hexA(COL.cyan,0.22)});
     txt('src/code-gen.rb:1740 · class Scala',118,298,{s:20,w:600,c:'#F2F8F6'});
     drawCodeFit(D.cgFacts.scala.text,118,338,804,528,{size:16.5,lhRatio:1.45,numbers:true,startLine:D.cgFacts.scala.line,color:'#D9EAE3',needles:[{s:'f(PREV,196)',c:COL.cyan,w:700},{s:'65535',c:COL.amber,w:700},{s:'196 * 255',c:COL.amber,w:700}]});
     card(980,256,850,310,{accent:COL.cyan,stroke:hexA(COL.cyan,0.24)});
@@ -919,15 +920,16 @@ function sceneC2(t){
     txt('24',1727,438,{s:16,w:600,a:'right',c:'rgba(150,180,190,0.85)'});
     txt('每块转义后必须 ≤ 65,535 B（JVM CONSTANT_Utf8 上限）',1010,480,{s:18,w:600,c:COL.amber,f:ZH});
     txt('prev.scan(/.{1,#{ 196 * 255 }}/m) { raise if $&.bytesize > 65535 }',1010,528,{s:16,w:500,c:'rgba(210,230,224,0.9)'});
-    card(980,590,850,290,{accent:COL.cyan,stroke:hexA(COL.cyan,0.22)});
-    txt('QR.scala · 1,153,395 B · spoiler 88d3fc2 · HEAD 节选',1010,626,{s:19,w:600,c:'#F2F8F6'});
+    card(980,580,850,232,{accent:COL.cyan,stroke:hexA(COL.cyan,0.22)});
+    txt('QR.scala · 1,153,395 B · spoiler 88d3fc2 · HEAD 节选',1010,616,{s:19,w:600,c:'#F2F8F6'});
     const ex2=excerptDisplay('QR.scala',80);
-    let ey2=664;
+    let ey2=650;
     drawCodeLines(ex2.head,1010,ey2,{size:17,lh:26,color:'#D9EAE3',needles:[{s:'print(',c:COL.cyan,w:700},{s:BS+'"',c:COL.amber,w:700}]});
     ey2+=ex2.head.length*26;
     txt('… 省略中间（完整 1,153,395 B）…',1010,ey2,{s:16,w:500,c:'rgba(150,180,190,0.75)',f:ZH});
     ey2+=25;
     drawCodeLines(ex2.tail.slice(-1),1010,ey2,{size:17,lh:26,color:'#D9EAE3'});
+    questionPill('为什么要分块？',t,60.15,818);
     ctx.restore();
   }
 
@@ -996,7 +998,7 @@ function sceneC2(t){
     if(a2>0.002){
       ctx.save(); ctx.globalAlpha=a2;
       subhead('08 / 内核','外壳换了 128 种，内核只有一句话',t,78.3,COL.mint);
-      txt('把下一棒的源码原样打印出来',960,340,{s:56,w:700,f:ZH,a:'center',c:COL.mint,glow:{c:'rgba(92,255,157,0.32)',b:24}});
+      txt('把下一棒的源码原样打印出来',960,348,{s:70,w:700,f:ZH,a:'center',c:COL.mint,glow:{c:'rgba(92,255,157,0.32)',b:26}});
       card(410,410,1100,206,{accent:COL.mint,stroke:hexA(COL.mint,0.28),shadow:24});
       txt('运行输出',488,524,{s:40,w:700,c:'#EAF5F0',f:ZH});
       txt('≡',960,528,{s:56,w:700,a:'center',c:COL.amber});
@@ -1015,14 +1017,7 @@ function sceneC2(t){
         }
         px+=ws[i]+22;
       }
-      const nxt=smooth(82.3,82.7,t);
-      if(nxt>0.002){
-        ctx.save(); ctx.globalAlpha=a2*nxt;
-        const q='那 127 层模板，怎么折进 13.7 KB？';
-        const qw=meas(q,{s:30,w:700,f:ZH});
-        pill(q,960-(qw+44)/2,748,{s:30,c:COL.amber,px:22,h:58,f:ZH});
-        ctx.restore();
-      }
+      questionPill('那 127 层模板，怎么折进 13.7 KB？',t,82.3,742);
       ctx.restore();
     }
   }
@@ -1139,7 +1134,7 @@ function sceneC3(t){
     const a=smooth(127.0,127.35,t)*(1-smooth(136.55,137.0,t));
     if(a<=0.002) return;
     ctx.save(); ctx.globalAlpha=a;
-    subhead('10 / 为什么只有 13.7 KB','127 层之外：外壳很小，载荷才是大头',t,127.2,COL.amber);
+    subhead('10 / 体积的构成','外壳很小，载荷才是大头',t,127.2,COL.amber);
     const segs=[
       {k:'s 载荷',v:9472,c:COL.mint,w:260},
       {k:'代码外壳',v:172,c:COL.amber,w:230},
@@ -1148,7 +1143,7 @@ function sceneC3(t){
       {k:'留白空格',v:3715,c:'#5F747D',w:300},
       {k:'换行',v:61,c:COL.violet,w:190}
     ];
-    const total=13664, bx=120, by=282, bw=1680, bh=68;
+    const total=13664, bx=120, by=272, bw=1680, bh=62;
     const grow=easeInOutCubic(clamp((t-127.8)/2.2));
     let px=bx;
     for(const s of segs){
@@ -1162,53 +1157,54 @@ function sceneC3(t){
     for(const s of segs){
       if(la>0.002){
         ctx.save(); ctx.globalAlpha=a*la;
-        ctx.fillStyle=s.c; ctx.fillRect(lx,376,12,12);
-        txt(s.k,lx+22,388,{s:18,w:600,c:'#DCEBE4',f:ZH});
-        txt(fmtInt(s.v),lx+22,416,{s:22,w:700,c:s.c});
+        ctx.fillStyle=s.c; ctx.fillRect(lx,362,12,12);
+        txt(s.k,lx+22,374,{s:19,w:600,c:'#DCEBE4',f:ZH});
+        txt(fmtInt(s.v),lx+22,403,{s:23,w:700,c:s.c});
         ctx.restore();
       }
       lx+=s.w;
     }
-    txt('9,472 + 172 + 21 + 223 + 3,715 + 61 = 13,664 B（LF） · 工作区 CRLF 版 13,725 B（+61 个回车）',120,464,{s:19,w:500,c:'rgba(170,200,205,0.88)',f:ZH});
-    card(90,502,850,362,{accent:COL.amber,stroke:hexA(COL.amber,0.22)});
-    txt('真正膨胀的是字符串转义',118,544,{s:23,w:700,f:ZH,c:'#F2F8F6'});
+    txt('9,472 + 172 + 21 + 223 + 3,715 + 61 = 13,664 B（LF） · 工作区 CRLF 版 13,725 B（+61 个回车）',120,446,{s:19.5,w:500,c:'rgba(170,200,205,0.88)',f:ZH});
+    card(90,480,850,322,{accent:COL.amber,stroke:hexA(COL.amber,0.22)});
+    txt('真正膨胀的是字符串转义',118,522,{s:24,w:700,f:ZH,c:'#F2F8F6'});
     const rows=[
       ['QR.rs',D.excerpts['QR.rs'].head.slice(0,58)],
       ['QR.scala',D.excerpts['QR.scala'].head.slice(0,58)],
       ['QR.ps',D.excerpts['QR.ps'].head.slice(0,58)]
     ];
-    let ry=592;
+    let ry=566;
     const BS=String.fromCharCode(92);
     for(const r of rows){
       txt(r[0],118,ry,{s:18,w:600,c:COL.amber});
       drawCodeLines([r[1]+'…'],248,ry,{size:16.5,lh:26,color:'#D9EAE3',needles:[{s:BS+'"',c:COL.amber,w:700},{s:BS+BS,c:COL.pink,w:700}]});
-      ry+=44;
+      ry+=40;
     }
-    drawPara('每往外套一层，引号与反斜杠就再叠加一层转义。外壳只有 172 B，可载荷 s 展开后是 10,455 字符——这才是要压的大头。',118,732,792,{s:20,w:500,f:ZH,c:'rgba(200,222,216,0.92)',lh:32});
-    txt('节选均为 spoiler 分支真实文件 HEAD 开头；高亮引号与反斜杠。',118,830,{s:16.5,w:500,c:'rgba(150,180,190,0.8)',f:ZH});
-    card(970,502,860,362,{accent:COL.cyan,stroke:hexA(COL.cyan,0.22)});
-    txt('载荷 s 的数字',1000,544,{s:23,w:700,f:ZH,c:'#F2F8F6'});
+    drawPara('每套一层，引号与反斜杠再转义一层。\n外壳仅 172 B；载荷 s 展开后 10,455 字符。',118,702,792,{s:22,w:500,f:ZH,c:'rgba(200,222,216,0.94)',lh:33});
+    txt('节选为 spoiler 真实文件 HEAD 开头 · 高亮引号与反斜杠',118,772,{s:16.5,w:500,c:'rgba(150,180,190,0.8)',f:ZH});
+    card(970,480,860,322,{accent:COL.cyan,stroke:hexA(COL.cyan,0.22)});
+    txt('载荷 s 的数字',1000,522,{s:24,w:700,f:ZH,c:'#F2F8F6'});
     const na=smooth(131.6,132.0,t);
     if(na>0.002){
       ctx.save(); ctx.globalAlpha=a*na;
-      txt('转义后、缩写前',1000,606,{s:20,w:500,c:'rgba(170,200,205,0.9)',f:ZH});
-      txt('10,455 字符',1000,660,{s:52,w:700,c:COL.mint});
+      txt('转义后、缩写前',1000,584,{s:20,w:500,c:'rgba(170,200,205,0.9)',f:ZH});
+      txt('10,455 字符',1000,640,{s:54,w:700,c:COL.mint});
       ctx.restore();
     }
     const nb=smooth(132.7,133.2,t);
     if(nb>0.002){
       ctx.save(); ctx.globalAlpha=a*nb;
-      txt('12 项缩写后',1000,726,{s:20,w:500,c:'rgba(170,200,205,0.9)',f:ZH});
-      txt('9,472 字符',1000,782,{s:52,w:700,c:COL.cyan});
+      txt('12 项缩写后',1000,700,{s:20,w:500,c:'rgba(170,200,205,0.9)',f:ZH});
+      txt('9,472 字符',1000,756,{s:54,w:700,c:COL.cyan});
       ctx.restore();
     }
     const nc=smooth(134.0,134.5,t);
     if(nc>0.002){
       ctx.save(); ctx.globalAlpha=a*nc;
-      pill('−983 字符 · 约 9.4%',1500,640,{s:22,c:COL.amber,px:16,h:44,f:ZH});
-      txt('→ 下一节：12 项缩写表',1500,704,{s:19,w:500,c:'rgba(170,200,205,0.9)',f:ZH});
+      pill('−983 字符 · 约 9.4%',1500,604,{s:22,c:COL.amber,px:16,h:44,f:ZH});
+      txt('→ 下一节：12 项缩写表',1500,668,{s:19,w:500,c:'rgba(170,200,205,0.9)',f:ZH});
       ctx.restore();
     }
+    questionPill('为什么套了 127 层，最后只有 13.7 KB？',t,129.8,808);
     ctx.restore();
   }
   if(t>=137.0 && t<146.05){
@@ -1471,43 +1467,51 @@ function sceneC4(t){
     const a=smooth(190.0,190.35,t)*(1-smooth(197.55,198.0,t));
     if(a<=0.002) return;
     ctx.save(); ctx.globalAlpha=a;
-    subhead('16 / LEGAL','为什么这样拼出来仍是合法 Ruby？',t,190.2,COL.mint);
+    subhead('16 / LEGAL','留白分隔 %w，填充用 # 注释掉',t,190.2,COL.mint);
     card(90,250,1740,214,{accent:COL.mint,stroke:hexA(COL.mint,0.22)});
-    txt('QR.rb 第 '+GAP_ROW.row+' 行（真实节选，留白最多的一行）',118,288,{s:20,w:600,c:'#F2F8F6',f:ZH});
+    txt('QR.rb 第 '+GAP_ROW.row+' 行（真实节选，折成两行显示 · 留白最多的一行）',118,288,{s:20,w:600,c:'#F2F8F6',f:ZH});
+    // 第 15 行 223 字符太长：按 112 + 111 折成两行，字号从 13.2px 提到约 24px
     const sRow=GAP_ROW.text;
-    let fs=13.2;
+    const HALF=112, segsRow=[sRow.slice(0,HALF), sRow.slice(HALF)];
+    let fs=21;
     let cw=meas('M',{s:fs,w:500});
-    while(cw*223>1674 && fs>9){ fs-=0.2; cw=meas('M',{s:fs,w:500}); }
-    const rx=118, ry=352;
-    let i=0;
-    while(i<sRow.length){
-      if(sRow[i]===' '){
-        let j=i; while(j<sRow.length && sRow[j]===' ') j++;
-        ctx.fillStyle=hexA(COL.amber,0.26);
-        ctx.fillRect(rx+i*cw,ry-12,(j-i)*cw,18);
-        i=j;
-      }else i++;
+    while(cw*HALF>1674 && fs>12){ fs-=0.2; cw=meas('M',{s:fs,w:500}); }
+    const rx=118;
+    let ry=338;
+    for(let li=0; li<segsRow.length; li++){
+      const seg=segsRow[li];
+      let i=0;
+      while(i<seg.length){
+        if(seg[i]===' '){
+          let j=i; while(j<seg.length && seg[j]===' ') j++;
+          ctx.fillStyle=hexA(COL.amber,0.26);
+          ctx.fillRect(rx+i*cw,ry-12,(j-i)*cw,17);
+          i=j;
+        }else i++;
+      }
+      txt(seg,rx,ry,{s:fs,w:500,c:'#CFE7DF'});
+      ry+=Math.round(fs*1.44);
     }
-    txt(sRow,rx,ry,{s:fs,w:500,c:'#CFE7DF'});
-    txt('琥珀色 = 留白空格：它们把 %w(...) 拆成一个个代码片段，再用 *"" 拼回字符串；代码里的字面空格由 ~ 缩写代替。',118,404,{s:19,w:500,c:'rgba(200,222,216,0.92)',f:ZH});
-    txt('因此 3,715 个空格不是浪费，而是 Ruby 语法的一部分。',118,438,{s:19,w:500,c:'rgba(160,190,200,0.88)',f:ZH});
+    txt('琥珀色是留白空格：把 %w(...) 拆成代码片段，再用 *"" 拼回。',118,408,{s:21,w:500,c:'rgba(200,222,216,0.94)',f:ZH});
+    txt('代码里的字面空格由 ~ 代替——3,715 个空格是 Ruby 语法的一部分。',118,439,{s:21,w:500,c:'rgba(160,190,200,0.9)',f:ZH});
     card(90,486,860,310,{accent:COL.cyan,stroke:hexA(COL.cyan,0.22)});
-    txt('第 60 行尾部（真实）：填充串以 # 开头',118,528,{s:20,w:600,c:'#F2F8F6',f:ZH});
+    txt('第 60 行尾部（真实）：填充串以 # 开头',118,526,{s:21,w:600,c:'#F2F8F6',f:ZH});
     const padRow=D.qr.rowsSample.pad.text;
     const padIdx=padRow.indexOf('#_buffer_for_future_b');
     const tailStr=padRow.slice(Math.max(0,padIdx-46),padRow.length);
     drawCodeLines([tailStr],118,574,{size:17,lh:28,color:'#D9EAE3',needles:[{s:'#_buffer_for_future_b',c:COL.amber,w:700},{s:'#_buffer_for_future_bug_fixes_',c:COL.amber,w:700}]});
     drawCodeFit([D.genFacts.padding.text[0].trim()],118,618,804,58,{size:15.5,lhRatio:1.4,color:'#D9EAE3',needles:[{s:'#_buffer_for_future_bug_fixes_',c:COL.amber,w:700}]});
-    drawPara('PADDING 以 # 开头：填进洞后，# 会把它所在行的剩余部分注释掉。本次只有 21 个填充字符。',118,694,804,{s:18.5,w:500,f:ZH,c:'rgba(200,222,216,0.92)',lh:29});
+    drawPara('PADDING 以 # 开头：填进洞后，\n会把该行余下部分注释掉。本次只有 21 个填充字符。',118,686,804,{s:21,w:500,f:ZH,c:'rgba(200,222,216,0.94)',lh:32});
     card(970,486,860,310,{accent:COL.pink,stroke:hexA(COL.pink,0.22)});
-    txt('守卫：别让 # 把结尾的 )*"" 切断',1000,528,{s:20,w:600,c:'#F2F8F6',f:ZH});
+    txt('守卫：别让 # 把结尾的 )*"" 切断',1000,526,{s:21,w:600,c:'#F2F8F6',f:ZH});
     const g0=D.genFacts.guard.text[0], g1=D.genFacts.guard.text[1];
     const spi=g1.indexOf('.any?');
     const glines=[g0,g1.slice(0,spi),'    '+g1.slice(spi)];
     drawCodeFit(glines,1000,568,800,82,{size:15.5,lhRatio:1.42,color:'#D9EAE3',needles:[{s:'code[-5, 0] = ?;',c:COL.pink,w:700},{s:'code.size - 5',c:COL.amber,w:700}]});
     pill('实测未触发 · guardFired = false',1000,658,{s:17,c:COL.mint,px:14,h:36,f:ZH});
     txt('tail5 = )*"")',1760,682,{s:18,w:600,a:'right',c:COL.amber});
-    drawPara('若某个 # 洞的边界落在末尾 5 字符内，生成器会在 code[-5,0] 插入分号改写；本次边界没有切断结尾，所以 QR.rb 里没有分号。',1000,730,800,{s:18.5,w:500,f:ZH,c:'rgba(200,222,216,0.92)',lh:29});
+    drawPara('# 洞边界若落在末尾 5 字符内，\n会在 code[-5,0] 插分号改写；本次没有切断，所以没有分号。',1000,720,800,{s:21,w:500,f:ZH,c:'rgba(200,222,216,0.94)',lh:32});
+    questionPill('为什么这样拼出来仍是合法 Ruby？',t,191.0,804);
     ctx.restore();
   }
   if(t>=198.0 && t<205.05){
@@ -1564,7 +1568,7 @@ function sceneC5(t){
     ctx.save(); ctx.globalAlpha=a;
     subhead('18 / 回顾','三层机制，一段 128 棒的接力',t,205.2,COL.mint);
     const cards=[
-      {x:90,t0:205.6,accent:COL.mint,num:'01',zh:'壳',sub:'127 个包装器',lines:['每个 W_L(prev) 把上一步源码转义后嵌入打印模板，','输出下一棒的完整程序。','例：Rust 一行模板 + helpers 转义。'],stat:'127'},
+      {x:90,t0:205.6,accent:COL.mint,num:'01',zh:'壳',sub:'127 个包装器',lines:['每个 W_L(prev) 把上一步源码转义，','嵌入当前语言的打印模板，','输出下一棒的完整程序。','例：Rust 一行模板 + helpers 转义。'],stat:'127'},
       {x:700,t0:206.4,accent:COL.amber,num:'02',zh:'折叠',sub:'12 项缩写',lines:['fold 从最内层 eval$s=%q(#$s) 出发，','逐层套上 127 个 check[名称, code, :check_end]；','缩写表把 10,455 字符压到 9,472 字符。'],stat:'9,472'},
       {x:1310,t0:207.2,accent:COL.cyan,num:'03',zh:'藏身',sub:'9,888 个洞',lines:['模板 59×211 自动扩边到 61×223，','8,734 → 9,888 个 # 洞按段填入代码；','空格当 %w 分隔符，填充串自我注释。'],stat:'9,888'}
     ];
@@ -1617,6 +1621,15 @@ function sceneC5(t){
 }
 
 // ---------- render ----------
+// 新时间轴 → 原分镜时间轴 的分段线性映射（各段等比加速，场景内部动画代码不用改）
+const S0=8.30, S1=22.30, S2=44.30, SEND=126.00;
+function oldTime(t){
+  if(t<0) return 0;
+  if(t<S0) return t*(9.0/S0);                              // C0: 0–9.15 → 0–8.30（旧 9–20 自包含段删去）
+  if(t<S1) return 20+(t-S0)*(20/14.0);                    // C1: 20–40 → 8.30–22.30（1.43×）
+  if(t<S2) return 40+(t-S1)*(45/22.0);                    // C2: 40–85 → 22.30–44.30（2.05×）
+  return 85+(t-S2)*(105/(SEND-S2));                       // C3–C5: 85–190 → 44.30–126.00（1.29×）
+}
 function render(t){
   ctx.setTransform(1,0,0,1,0,0);
   ctx.globalAlpha=1;
@@ -1626,11 +1639,12 @@ function render(t){
   ctx.textAlign='left'; ctx.textBaseline='alphabetic';
   ctx.drawImage(bgCanvas,0,0);
   drawDust(t);
-  const TS=30; // C3-C5 原时间轴整体前移 30 s
-  sceneC0(t); sceneC1(t); sceneC2(t);
-  if(t>=85) sceneC3(t+TS);
-  if(t>=135) sceneC4(t+TS);
-  if(t>=175) sceneC5(t+TS);
+  const TS=30; // C3–C5 原分镜内部坐标 = 原影片时间 + 30 s
+  const to=oldTime(t);
+  sceneC0(to); sceneC1(to); sceneC2(to);
+  if(to>=85) sceneC3(to+TS);
+  if(to>=135) sceneC4(to+TS);
+  if(to>=175) sceneC5(to+TS);
   drawCurtain(t);
   drawChrome(t);
   drawSubs(t);

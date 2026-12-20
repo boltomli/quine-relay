@@ -122,8 +122,8 @@ window.QR_SERIES = {
     },
     {
       id: "nested-dolls",
-      title: "128 层套娃（旧版 · 190 秒）",
-      desc: "旧版 128 层套娃长片的 190 秒 HTML 分镜，保留作历史对照；视频 02 主线已改为原版机制版《在自打印里插进一种语言》。",
+      title: "128 层套娃（旧版 · 126 秒）",
+      desc: "旧版 128 层套娃长片的 126 秒 HTML 分镜，保留作历史对照；视频 02 主线已改为原版机制版《在自打印里插进一种语言》。",
       href: "scenes/nested-dolls/index.html",
       status: { label: "归档 · 可播", tone: "muted" }
     },
