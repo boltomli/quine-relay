@@ -51,8 +51,9 @@ embedUrl: "",   // ← 可选：可嵌入播放器地址；填了它就直接在
 
 ## 页面内容来源
 
-- 视频 1 Uroboros（30 秒）、旧版 128 层套娃（190 秒 · 归档）与视频 2《在自打印里插进一种语言》（228 秒 · 原版机制版）的 HTML 分镜：从 `video/uroboros/index.html`、`video/nested-dolls/index.html`、`video/insert-language/index.html` 复制，并在构建时运行各自的 `extract-data.mjs` 重新生成 `data.js`（断言失败构建即失败）。
-- 视频 2 卡片直接指向 `scenes/insert-language/index.html`（`series.js` 的 `episodes[1].scene` 与 `scenes` 里的 `insert-language` 条目）；视频链接与 embed 仍是预留位；当前阶段只交付文本与 HTML 分镜，未导出成片。
-- 视频 2 叙事已回到仓库原版 `QR.rb` 的真实机制（CodeGen 子类 + PREV 模板、inject 折叠 90 段模板、check 钩子与 run_check、ABBREV / Re-Pair / uroboros.txt 挖洞）；早期自造 Q 表四方案演示、Chrono-Relay 年代链与 `demo/*` 原型不进站点主叙事，只在仓库里作为历史归档保留。
+- 视频 1 Uroboros（30 秒）、视频 2《128 层套娃》（126 秒 · 技术解说）与视频 3 分镜《在自打印里插进一种语言》（228 秒 · 后续）的 HTML 分镜：从 `video/uroboros/index.html`、`video/nested-dolls/index.html`、`video/insert-language/index.html` 复制，并在构建时运行各自的 `extract-data.mjs` 重新生成 `data.js`（断言失败构建即失败）。
+- 视频 2《128 层套娃》已发布到 B 站（`https://www.bilibili.com/video/BV1eQUHzoEzn/`）：卡片里同时填了 `embedUrl`（B 站播放器 iframe）与 `videoUrl`（外链），页面嵌入播放器并在下方附“在 B 站打开”；卡片场景指向 `scenes/nested-dolls/index.html`。
+- 视频 3《在自打印里插进一种语言》仍是后续分镜（`episodes[2]` / `scenes/insert-language/index.html`），视频链接与 embed 保留预留位，成片尚未导出。
+- 叙事以仓库原版 `QR.rb` 的真实机制为主线（CodeGen 子类 + PREV 模板、inject 折叠 90 段模板、check 钩子与 run_check、ABBREV / Re-Pair / uroboros.txt 挖洞）；早期自造 Q 表四方案演示、Chrono-Relay 年代链与 `demo/*` 原型不进站点主叙事，只在仓库里作为历史归档保留。
 - 视频 1《Uroboros》已发布到 B 站（`https://www.bilibili.com/video/BV1wVmZziEqT/`）：卡片里同时填了 `embedUrl`（B 站播放器 iframe）与 `videoUrl`（外链），页面嵌入播放器并在下方附“在 B 站打开”。
 - 页面里的仓库链接通过 `build-info.js` 里的 `ref`/`sha` 指向部署时的 tag 或分支。

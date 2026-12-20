@@ -17,7 +17,7 @@ window.QR_SERIES = {
       { value: "128", label: "种语言首尾相接" },
       { value: "13,664 B", label: "QR.rb · 整条接力环" },
       { value: "30 s", label: "视频 01 · 概念短片" },
-      { value: "3:48", label: "视频 02 · 原版机制" }
+      { value: "2:06", label: "视频 02 · 套娃解说" }
     ]
   },
 
@@ -26,14 +26,14 @@ window.QR_SERIES = {
     title: "一个环，一条主线",
     lead: "一个 Ruby 程序，生成一个 Rust 程序，生成一个 Scala 程序……经过 128 种语言，最后打印回最初那份 Ruby 自己。",
     paragraphs: [
-      "这个系列围绕 mame/quine-relay 的 128 语言 quine 接力环做两支视频：先用 30 秒把“环”记住，再把仓库原版 QR.rb 拆开，只讲一个操作——在自打印的中间插入一种语言。",
+      "这个系列围绕 mame/quine-relay 的 128 语言 quine 接力环：先用 30 秒把“环”记住，再用 2 分 06 秒的技术解说《128 层套娃》拆开原版 QR.rb 的壳、折叠与压缩，然后把原版机制落到一个操作——在自打印的中间插入一种语言。",
       "原版里没有语言清单式的排布：91 个 CodeGen 子类给出 90 段带 PREV 洞的模板，inject 从自引用种子 \"eval$s=%q(#$s)\" 由内向外折叠，覆盖 128 棒；每个 PREV 洞先包一层 check[...] 钩子，写文件前剥掉，再由 run_check 重放整条链。",
       "嵌套把中间程序撑到 4.69 MB，三道压缩压回 13,664 字节：ABBREV 把 12 个高频片段换成单字符、rp 做 Re-Pair、再按 uroboros.txt 的 # 洞把代码切碎（9,888 + 3,715 + 61 = 13,664）。插入一种语言，就是再写一个 CodeGen 子类、多折叠一层、多过一道 check，再重算压缩，128 棒变 129 棒仍闭合。",
-      "本机没有 Ruby，视频 02 是仓库源码阅读：数字、模板、check 片段都读自 QR.rb、src/code-gen.rb、src/QR.rb.gen.rb、src/uroboros.txt、Makefile 与真实生成物大小快照，并带文件路径与行号。"
+      "本机没有 Ruby：视频 02《128 层套娃》与后续《在自打印里插进一种语言》的分镜都是仓库源码阅读，数字、模板、check 片段都读自 QR.rb、src/code-gen.rb、src/QR.rb.gen.rb、src/uroboros.txt、Makefile 与真实生成物大小快照，并带文件路径与行号。"
     ],
     thread: [
       { label: "概念", title: "Uroboros", text: "30 秒短片：128 种语言，一个环；静音也看得懂。" },
-      { label: "操作", title: "插入一种语言", text: "视频 02：写一个 CodeGen 子类，Code 里留一个 PREV 洞。" },
+      { label: "技术解说", title: "128 层套娃", text: "视频 02：2 分 06 秒拆开 QR.rb 的壳、折叠、ABBREV 与 uroboros.txt 挖洞。" },
       { label: "机制", title: "环是套出来的", text: "inject 从自引用种子由内向外套 90 段模板；91 个类覆盖 128 棒。" },
       { label: "压缩", title: "塞进 13.7 KB", text: "ABBREV、Re-Pair、uroboros.txt 挖洞：9,888 + 3,715 + 61 = 13,664 B。" }
     ]
@@ -63,8 +63,34 @@ window.QR_SERIES = {
     },
     {
       no: "02",
+      id: "nested-dolls",
+      kind: "技术解说",
+      title: "128 层套娃",
+      subtitle: "一个 13.7 KB 的 Ruby 文件，装下 128 个程序",
+      duration: "2:06（126 秒）· 5 章 · 1920×1080 / 30fps",
+      status: { label: "已发布 · B 站", tone: "ready" },
+      summary: "一个 13.7 KB 的 Ruby 文件，依次生成 128 种语言的程序，最后又逐字节变回自己。2 分 06 秒技术解说：每一棒 = 打印模板 + 一整份下一棒源码；壳、折叠、ABBREV 与还原表、自检，最后按 uroboros.txt 的 # 洞把代码藏进蛇里。",
+      points: [
+        "壳：每一棒 = 打印模板 + 一整份下一棒源码（Rust / Scala 两例）",
+        "折叠与缩写：127 层模板、13.7 KB 构成、ABBREV 12 项与 $&.ord % 86 % 20 还原表",
+        "藏在蛇里：59×211 模板自动扩边成 61×223，再按 # 洞切块填入"
+      ],
+      videoUrl: "https://www.bilibili.com/video/BV1eQUHzoEzn/",
+      embedUrl: "https://player.bilibili.com/player.html?isOutside=true&aid=117816690744887&bvid=BV1eQUHzoEzn&cid=44604261056&p=1",
+      placeholder: "",
+      scene: "scenes/nested-dolls/index.html",
+      sceneLabel: "浏览器内实时预览（126 秒 · 5 章）",
+      sourcePaths: [
+        "video/nested-dolls/index.html",
+        "video/nested-dolls/extract-data.mjs",
+        "video/nested-dolls/music.mjs",
+        "video/nested-dolls/script.md"
+      ]
+    },
+    {
+      no: "03",
       id: "insert-language",
-      kind: "长片 · 主线",
+      kind: "长片 · 后续分镜",
       title: "在自打印里插进一种语言",
       subtitle: "回到原版 QR.rb：环是套出来的，插入就是多写一个子类",
       duration: "3:48（228 秒）· 5 章 · 1920×1080 / 30fps",
@@ -97,10 +123,10 @@ window.QR_SERIES = {
     cards: [
       {
         label: "实时分镜",
-        title: "insert-language",
-        text: "228 秒 / 5 章的单文件 HTML + Canvas 场景：CodeGen 模板、inject 折叠、check 钩子、插入一种语言、三道压缩与 129 棒闭合；数字与片段全部从仓库提取。",
-        run: "node video/insert-language/extract-data.mjs",
-        path: "video/insert-language/index.html"
+        title: "nested-dolls",
+        text: "126 秒 / 5 章的单文件 HTML + Canvas 场景：壳、折叠、ABBREV、uroboros.txt 模板与 13.7 KB 的构成；数字与片段全部从仓库提取。",
+        run: "node video/nested-dolls/extract-data.mjs",
+        path: "video/nested-dolls/index.html"
       },
       {
         label: "原版生成器",
@@ -122,17 +148,17 @@ window.QR_SERIES = {
     },
     {
       id: "nested-dolls",
-      title: "128 层套娃（旧版 · 126 秒）",
-      desc: "旧版 128 层套娃长片的 126 秒 HTML 分镜，保留作历史对照；视频 02 主线已改为原版机制版《在自打印里插进一种语言》。",
+      title: "128 层套娃（126 秒 · 技术解说）",
+      desc: "视频 02 的 HTML + Canvas 分镜：5 章 126 秒——壳、Rust/Scala 两例、127 层折叠、13.7 KB 构成、ABBREV 与还原表、自检、uroboros.txt 模板与按洞填入；空格暂停、逐帧查看。",
       href: "scenes/nested-dolls/index.html",
-      status: { label: "归档 · 可播", tone: "muted" }
+      status: { label: "可播", tone: "ready" }
     },
     {
       id: "insert-language",
-      title: "在自打印里插进一种语言（228 秒 · 原版机制）",
-      desc: "视频 02 的 HTML + Canvas 分镜：5 章 228 秒——真实 QR.rb 文件卡、Rust/Scala 模板、inject 折叠 90 段模板、check 钩子与 run_check、写一个 CodeGen 子类、六门真实 check、4.69 MB 压回 13,664 字节的三道压缩、129 棒闭合；空格暂停、逐帧查看。",
+      title: "在自打印里插进一种语言（228 秒 · 后续分镜）",
+      desc: "下一支技术解说的 HTML + Canvas 分镜：5 章 228 秒——真实 QR.rb 文件卡、Rust/Scala 模板、inject 折叠 90 段模板、check 钩子与 run_check、写一个 CodeGen 子类、六门真实 check、4.69 MB 压回 13,664 字节的三道压缩、129 棒闭合；空格暂停、逐帧查看。",
       href: "scenes/insert-language/index.html",
-      status: { label: "可播 · HTML 分镜", tone: "ready" }
+      status: { label: "分镜可播 · 待出片", tone: "muted" }
     }
   ],
 
@@ -141,7 +167,8 @@ window.QR_SERIES = {
     { label: "src/code-gen.rb（模板与 check）", path: "src/code-gen.rb", kind: "blob" },
     { label: "src/QR.rb.gen.rb（折叠、钩子与压缩）", path: "src/QR.rb.gen.rb", kind: "blob" },
     { label: "src/uroboros.txt（59×211 洞模板）", path: "src/uroboros.txt", kind: "blob" },
-    { label: "视频 02 脚本与交付说明", path: "video/insert-language/script.md", kind: "blob" },
+    { label: "视频 02 脚本与交付说明（128 层套娃）", path: "video/nested-dolls/script.md", kind: "blob" },
+    { label: "视频 03 分镜脚本（在自打印里插进一种语言）", path: "video/insert-language/script.md", kind: "blob" },
     { label: "视频 02 规划（原版机制版）", path: "plans/video-02-nested-dolls.md", kind: "blob" },
     { label: "视频与玩法规划索引", path: "plans/README.md", kind: "blob" }
   ]
