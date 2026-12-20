@@ -160,7 +160,7 @@ h1{margin:0 0 18px;font-family:var(--mono);font-size:clamp(2rem,4.6vw,3.4rem);li
 .text-link.is-muted{color:var(--dim)}
 
 /* scenes */
-.scene-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.scene-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 .scene{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;color:var(--text)}
 .scene.is-live:hover{text-decoration:none;border-color:rgba(92,255,157,.45);transform:translateY(-2px)}
 .scene.is-live{transition:transform .15s ease,border-color .15s ease}

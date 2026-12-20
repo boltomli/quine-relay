@@ -115,6 +115,34 @@ window.QR_SERIES = {
         "src/QR.rb.gen.rb",
         "src/code-gen.rb"
       ]
+    },
+    {
+      no: "04",
+      id: "chrono-relay",
+      kind: "玩法 · 年代重排 MVP",
+      title: "Chrono-Relay",
+      subtitle: "12 种语言，按首次出现年份首尾相接",
+      duration: "90 秒 · 5 章 · 1920×1080 / 30fps",
+      status: { label: "HTML 分镜可播 · 成片未导出", tone: "ready" },
+      summary: "片尾预告的「年代重排」第一版：C 1972 → AWK 1977 → C++ 1985 → Perl 5 1987 → Bash 1989 → Python 3 1991 → JavaScript 1995 → Ruby 1995 → Go 2009 → Rust 2010 → TypeScript 2012 → Zig 2016 → 回到 C。12 种语言全部本机现成、0 次安装，实测 12 跳逐字节相等且第二圈仍闭合。",
+      points: [
+        "共享表 Q 路线（玩法 demo，非原版 QR.rb 嵌套机制）：每棒 = pre[next] + Q + post[next]；合并早期「插入一种语言」实验（1 棒自打印逐次插入 + 非闭合边对照）",
+        "12 阶段插入实测：共享表 Q 1,199 → 8,947 B；12 跳输出与下一棒源码逐字节相等，第二圈一致",
+        "源码 9–10 KB · 纯 ASCII + LF；本阶段不含 Swift，纳入 C++ / JavaScript / TypeScript"
+      ],
+      videoUrl: "",
+      embedUrl: "",
+      placeholder: "视频链接预留位 · 尚未导出成片",
+      scene: "scenes/chrono-relay/index.html",
+      sceneLabel: "浏览器内实时预览（90 秒 · 5 章）",
+      sourcePaths: [
+        "video/chrono-relay/index.html",
+        "video/chrono-relay/extract-data.mjs",
+        "video/chrono-relay/script.md",
+        "video/chrono-relay/run-snapshot.json",
+        "demo/chrono-relay/README.md",
+        "demo/chrono-relay/langs.mjs"
+      ]
     }
   ],
 
@@ -160,6 +188,13 @@ window.QR_SERIES = {
       desc: "下一支技术解说的 HTML + Canvas 分镜：5 章 228 秒——真实 QR.rb 文件卡、Rust/Scala 模板、inject 折叠 90 段模板、check 钩子与 run_check、写一个 CodeGen 子类、六门真实 check、4.69 MB 压回 13,664 字节的三道压缩、129 棒闭合；空格暂停、逐帧查看。",
       href: "scenes/insert-language/index.html",
       status: { label: "分镜可播 · 待出片", tone: "muted" }
+    },
+    {
+      id: "chrono-relay",
+      title: "Chrono-Relay（90 秒 · 年代重排 MVP）",
+      desc: "零安装 12 语言年代环的 HTML + Canvas 分镜：5 章 90 秒——标题环、1972–2016 年代轴、共享表 Q 机制与 12 阶段插入、12 跳实测表、换介质接力预告；空格暂停、逐帧查看。",
+      href: "scenes/chrono-relay/index.html",
+      status: { label: "分镜可播 · 待出片", tone: "muted" }
     }
   ],
 
@@ -170,6 +205,9 @@ window.QR_SERIES = {
     { label: "src/uroboros.txt（59×211 洞模板）", path: "src/uroboros.txt", kind: "blob" },
     { label: "视频 02 脚本与交付说明（128 层套娃）", path: "video/nested-dolls/script.md", kind: "blob" },
     { label: "视频 03 分镜脚本（在自打印里插进一种语言）", path: "video/insert-language/script.md", kind: "blob" },
+    { label: "视频 04 分镜脚本（Chrono-Relay · 90 秒）", path: "video/chrono-relay/script.md", kind: "blob" },
+    { label: "Chrono-Relay 实现说明、插入实验与实测", path: "demo/chrono-relay/README.md", kind: "blob" },
+    { label: "Chrono-Relay 年代环规划（已实现 MVP）", path: "plans/chrono-relay-demo.md", kind: "blob" },
     { label: "视频 02 规划（原版机制版）", path: "plans/video-02-nested-dolls.md", kind: "blob" },
     { label: "视频与玩法规划索引", path: "plans/README.md", kind: "blob" }
   ]

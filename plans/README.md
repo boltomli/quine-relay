@@ -15,19 +15,19 @@
 | [../video/insert-language/script.md](../video/insert-language/script.md) | 视频 2 脚本与交付说明：规格、原版机制事实表（含源码行号）、5 章分镜、23 条字幕、诚实边界 | 已更新（原版机制版） |
 | [q-table-necessity.md](q-table-necessity.md) | 历史研究：Q 表是不是必需品？共享表 Q / 无 Q 生成器 + 字面嵌套 / 纯字面嵌套 / QR.rb 四方案对比 | **历史归档 · 非原版机制**（不参与视频 2 主线） |
 | [remix-playbook.md](remix-playbook.md) | 玩法 remix 手册：路径/顺序、拓扑、介质、约束游戏化 | 参考（其中 Chrono-Relay 仅为早期玩法设想，不在视频主线） |
-| [chrono-relay-demo.md](chrono-relay-demo.md) | 下一支「按年代排列」小 demo 规划：候选语言与本地可用性、推荐 10/13 棒环、版本口径、更新语言候选、环境维护建议 | **规划 · 未实现**（仅语言选型与环境规划） |
-| [../demo/chrono-relay/README.md](../demo/chrono-relay/README.md) | 早期原型：共享表 Q 方案，在自打印里逐次插入新语言（6 阶段实测，5 语言闭环） | **历史原型 · 非原版机制**：`node demo/chrono-relay/run.mjs` 可重跑，但不参与视频 2 主线 |
-| [../demo/qfree-ring/README.md](../demo/qfree-ring/README.md) | 早期原型：去掉共享表 Q，JS 生成器（`f.toString` 自源）+ 字面包装（6 阶段实测） | **历史原型 · 非原版机制**：`node demo/qfree-ring/run.mjs` 可重跑，但不参与视频 2 主线 |
+| [chrono-relay-demo.md](chrono-relay-demo.md) | 「按年代排列」小 demo 规划与实现记录：候选语言与本地可用性、零安装 12 棒环（不含 Swift，含 C++ / JS / TS）、版本口径、更新语言候选、环境维护建议 | **已实现 MVP**（12 棒零安装环、视频分镜与站点已同步） |
+| [../demo/chrono-relay/README.md](../demo/chrono-relay/README.md) | 零安装年代环（合并后的插入实验）：C→AWK→C++→Perl 5→Bash→Python 3→JavaScript→Ruby→Go→Rust→TypeScript→Zig，共享表 Q；1 棒自打印逐次插入 12 阶段 + 非闭合边对照，12/12 逐字节闭合 + 第二圈一致 | **现行玩法 MVP**：`node demo/chrono-relay/run.mjs`（或 `--ring` / `--control`）；旧 5 语言原型与 qfree-ring 已清理 |
+| [../video/chrono-relay/script.md](../video/chrono-relay/script.md) | 视频 04 HTML + Canvas 分镜脚本（90 秒 / 5 章 / 15 条字幕）：标题环、1972–2016 年代轴、共享表 Q 与 12 阶段插入、12 跳实测表、换介质接力预告 | 已实现：`node video/chrono-relay/render.mjs --stills ...` 抽帧检查；成片未导出 |
 | [../video/insert-language/index.html](../video/insert-language/index.html) | 视频 2 HTML + Canvas 分镜场景（228 秒 / 5 章）：真实 `QR.rb` 文件卡、Rust / Scala 模板、`inject` 折叠与嵌套动画、`check` 钩子与 `run_check`、插入结构、六门 `check`、大小条形图、`ABBREV` 表、61×223 洞阵图与账本、129 点环与片尾；数据由 `extract-data.mjs` 从仓库文件提取并断言 | 已实现：`node video/insert-language/render.mjs --stills ...` 抽帧验证；成片未导出 |
-| [../site/README.md](../site/README.md) | 视频系列介绍站点（GitHub Pages）：系列介绍、视频卡片（视频链接预留位）、原版机制与源码入口、HTML 实时预览（3 个场景）；`.github/workflows/pages.yml` 在 Release 发布时自动部署 | 已实现：`node site/build.mjs`；视频链接在 `site/series.js` 预留 |
+| [../site/README.md](../site/README.md) | 视频系列介绍站点（GitHub Pages）：系列介绍、视频卡片（视频链接预留位）、原版机制与源码入口、HTML 实时预览（4 个场景，含 Chrono-Relay 年代环）；`.github/workflows/pages.yml` 在 Release 发布时自动部署 | 已实现：`node site/build.mjs`；视频链接在 `site/series.js` 预留 |
 
 ## 推荐推进顺序
 
 1. 文本与 HTML 阶段：继续打磨 `video/insert-language/script.md`、`plans/video-02-nested-dolls.md` 与 `video/insert-language/index.html`（时间码、字幕、画面与仓库事实一致）
 2. 每次改动后运行 `node video/insert-language/extract-data.mjs` 与 `node video/insert-language/render.mjs --stills ...` 检查断言与关键帧
-3. 同步站点：`node site/build.mjs`（会重跑三个场景的 `extract-data.mjs`）
+3. 同步站点：`node site/build.mjs`（会重跑四个场景的 `extract-data.mjs`）
 4. 需要发布视频时：在 `site/series.js` 填 `videoUrl` / `embedUrl`；成片导出用 `node video/insert-language/render.mjs`（约 26 MB，不入库）
-5. 历史归档（Q 表研究、两个 demo、旧版 128 层套娃 190 秒场景）是否删除或保留，另行决定
+5. 历史归档（Q 表研究、旧版 128 层套娃 190 秒场景）是否删除或保留，另行决定（两个旧 demo 目录已清理）
 
 ## 本机环境备注（2026-12-18 实测）
 
@@ -40,5 +40,5 @@
 ## 待拍板问题
 
 1. 成片 MP4 何时导出、是否需要配乐或旁白（当前阶段只做文本与 HTML）
-2. 历史归档（`demo/chrono-relay`、`demo/qfree-ring`、`plans/q-table-necessity.md`、旧版 `video/nested-dolls`）是保留标注还是删除
+2. 历史归档（`plans/q-table-necessity.md`、旧版 `video/nested-dolls` 190 秒场景）是保留标注还是删除（旧 `demo/chrono-relay` 与 `demo/qfree-ring` 目录已清理；qfree-ring 的结论保留在 `plans/q-table-necessity.md`）
 3. GitHub Pages 部署方式：给 `github-pages` 环境加 tag 规则重跑，或合并到 `master` 后手动触发工作流（见 `site/README.md`）

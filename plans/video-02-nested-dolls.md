@@ -1,6 +1,6 @@
 # 视频 2：《在自打印里插进一种语言》（原版机制版）
 
-> 状态：2026-12-19 回归原版 `QR.rb` 主线重做（HTML 与文本阶段）。此前第二版（插入操作 demo 主线）与第三版（并入“Q 表是否必要”四方案对比 + Chrono-Relay 预告）被否定：自造 demo 与年代链偏离了仓库原版机制。旧版文字保留在 git 历史；相关演示与研究降级为历史归档（`plans/q-table-necessity.md`、`demo/chrono-relay/`、`demo/qfree-ring/`，均标注“非原版机制，不参与视频 2 主线”）。旧版《128 层套娃》（190 秒）仍是更早的归档版本。
+> 状态：2026-12-19 回归原版 `QR.rb` 主线重做（HTML 与文本阶段）。此前第二版（插入操作 demo 主线）与第三版（并入“Q 表是否必要”四方案对比 + Chrono-Relay 预告）被否定：自造 demo 与年代链偏离了仓库原版机制。旧版文字保留在 git 历史；Q 表研究保留在 `plans/q-table-necessity.md`（历史归档，非原版机制，不参与视频 2 主线）；旧 `demo/chrono-relay` 5 语言原型与 `demo/qfree-ring` 目录已清理，合并后的 `demo/chrono-relay/` 仅作独立玩法 demo。旧版《128 层套娃》（190 秒）仍是更早的归档版本。
 >
 > 制作进度：228 秒 / 5 章 / 6,840 帧的 HTML + Canvas 分镜已重写完成，源码在 `video/insert-language/`（`index.html`、`extract-data.mjs`、`render.mjs`、`script.md`）；`measurements.json` 已移除。**按当前阶段要求：只打磨文本和 HTML，不导出成片 MP4。**
 
@@ -86,7 +86,7 @@
 ## 5. 明确不做什么
 
 - 不排 128 个语言清单、不逐一介绍语言；128 以“90 段模板折叠 + 多语言子类”的结果出现。
-- 不再讲自造共享表 Q / 无 Q 原型 / Chrono-Relay 年代叙事，也不把它们当作 `QR.rb` 的机制；它们只在 `plans/q-table-necessity.md` 与 `demo/*/README.md` 里作为历史归档保留，并在顶部注明“非原版机制，不参与视频 2 主线”。
+- 不再讲自造共享表 Q / 无 Q 原型 / Chrono-Relay 年代叙事，也不把它们当作 `QR.rb` 的机制；Q 表研究只保留在 `plans/q-table-necessity.md`（历史归档），合并后的 `demo/chrono-relay/` 仅作独立玩法 demo，不参与视频 2 主线。
 - 不说“127 层 / 127 段模板”；正确数是 91 个 `CodeGen` 子类、90 段折叠模板、128 棒。
 - 不把 Windows CRLF 的 13,725 B 当亮点；规范值统一为 LF 的 13,664 B。
 - 当前阶段不导出成片 MP4、不生成配乐；只做文本与 HTML 打磨。

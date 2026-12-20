@@ -23,6 +23,6 @@ if (isMain) {
   console.log('built closed ring: ' + built.steps.length + ' sources in ' + built.dir + ' (shared table ' + built.table.length + ' bytes)');
   built.steps.forEach(function (s, i) {
     const next = built.steps[(i + 1) % built.steps.length];
-    console.log('  ' + s.file.padEnd(24) + String(Buffer.byteLength(s.source, 'utf8')).padStart(6) + ' bytes  ' + s.year + '  ' + s.name + '  ->  ' + next.file);
+    console.log('  ' + s.file.padEnd(24) + String(Buffer.byteLength(s.source, 'utf8')).padStart(6) + ' bytes  ' + s.year + '  ' + s.name.padEnd(12) + '  ->  ' + next.file);
   });
 }

@@ -1,38 +1,85 @@
+// Chrono-Relay — run the zero-install chronological ring stage by stage.
+//
+//   node demo/chrono-relay/run.mjs          # 12 insertion stages + middle-edge control
+//   node demo/chrono-relay/run.mjs --ring   # only the final 12-language ring
+//   node demo/chrono-relay/run.mjs --control # only the non-closing-edge control stage
+//
+// Every hop executes the real language, compares stdout byte-for-byte with the
+// next source file, and records bytes/sha256/compileMs/runMs in run/report.json.
+
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { RING } from './langs.mjs';
 import { buildRing } from './build.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const stepsRoot = path.join(here, 'steps');
 const runRoot = path.join(here, 'run');
+const args = process.argv.slice(2);
+const RING_ONLY = args.includes('--ring');
+const CONTROL_ONLY = args.includes('--control');
 
 function toPosix(p) { return p.replace(/\\/g, '/'); }
 function sha256(buf) { return crypto.createHash('sha256').update(buf).digest('hex'); }
+const childEnv = Object.assign({}, process.env, { LC_ALL: 'C' });
 
 const TOOLS = {
   c: {
     compile: function (file, tag) {
       const exe = path.join(tag.dir, tag.name + '.exe');
-      return { cmd: 'zig', args: ['cc', '-std=c11', '-O0', '-o', exe, file], exe: exe };
+      return { cmd: 'clang', args: ['-std=c11', '-O0', '-w', '-o', exe, file], exe: exe };
     },
     run: function (exe) { return { cmd: exe, args: [] }; }
   },
-  bash: {
-    run: function (file) { return { cmd: 'bash', args: [toPosix(file)] }; }
+  awk: {
+    run: function (file) { return { cmd: 'awk', args: ['-f', file] }; }
   },
-  java: {
-    run: function (file) { return { cmd: 'java', args: [file] }; }
+  cpp: {
+    compile: function (file, tag) {
+      const exe = path.join(tag.dir, tag.name + '.exe');
+      return { cmd: 'clang++', args: ['-std=c++17', '-O0', '-w', '-o', exe, file], exe: exe };
+    },
+    run: function (exe) { return { cmd: exe, args: [] }; }
+  },
+  perl: {
+    run: function (file) { return { cmd: 'perl', args: [file] }; }
+  },
+  bash: {
+    run: function (file) { return { cmd: 'bash', args: [file] }; }
+  },
+  python: {
+    run: function (file) { return { cmd: 'python3', args: [file] }; }
   },
   javascript: {
     run: function (file) { return { cmd: 'node', args: [file] }; }
+  },
+  ruby: {
+    run: function (file) { return { cmd: 'ruby', args: [file] }; }
   },
   go: {
     compile: function (file, tag) {
       const exe = path.join(tag.dir, tag.name + '.exe');
       return { cmd: 'go', args: ['build', '-o', exe, file], exe: exe };
+    },
+    run: function (exe) { return { cmd: exe, args: [] }; }
+  },
+  rust: {
+    compile: function (file, tag) {
+      const exe = path.join(tag.dir, tag.name + '.exe');
+      return { cmd: 'rustc', args: ['-o', exe, file], exe: exe };
+    },
+    run: function (exe) { return { cmd: exe, args: [] }; }
+  },
+  typescript: {
+    run: function (file) { return { cmd: 'node', args: [file] }; }
+  },
+  zig: {
+    compile: function (file, tag) {
+      const exe = path.join(tag.dir, tag.name + '.exe');
+      return { cmd: 'zig', args: ['build-exe', file, '-femit-bin=' + exe], exe: exe };
     },
     run: function (exe) { return { cmd: exe, args: [] }; }
   }
@@ -56,43 +103,60 @@ function showBytes(buf, at) {
 
 function execHop(step, inputFile, binDir, tagName) {
   const tool = TOOLS[step.key];
+  if (!tool) {
+    console.error('no runner for ' + step.key);
+    process.exit(1);
+  }
   let program = inputFile;
   let compileMs = 0;
   if (tool.compile) {
     const c = tool.compile(inputFile, { dir: binDir, name: tagName });
     const t0 = performance.now();
-    const r = spawnSync(c.cmd, c.args, { cwd: binDir, encoding: 'utf8', timeout: 600000 });
+    const r = spawnSync(c.cmd, c.args, { cwd: binDir, encoding: 'utf8', timeout: 600000, env: childEnv });
     compileMs = performance.now() - t0;
     if (r.error || r.status !== 0) {
-      console.error('compile failed: ' + step.name);
-      console.error(r.error ? String(r.error) : String(r.stderr || '').slice(0, 4000));
+      console.error('compile failed: ' + step.name + ' (' + step.file + ')');
+      console.error(r.error ? String(r.error) : String(r.stderr || '').slice(0, 8000));
       process.exit(1);
     }
     program = c.exe;
   }
   const spec = tool.run(program);
   const t1 = performance.now();
-  const res = spawnSync(spec.cmd, spec.args, { cwd: binDir, encoding: null, maxBuffer: 64 * 1024 * 1024, timeout: 300000 });
+  const res = spawnSync(spec.cmd, spec.args, { cwd: binDir, maxBuffer: 64 * 1024 * 1024, timeout: 300000, env: childEnv });
   const runMs = performance.now() - t1;
-  if (res.error || res.status !== 0) {
-    console.error('run failed: ' + step.name);
-    console.error(res.error ? String(res.error) : Buffer.concat([res.stderr || Buffer.alloc(0), res.stdout || Buffer.alloc(0)]).toString('utf8').slice(0, 4000));
+  if (res.error || res.status !== 0 || res.signal) {
+    console.error('run failed: ' + step.name + ' (' + spec.cmd + ' ' + spec.args.join(' ') + ')');
+    console.error(res.error ? String(res.error) : String(res.stderr ? res.stderr.toString('utf8') : '').slice(0, 8000));
     process.exit(1);
   }
   return { out: res.stdout, compileMs: Math.round(compileMs), runMs: Math.round(runMs) };
 }
 
-// The induction: start from a 1-language self-print, then insert one language
-// at a time. The last stage is the chronological 5-language ring; the stage
-// before it checks that inserting into the middle of the ring works too.
-const STAGES = [
-  { id: 'stage1', title: '1 种：起点 = 自打印', insert: 'C 打印它自己（quine）', order: ['c'] },
-  { id: 'stage2', title: '2 种：把 Bash 插进自打印中间', insert: 'C -> C 改为 C -> Bash -> C', order: ['c', 'bash'] },
-  { id: 'stage3', title: '3 种：插入 Java', insert: '插到闭合边 Bash -> C 之间', order: ['c', 'bash', 'java'] },
-  { id: 'stage4', title: '4 种：插入 JavaScript', insert: '插到闭合边 Java -> C 之间', order: ['c', 'bash', 'java', 'javascript'] },
-  { id: 'stage5', title: '5 种：插入 Go（按年份的完整环）', insert: '插到闭合边 JavaScript -> C 之间', order: ['c', 'bash', 'java', 'javascript', 'go'] },
-  { id: 'stage6', title: '对照：把 Go 插到环的中间', insert: 'C 与 Bash 之间插入 Go（非闭合边）', order: ['c', 'go', 'bash', 'java', 'javascript'] }
-];
+const STAGES = RING.map(function (lang, i) {
+  const order = RING.slice(0, i + 1).map(function (l) { return l.key; });
+  const prev = i === 0 ? lang.name : RING[i - 1].name;
+  return {
+    id: 'stage' + String(i + 1).padStart(2, '0'),
+    title: i === 0 ? '1 种：C 打印它自己（quine）' : (i + 1) + ' 种：插入 ' + lang.name + '（' + lang.year + '）',
+    insert: i === 0
+      ? lang.name + ' 打印它自己（quine）'
+      : (i === 1
+        ? RING[0].name + ' -> ' + RING[0].name + ' 改为 ' + RING[0].name + ' -> ' + lang.name + ' -> ' + RING[0].name
+        : '插到闭合边 ' + prev + ' -> ' + RING[0].name + ' 之间'),
+    order: order
+  };
+});
+
+// Middle-edge control kept from the original insert-language prototype:
+// insert Zig between C and AWK instead of on the closing edge. Order is no
+// longer chronological, but every hop must still close byte-for-byte.
+const CONTROL = {
+  id: 'control',
+  title: '对照：把 Zig 插到环的中间（非闭合边）',
+  insert: 'C 与 AWK 之间插入 Zig（非闭合边）',
+  order: ['c', 'zig', 'awk', 'cpp', 'perl', 'bash', 'python', 'javascript', 'ruby', 'go', 'rust', 'typescript']
+};
 
 function runStage(stage) {
   const stepsDir = path.join(stepsRoot, stage.id);
@@ -119,6 +183,7 @@ function runStage(stage) {
       hop: i + 1,
       year: step.year,
       lang: step.name,
+      runtime: step.runtime,
       input: path.relative(here, curFile).replace(/\\/g, '/'),
       output: path.relative(here, capturedPath).replace(/\\/g, '/'),
       target: next.file,
@@ -142,9 +207,9 @@ function runStage(stage) {
     curFile = capturedPath;
   }
 
-  // second lap for the chronological ring: run the captured "back to C" file
+  // second lap for the final ring: re-run the captured "back to first" file
   let lap2 = null;
-  if (!failed && stage.id === 'stage5') {
+  if (!failed && n === RING.length) {
     const res2 = execHop(steps[0], curFile, binDir, stage.id + '_lap2');
     const expected2 = fs.readFileSync(steps[1].path);
     const match2 = res2.out.length === expected2.length && res2.out.equals(expected2);
@@ -153,7 +218,8 @@ function runStage(stage) {
     if (!match2) failed = true;
   }
 
-  const ok = !failed && hops.length === n && hops.every(function (h) { return h.match; }) && (!stage.id || stage.id !== 'stage5' || (lap2 && lap2.match));
+  const ok = !failed && hops.length === n && hops.every(function (h) { return h.match; })
+    && (n !== RING.length || (lap2 && lap2.match));
   return {
     id: stage.id,
     title: stage.title,
@@ -166,18 +232,23 @@ function runStage(stage) {
   };
 }
 
-const results = STAGES.map(runStage);
-const chronological = results.find(function (r) { return r.id === 'stage5'; });
+const stagesToRun = RING_ONLY
+  ? [STAGES[STAGES.length - 1]]
+  : CONTROL_ONLY
+    ? [CONTROL]
+    : STAGES.concat([CONTROL]);
+const results = stagesToRun.map(runStage);
+const finalRing = results.find(function (r) { return r.id === STAGES[STAGES.length - 1].id; });
 
 console.log('');
-console.log('chrono relay ring: insert a new language into a self-print');
-console.log(process.platform + ' / node ' + process.version);
+console.log('chrono-relay — zero-install chronological ring (shared table Q)');
+console.log(process.platform + ' / ' + process.arch + ' / node ' + process.version);
 console.log('');
 const stageHeader = ['stage', 'ring', 'insertion', 'shared table', 'hops', 'result'];
 const stageRows = results.map(function (r) {
   return [
-    r.id.padEnd(6),
-    r.order.join(' -> ').padEnd(44),
+    r.id.padEnd(7),
+    r.order.join(' -> ').padEnd(72),
     r.insert.padEnd(36),
     String(r.tableBytes).padStart(6) + ' B',
     String(r.hops.filter(function (h) { return h.match; }).length + '/' + r.hops.length).padStart(5),
@@ -191,16 +262,17 @@ console.log(sw.map(function (w) { return '-'.repeat(w); }).join('  '));
 for (const r of stageRows) console.log(sfmt(r));
 console.log('');
 
-if (chronological) {
-  console.log('detail: ' + chronological.title);
-  const detailHeader = ['#', 'year', 'language', 'runs', 'prints', 'bytes', 'sha256', 'match'];
-  const detailRows = chronological.hops.map(function (h) {
+if (finalRing) {
+  console.log('detail: ' + finalRing.title);
+  const detailHeader = ['#', 'year', 'language', 'runtime', 'runs', 'prints', 'bytes', 'sha256', 'match'];
+  const detailRows = finalRing.hops.map(function (h) {
     return [
       String(h.hop).padStart(2),
       h.year.padEnd(4),
-      h.lang.padEnd(11),
-      h.input.padEnd(38),
-      (h.target + (h.closes ? '  (closes ring)' : '')).padEnd(40),
+      h.lang.padEnd(13),
+      h.runtime.padEnd(11),
+      h.input.padEnd(40),
+      (h.target + (h.closes ? '  (closes ring)' : '')).padEnd(42),
       String(h.bytes).padStart(5),
       h.sha256,
       h.match ? 'OK' : 'DIFF'
@@ -211,19 +283,23 @@ if (chronological) {
   console.log(dfmt(detailHeader));
   console.log(dw.map(function (w) { return '-'.repeat(w); }).join('  '));
   for (const r of detailRows) console.log(dfmt(r));
-  if (chronological.lap2) {
-    console.log('lap 2: captured C printed ' + chronological.lap2.target + ' again (sha256 ' + chronological.lap2.sha256 + '), ' + (chronological.lap2.match ? 'OK' : 'DIFF'));
+  if (finalRing.lap2) {
+    console.log('lap 2: captured first step printed ' + finalRing.lap2.target + ' again (sha256 ' + finalRing.lap2.sha256 + '), ' + (finalRing.lap2.match ? 'OK' : 'DIFF'));
   }
   console.log('');
 }
 
 const ok = results.every(function (r) { return r.ok; });
-fs.writeFileSync(path.join(runRoot, 'report.json'), JSON.stringify({ platform: process.platform, node: process.version, ok: ok, stages: results }, null, 2) + '\n', 'utf8');
-
-if (ok) {
-  console.log('OK: ' + results.length + ' stages, every hop byte-identical: self-print -> 2 -> 3 -> 4 -> 5 language ring, plus a middle insertion.');
-  console.log('report: ' + path.join('demo', 'chrono-relay', 'run', 'report.json'));
-} else {
-  console.log('FAILED.');
-  process.exitCode = 1;
-}
+fs.mkdirSync(runRoot, { recursive: true });
+const report = {
+  generatedAt: new Date().toISOString(),
+  platform: process.platform,
+  arch: process.arch,
+  node: process.version,
+  mode: RING_ONLY ? 'ring' : (CONTROL_ONLY ? 'control' : 'stages'),
+  languages: RING.map(function (l) { return { key: l.key, name: l.name, year: l.year, runtime: l.runtime, file: l.file }; }),
+  results: results
+};
+fs.writeFileSync(path.join(runRoot, 'report.json'), JSON.stringify(report, null, 2) + '\n');
+console.log('report: ' + path.relative(process.cwd(), path.join(runRoot, 'report.json')) + '  ok=' + ok);
+process.exit(ok ? 0 : 1);

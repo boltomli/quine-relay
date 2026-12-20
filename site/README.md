@@ -1,6 +1,6 @@
 # 系列站点（GitHub Pages）
 
-这个目录是视频系列的介绍站：系列介绍、视频卡片（**视频链接位置已预留**）、原版机制与源码入口、三个可直接在浏览器播放的 HTML 分镜，以及资料链接。
+这个目录是视频系列的介绍站：系列介绍、视频卡片（**视频链接位置已预留**）、原版机制与源码入口、四个可直接在浏览器播放的 HTML 分镜，以及资料链接。
 
 ## 目录
 
@@ -10,7 +10,7 @@
 | `series.js` | **要改的就是这个文件**：文案、视频列表、**视频链接（`videoUrl` / `embedUrl`）**、资源列表 |
 | `style.css` | 深色终端风格样式（与视频视觉一致），响应式 |
 | `app.js` | 渲染首页、视频链接槽位（预留位 / 播放入口 / 点击后才加载的嵌入播放器） |
-| `build.mjs` | 构建脚本：运行 `video/*/extract-data.mjs` 生成 `data.js`，复制站点、仓库图片与三个 HTML 分镜到 `site/dist/`，写 `build-info.js` 与 `.nojekyll` |
+| `build.mjs` | 构建脚本：运行 `video/*/extract-data.mjs` 生成 `data.js`，复制站点、仓库图片与全部 HTML 分镜（4 个）到 `site/dist/`，写 `build-info.js` 与 `.nojekyll` |
 | `dist/` | 构建产物（已 gitignore，不入库） |
 
 ## 填视频链接（预留位）
@@ -51,9 +51,10 @@ embedUrl: "",   // ← 可选：可嵌入播放器地址；填了它就直接在
 
 ## 页面内容来源
 
-- 视频 1 Uroboros（30 秒）、视频 2《128 层套娃》（126 秒 · 技术解说）与视频 3 分镜《在自打印里插进一种语言》（228 秒 · 后续）的 HTML 分镜：从 `video/uroboros/index.html`、`video/nested-dolls/index.html`、`video/insert-language/index.html` 复制，并在构建时运行各自的 `extract-data.mjs` 重新生成 `data.js`（断言失败构建即失败）。
+- 视频 1 Uroboros（30 秒）、视频 2《128 层套娃》（126 秒 · 技术解说）、视频 3 分镜《在自打印里插进一种语言》（228 秒 · 后续）与视频 4 分镜《Chrono-Relay》（90 秒 · 年代重排 MVP）的 HTML 分镜：从 `video/uroboros/index.html`、`video/nested-dolls/index.html`、`video/insert-language/index.html`、`video/chrono-relay/index.html` 复制，并在构建时运行各自的 `extract-data.mjs` 重新生成 `data.js`（断言失败构建即失败）。
 - 视频 2《128 层套娃》已发布到 B 站（`https://www.bilibili.com/video/BV1eQUHzoEzn/`）：卡片里同时填了 `embedUrl`（B 站播放器 iframe，点击封面后才加载，`autoplay=0` 不自动播放）与 `videoUrl`（外链），播放器下方附“在 B 站打开”；卡片场景指向 `scenes/nested-dolls/index.html`。
 - 视频 3《在自打印里插进一种语言》仍是后续分镜（`episodes[2]` / `scenes/insert-language/index.html`），视频链接与 embed 保留预留位，成片尚未导出。
-- 叙事以仓库原版 `QR.rb` 的真实机制为主线（CodeGen 子类 + PREV 模板、inject 折叠 90 段模板、check 钩子与 run_check、ABBREV / Re-Pair / uroboros.txt 挖洞）；早期自造 Q 表四方案演示、Chrono-Relay 年代链与 `demo/*` 原型不进站点主叙事，只在仓库里作为历史归档保留。
+- 视频 4《Chrono-Relay》是片尾预告「年代重排」的**玩法 MVP** 分镜（`episodes[3]` / `scenes/chrono-relay/index.html`）：`demo/chrono-relay/` 的零安装 12 语言闭环（C/AWK/C++/Perl/Bash/Python/JavaScript/Ruby/Go/Rust/TypeScript/Zig，本阶段不含 Swift），共享表 Q 路线，合并早期「插入一种语言」实验（1 棒自打印逐次插入 + 非闭合边对照），实测 12 跳逐字节相等 + 第二圈一致；视频链接与 embed 保留预留位，成片尚未导出。
+- 叙事以仓库原版 `QR.rb` 的真实机制为主线（CodeGen 子类 + PREV 模板、inject 折叠 90 段模板、check 钩子与 run_check、ABBREV / Re-Pair / uroboros.txt 挖洞）；早期自造 Q 表四方案演示、`qfree-ring` 与旧 5 语言原型已清理（结论保留在 `plans/q-table-necessity.md`），不进站点主叙事；`demo/chrono-relay` 仅以独立玩法分镜出现，不冒充原版机制。
 - 视频 1《Uroboros》已发布到 B 站（`https://www.bilibili.com/video/BV1wVmZziEqT/`）：卡片里同时填了 `embedUrl`（B 站播放器 iframe，点击封面后才加载，`autoplay=0` 不自动播放）与 `videoUrl`（外链），播放器下方附“在 B 站打开”。
 - 页面里的仓库链接通过 `build-info.js` 里的 `ref`/`sha` 指向部署时的 tag 或分支。

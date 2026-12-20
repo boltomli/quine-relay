@@ -1,19 +1,19 @@
-// Closed ring of languages in first-release-year order, with an insertion rule:
+// Chrono-Relay — zero-install chronological ring.
 //
-//   1 language  : the single program prints itself  (a quine / self-print)
-//   insert X    : replace one edge  prev -> next  by  prev -> X -> next,
-//                 add X's (pre, post) template pair to the shared table Q and
-//                 re-emit every program. The ring closes again.
+// Twelve languages that are already present on this machine, ordered by their
+// first public appearance year, form a closed ring:
 //
-// Every program carries the same table Q: the hex-encoded code fragments
-// (pre, post) of all ring members, separated by '|'. A program in language k
-// decodes the fragments of the NEXT language and prints:
-//     pre[next] + Q + post[next]
-// which is byte-for-byte the source of the next program.
+//   1972 C -> 1977 AWK -> 1985 C++ -> 1987 Perl 5 -> 1989 Bash -> 1991 Python 3
+//   -> 1995 JavaScript -> 1995 Ruby -> 2009 Go -> 2010 Rust -> 2012 TypeScript
+//   -> 2016 Zig -> 1972 C
 //
-// Every generated source is pure ASCII with LF line endings and ends with LF.
-
-const DOLLAR = String.fromCharCode(36);
+// Insertion rule (shared table Q, merged from the original insert-language prototype):
+//   - every program carries the same hex table Q = hex(pre) + '|' + hex(post) ...
+//   - a program in language k decodes the (pre, post) pair of the NEXT language
+//     from Q, prints pre[next], prints Q itself, prints post[next];
+//   - that output is byte-for-byte the source of the next program.
+//
+// Every generated source is pure ASCII (0x20-0x7E), LF line endings, ends with LF.
 
 function hexEncode(s) {
   const b = Buffer.from(s, 'latin1');
@@ -33,36 +33,16 @@ function cTemplate(next) {
     pre: [
       '#include <stdio.h>',
       '#include <string.h>',
-      '#include <io.h>',
-      '#include <fcntl.h>',
-      'static const char *q = "'
+      'static int hv(char c){ return c <= \'9\' ? c - \'0\' : c - \'a\' + 10; }',
+      'static void put(const char *h, size_t n){ size_t i; for(i = 0; i < n; i += 2){ unsigned char b = (unsigned char)(hv(h[i]) * 16 + hv(h[i+1])); fwrite(&b, 1, 1, stdout); } }',
+      'static void seg(const char *q, int idx){ size_t n = strlen(q), start = 0, i; int k = 0; for(i = 0; i <= n; i++){ if(i == n || q[i] == \'|\'){ if(k == idx){ put(q + start, i - start); return; } k++; start = i + 1; } } }',
+      'int main(void){ const char *q = "'
     ].join('\n'),
     post: [
       '";',
-      'static int hv(char c) { return c <= \'9\' ? c - \'0\' : c - \'a\' + 10; }',
-      'static void put(const char *h, size_t n) {',
-      '    size_t i;',
-      '    for (i = 0; i < n; i += 2) {',
-      '        char b = (char)(hv(h[i]) * 16 + hv(h[i + 1]));',
-      '        fwrite(&b, 1, 1, stdout);',
-      '    }',
-      '}',
-      'static void seg(int idx) {',
-      '    size_t i, start = 0, n = strlen(q);',
-      '    int k = 0;',
-      '    for (i = 0; i <= n; i++) {',
-      '        if (i == n || q[i] == \'|\') {',
-      '            if (k == idx) { put(q + start, i - start); return; }',
-      '            k++;',
-      '            start = i + 1;',
-      '        }',
-      '    }',
-      '}',
-      'int main(void) {',
-      '    _setmode(_fileno(stdout), _O_BINARY);',
-      '    seg(' + (2 * next) + ');',
+      '    seg(q, ' + (2 * next) + ');',
       '    fputs(q, stdout);',
-      '    seg(' + (2 * next + 1) + ');',
+      '    seg(q, ' + (2 * next + 1) + ');',
       '    return 0;',
       '}',
       ''
@@ -70,61 +50,137 @@ function cTemplate(next) {
   };
 }
 
-function bashTemplate(next) {
-  const lines = [
-    'q=\'',
-    '\'',
-    'parts=(' + DOLLAR + '{q//|/ })',
-    'dec() {',
-    '  local h=' + DOLLAR + '1 out= i',
-    '  for ((i=0; i<' + DOLLAR + '{#h}; i+=2)); do out+="\\x' + DOLLAR + '{h:i:2}"; done',
-    '  printf \'%b\' "' + DOLLAR + 'out"',
+function awkTemplate(next) {
+  // AWK arrays are 1-based: pre segment = t[2*next+1], post segment = t[2*next+2].
+  const preIdx = 2 * next + 1;
+  const postIdx = 2 * next + 2;
+  const hexLine = '    out = out sprintf("%c", (index("0123456789abcdef", substr(h, i, 1)) - 1) * 16 + index("0123456789abcdef", substr(h, i+1, 1)) - 1)';
+  const postLines = [
+    '"',
+    '  split(q, t, "[|]")',
+    '  h = t[' + preIdx + ']',
+    '  out = ""',
+    '  for (i = 1; i <= length(h); i += 2) {',
+    hexLine,
+    '  }',
+    '  printf "%s", out',
+    '  printf "%s", q',
+    '  h = t[' + postIdx + ']',
+    '  out = ""',
+    '  for (i = 1; i <= length(h); i += 2) {',
+    hexLine,
+    '  }',
+    '  printf "%s", out',
+    '  exit',
     '}',
-    'dec "' + DOLLAR + '{parts[' + (2 * next) + ']}"',
-    'printf \'%s\' "' + DOLLAR + 'q"',
-    'dec "' + DOLLAR + '{parts[' + (2 * next + 1) + ']}"',
     ''
   ];
-  const pre = lines[0];
-  const post = lines.slice(1).join('\n');
-  return { pre: pre, post: post };
+  return {
+    pre: ['BEGIN {', '  q = "'].join('\n'),
+    post: postLines.join('\n')
+  };
 }
 
-function javaTemplate(next) {
+function cppTemplate(next) {
   return {
     pre: [
-      'public class Ring03Java {',
-      '    static int hv(char c) { return c <= \'9\' ? c - \'0\' : c - \'a\' + 10; }',
-      '    static byte[] dec(String h) {',
-      '        byte[] b = new byte[h.length() / 2];',
-      '        for (int i = 0; i < b.length; i++) b[i] = (byte) (hv(h.charAt(2 * i)) * 16 + hv(h.charAt(2 * i + 1)));',
-      '        return b;',
-      '    }',
-      '    public static void main(String[] args) throws Exception {',
-      '        String q = "'
+      '#include <cstdio>',
+      '#include <string>',
+      'static int hv(char c){ return c <= \'9\' ? c - \'0\' : c - \'a\' + 10; }',
+      'static void put(const std::string &h, size_t a, size_t b){ for(size_t i = a; i < b; i += 2){ unsigned char v = (unsigned char)(hv(h[i]) * 16 + hv(h[i+1])); std::fwrite(&v, 1, 1, stdout); } }',
+      'static void seg(const std::string &q, int idx){ size_t start = 0; int k = 0; for(size_t i = 0; i <= q.size(); i++){ if(i == q.size() || q[i] == \'|\'){ if(k == idx){ put(q, start, i); return; } k++; start = i + 1; } } }',
+      'int main(){ const std::string q = "'
     ].join('\n'),
     post: [
       '";',
-      '        String[] t = q.split("\\\\|");',
-      '        System.out.write(dec(t[' + (2 * next) + ']));',
-      '        System.out.write(q.getBytes("US-ASCII"));',
-      '        System.out.write(dec(t[' + (2 * next + 1) + ']));',
-      '        System.out.flush();',
-      '    }',
+      '    seg(q, ' + (2 * next) + ');',
+      '    std::fwrite(q.data(), 1, q.size(), stdout);',
+      '    seg(q, ' + (2 * next + 1) + ');',
+      '    return 0;',
       '}',
       ''
     ].join('\n')
   };
 }
 
-function jsTemplate(next) {
+function perlTemplate(next) {
+  return {
+    pre: [
+      'use strict;',
+      'use warnings;',
+      'binmode STDOUT;',
+      'my $q = "'
+    ].join('\n'),
+    post: [
+      '";',
+      'my @t = split(/\\|/, $q, -1);',
+      'print pack("H*", $t[' + (2 * next) + ']);',
+      'print $q;',
+      'print pack("H*", $t[' + (2 * next + 1) + ']);',
+      ''
+    ].join('\n')
+  };
+}
+
+function bashTemplate(next) {
+  return {
+    pre: "q='",
+    post: [
+      "'",
+      'parts=(${q//|/ })',
+      'dec() {',
+      '  local h=$1 out= i',
+      '  for ((i=0; i<${#h}; i+=2)); do out+="\\x${h:i:2}"; done',
+      '  printf \'%b\' "$out"',
+      '}',
+      'dec "${parts[' + (2 * next) + ']}"',
+      'printf \'%s\' "$q"',
+      'dec "${parts[' + (2 * next + 1) + ']}"',
+      ''
+    ].join('\n')
+  };
+}
+
+function pythonTemplate(next) {
+  return {
+    pre: [
+      'import sys',
+      'Q = "'
+    ].join('\n'),
+    post: [
+      '"',
+      't = Q.split("|")',
+      'sys.stdout.buffer.write(bytes.fromhex(t[' + (2 * next) + ']) + Q.encode("ascii") + bytes.fromhex(t[' + (2 * next + 1) + ']))',
+      ''
+    ].join('\n')
+  };
+}
+
+function javascriptTemplate(next) {
   return {
     pre: 'const Q = "',
     post: [
       '";',
-      'const hex = (h) => Buffer.from(h, "hex").toString("latin1");',
       'const t = Q.split("|");',
-      'process.stdout.write(hex(t[' + (2 * next) + ']) + Q + hex(t[' + (2 * next + 1) + ']));',
+      'const dec = (h) => Buffer.from(h, "hex");',
+      'process.stdout.write(Buffer.concat([dec(t[' + (2 * next) + ']), Buffer.from(Q, "ascii"), dec(t[' + (2 * next + 1) + '])]));',
+      ''
+    ].join('\n')
+  };
+}
+
+function rubyTemplate(next) {
+  return {
+    pre: [
+      '$stdout.binmode',
+      'q = "'
+    ].join('\n'),
+    post: [
+      '"',
+      't = q.split("|", -1)',
+      '$stdout.write([t[' + (2 * next) + ']].pack("H*"))',
+      '$stdout.write(q)',
+      '$stdout.write([t[' + (2 * next + 1) + ']].pack("H*"))',
       ''
     ].join('\n')
   };
@@ -145,7 +201,7 @@ function goTemplate(next) {
       '    q := "'
     ].join('\n'),
     post: [
-      '"',
+      '";',
       '    t := strings.Split(q, "|")',
       '    a, _ := hex.DecodeString(t[' + (2 * next) + '])',
       '    b, _ := hex.DecodeString(t[' + (2 * next + 1) + '])',
@@ -158,12 +214,116 @@ function goTemplate(next) {
   };
 }
 
+function rustTemplate(next) {
+  return {
+    pre: [
+      'use std::io::Write;',
+      '',
+      'fn hv(c: u8) -> u8 {',
+      '    if c <= b\'9\' { c - b\'0\' } else { c - b\'a\' + 10 }',
+      '}',
+      'fn dec(h: &str) -> Vec<u8> {',
+      '    let b = h.as_bytes();',
+      '    let mut out = Vec::with_capacity(b.len() / 2);',
+      '    let mut i = 0;',
+      '    while i + 1 < b.len() {',
+      '        out.push(hv(b[i]) * 16 + hv(b[i + 1]));',
+      '        i += 2;',
+      '    }',
+      '    out',
+      '}',
+      'fn main() {',
+      '    let q = "'
+    ].join('\n'),
+    post: [
+      '";',
+      '    let t: Vec<&str> = q.split(\'|\').collect();',
+      '    let mut out = std::io::stdout();',
+      '    out.write_all(&dec(t[' + (2 * next) + '])).unwrap();',
+      '    out.write_all(q.as_bytes()).unwrap();',
+      '    out.write_all(&dec(t[' + (2 * next + 1) + '])).unwrap();',
+      '}',
+      ''
+    ].join('\n')
+  };
+}
+
+function typescriptTemplate(next) {
+  return {
+    pre: 'const Q: string = "',
+    post: [
+      '";',
+      'const t: string[] = Q.split("|");',
+      'const dec = (h: string) => Buffer.from(h, "hex");',
+      'process.stdout.write(Buffer.concat([dec(t[' + (2 * next) + ']), Buffer.from(Q, "ascii"), dec(t[' + (2 * next + 1) + '])]));',
+      ''
+    ].join('\n')
+  };
+}
+
+function zigTemplate(next) {
+  return {
+    pre: [
+      'const std = @import("std");',
+      '',
+      'fn hv(c: u8) u8 {',
+      '    return if (c <= \'9\') c - \'0\' else c - \'a\' + 10;',
+      '}',
+      'fn wr(bytes: []const u8) void {',
+      '    var off: usize = 0;',
+      '    while (off < bytes.len) {',
+      '        const n = std.posix.write(1, bytes[off..]) catch return;',
+      '        if (n == 0) return;',
+      '        off += n;',
+      '    }',
+      '}',
+      'fn writeHex(h: []const u8) void {',
+      '    var i: usize = 0;',
+      '    while (i + 1 < h.len) : (i += 2) {',
+      '        var b = [_]u8{hv(h[i]) * 16 + hv(h[i + 1])};',
+      '        wr(b[0..]);',
+      '    }',
+      '}',
+      'fn seg(q: []const u8, idx: usize) []const u8 {',
+      '    var k: usize = 0;',
+      '    var start: usize = 0;',
+      '    for (q, 0..) |ch, i| {',
+      '        if (ch == \'|\' or i + 1 == q.len) {',
+      '            const end = if (ch == \'|\') i else i + 1;',
+      '            if (k == idx) return q[start..end];',
+      '            k += 1;',
+      '            start = i + 1;',
+      '        }',
+      '    }',
+      '    return "";',
+      '}',
+      'pub fn main() void {',
+      '    const q = "'
+    ].join('\n'),
+    post: [
+      '";',
+      '    writeHex(seg(q, ' + (2 * next) + '));',
+      '    wr(q);',
+      '    writeHex(seg(q, ' + (2 * next + 1) + '));',
+      '}',
+      ''
+    ].join('\n')
+  };
+}
+
 export const RING = [
-  { key: 'c', name: 'C', year: '1972', file: 'ring01_c.c', template: cTemplate },
-  { key: 'bash', name: 'Bash', year: '1989', file: 'ring02_bash.sh', template: bashTemplate },
-  { key: 'java', name: 'Java', year: '1995', file: 'Ring03Java.java', template: javaTemplate },
-  { key: 'javascript', name: 'JavaScript', year: '1995', file: 'ring04_javascript.mjs', template: jsTemplate },
-  { key: 'go', name: 'Go', year: '2009', file: 'ring05_go.go', template: goTemplate }
+  { key: 'c', name: 'C', year: '1972', file: 'ring01_c.c', runtime: 'clang', template: cTemplate },
+  { key: 'awk', name: 'AWK', year: '1977', file: 'ring02_awk.awk', runtime: 'awk', template: awkTemplate },
+  { key: 'cpp', name: 'C++', year: '1985', file: 'ring03_cpp.cpp', runtime: 'clang++', template: cppTemplate },
+  { key: 'perl', name: 'Perl 5', year: '1987', file: 'ring04_perl.pl', runtime: 'perl', template: perlTemplate },
+  { key: 'bash', name: 'Bash', year: '1989', file: 'ring05_bash.sh', runtime: 'bash', template: bashTemplate },
+  { key: 'python', name: 'Python 3', year: '1991', file: 'ring06_python.py', runtime: 'python3', template: pythonTemplate },
+  { key: 'javascript', name: 'JavaScript', year: '1995', file: 'ring07_javascript.js', runtime: 'node', template: javascriptTemplate },
+  { key: 'ruby', name: 'Ruby', year: '1995', file: 'ring08_ruby.rb', runtime: 'ruby', template: rubyTemplate },
+  { key: 'go', name: 'Go', year: '2009', file: 'ring09_go.go', runtime: 'go', template: goTemplate },
+  { key: 'rust', name: 'Rust', year: '2010', file: 'ring10_rust.rs', runtime: 'rustc', template: rustTemplate },
+  { key: 'typescript', name: 'TypeScript', year: '2012', file: 'ring11_typescript.ts', runtime: 'node (TS)', template: typescriptTemplate },
+  { key: 'zig', name: 'Zig', year: '2016', file: 'ring12_zig.zig', runtime: 'zig', template: zigTemplate }
 ];
 
 export function byKey(key) {
@@ -182,7 +342,7 @@ export function buildRingSources(order) {
   const Q = parts.join('|');
   const steps = ring.map(function (lang, k) {
     const source = checkSource(tpl[k].pre + Q + tpl[k].post, lang.file);
-    return { key: lang.key, name: lang.name, year: lang.year, file: lang.file, source: source };
+    return { key: lang.key, name: lang.name, year: lang.year, runtime: lang.runtime, file: lang.file, source: source };
   });
   return { table: Q, steps: steps };
 }

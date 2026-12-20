@@ -3,6 +3,8 @@
 > **历史归档 · 非原版机制**：本文是视频 2 早期版本（第三版“Q 表四方案”）的研究底稿；其中自造共享表 Q 演示、无 Q 原型与 Chrono-Relay 年代叙事均**不是**仓库原版 `QR.rb` 的机制，不参与当前“原版机制版”视频 2 主线，也不在站点视频 2 叙事中出现。保留作为练习与对照记录；视频 2 现在只讲原版 `QR.rb`（见 `plans/video-02-nested-dolls.md`）。
 >
 > 日期：2026-12-18（原为视频 2 第三版的“视频后半”研究底稿，2026-12-19 降级为历史归档）。
+>
+> 目录清理（2026-12-20）：文中旧 `demo/chrono-relay`（5 语言共享表原型）与 `demo/qfree-ring` 两个实验目录已清理；`demo/chrono-relay/` 现为合并后的 12 棒零安装实现。下文涉及这两个旧目录的路径、`run/report.json` 与 Windows 实测数据均为 2026-12-18 的历史记录。
 > 证据分两类，文中逐条标明：**【实测】** = 本机（win32，node v22.22.3）运行 `demo/*/run.mjs` 产生 `run/report.json`，逐字节比对通过退出码 0；**【源码】** = 读本仓库 `src/code-gen.rb`、`src/QR.rb.gen.rb` 与 `QR.rb`（本机无 Ruby，未运行 QR.rb 的 128 步）。
 
 ## 1. 问题
@@ -118,7 +120,7 @@
 
 ## 9. 口径、来源与边界
 
-- **实测数据**：`demo/chrono-relay/run/report.json`、`demo/qfree-ring/run/report.json`（本机 win32、node v22.22.3，2026-12-18 生成；重跑 `node demo/chrono-relay/run.mjs` / `node demo/qfree-ring/run.mjs` 可复现）。
+- **实测数据**：旧 `demo/chrono-relay/run/report.json`、旧 `demo/qfree-ring/run/report.json`（本机 win32、node v22.22.3，2026-12-18 生成；两个旧原型目录已清理，结果作为历史记录保留在本文，不再可重跑）。
 - **源码依据**：`src/QR.rb.gen.rb`（第 8、54、84、89、108、118、137、138 行）、`src/code-gen.rb`（第 7、10、150、664 行）、`QR.rb`（13,664 字节 / 61 行 / sha256 前缀 `01424c50ff47`）。
 - **未做/未验证**：无 Ruby，未运行 `QR.rb` 的 128 步；未做 Q-free 的 128 语言实验；未测 B 方案转义随层数的膨胀曲线；未验证 `QR.rb` 的 128 个语言源码大小之和（只用了 `QR.rb` 单文件大小）。
-- 年份与语言清单见 `demo/chrono-relay/README.md`，本文不重复。
+- 历史 5 语言清单见 git 历史中的旧 README（旧目录已清理）；当前 12 棒清单见 `demo/chrono-relay/README.md`，本文不重复。

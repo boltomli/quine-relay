@@ -4,7 +4,7 @@
 //
 // Steps:
 //   1. run video/*/extract-data.mjs so each scene gets a fresh data.js from repo files
-//   2. copy the site page, repo image assets and the two HTML scenes into site/dist
+//   2. copy the site page, repo image assets and all HTML scenes into site/dist
 //   3. write build-info.js (ref/sha used for repo links) and .nojekyll
 //   4. verify the expected outputs exist
 import fs from 'node:fs';
@@ -32,7 +32,7 @@ function git(args) {
   }
 }
 
-const SCENES = ['uroboros', 'nested-dolls', 'insert-language'];
+const SCENES = ['uroboros', 'nested-dolls', 'insert-language', 'chrono-relay'];
 
 // 1. regenerate scene data.js from the repository sources
 for (const scene of SCENES) {
@@ -86,7 +86,8 @@ const REQUIRED = [
   'assets/langs.png', 'assets/thumbnail.png',
   'scenes/uroboros/index.html', 'scenes/uroboros/data.js',
   'scenes/nested-dolls/index.html', 'scenes/nested-dolls/data.js',
-  'scenes/insert-language/index.html', 'scenes/insert-language/data.js'
+  'scenes/insert-language/index.html', 'scenes/insert-language/data.js',
+  'scenes/chrono-relay/index.html', 'scenes/chrono-relay/data.js'
 ];
 let checkedBytes = 0;
 for (const f of REQUIRED) {
