@@ -15,7 +15,7 @@
 | [../video/insert-language/script.md](../video/insert-language/script.md) | 视频 2 脚本与交付说明：规格、原版机制事实表（含源码行号）、5 章分镜、23 条字幕、诚实边界 | 已更新（原版机制版） |
 | [q-table-necessity.md](q-table-necessity.md) | 历史研究：Q 表是不是必需品？共享表 Q / 无 Q 生成器 + 字面嵌套 / 纯字面嵌套 / QR.rb 四方案对比 | **历史归档 · 非原版机制**（不参与视频 2 主线） |
 | [remix-playbook.md](remix-playbook.md) | 玩法 remix 手册：路径/顺序、拓扑、介质、约束游戏化 | 参考（其中 Chrono-Relay 仅为早期玩法设想，不在视频主线） |
-| [chrono-relay-demo.md](chrono-relay-demo.md) | 下一支「按年代排列」小 demo 规划：候选语言清单与本地可用性、推荐 8/12 棒环、环境维护建议 | **规划 · 未实现**（仅语言选型与环境规划） |
+| [chrono-relay-demo.md](chrono-relay-demo.md) | 下一支「按年代排列」小 demo 规划：候选语言与本地可用性、推荐 10/13 棒环、版本口径、更新语言候选、环境维护建议 | **规划 · 未实现**（仅语言选型与环境规划） |
 | [../demo/chrono-relay/README.md](../demo/chrono-relay/README.md) | 早期原型：共享表 Q 方案，在自打印里逐次插入新语言（6 阶段实测，5 语言闭环） | **历史原型 · 非原版机制**：`node demo/chrono-relay/run.mjs` 可重跑，但不参与视频 2 主线 |
 | [../demo/qfree-ring/README.md](../demo/qfree-ring/README.md) | 早期原型：去掉共享表 Q，JS 生成器（`f.toString` 自源）+ 字面包装（6 阶段实测） | **历史原型 · 非原版机制**：`node demo/qfree-ring/run.mjs` 可重跑，但不参与视频 2 主线 |
 | [../video/insert-language/index.html](../video/insert-language/index.html) | 视频 2 HTML + Canvas 分镜场景（228 秒 / 5 章）：真实 `QR.rb` 文件卡、Rust / Scala 模板、`inject` 折叠与嵌套动画、`check` 钩子与 `run_check`、插入结构、六门 `check`、大小条形图、`ABBREV` 表、61×223 洞阵图与账本、129 点环与片尾；数据由 `extract-data.mjs` 从仓库文件提取并断言 | 已实现：`node video/insert-language/render.mjs --stills ...` 抽帧验证；成片未导出 |
