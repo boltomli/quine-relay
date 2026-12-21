@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { vendorBin, VltPath } from './hops.mjs';
+import { repoRoot, vendorBin, VltPath } from './hops.mjs';
 
 const CHECKS = [
   ['node', ['--version'], 'Node.js (JavaScript generator)'],
@@ -49,7 +49,8 @@ for (const [cmd, args, label] of CHECKS) {
 }
 
 if (fs.existsSync(VltPath)) {
-  console.log('ok       ' + 'Vlt.exe'.padEnd(9) + '  ' + path.relative(process.cwd(), VltPath) + '  · Velato (audio hop)');
+  const shownVlt = VltPath.startsWith(repoRoot + path.sep) ? path.relative(process.cwd(), VltPath) : VltPath;
+  console.log('ok       ' + 'Vlt.exe'.padEnd(9) + '  ' + shownVlt + '  · Velato (audio hop)');
 } else {
   missing++;
   console.log('MISSING  ' + 'Vlt.exe'.padEnd(9) + '  expected at vendor/local/bin/Vlt.exe (make -C vendor local/bin/Vlt.exe)');

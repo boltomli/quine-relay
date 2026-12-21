@@ -12,7 +12,13 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const repoRoot = path.resolve(here, '..', '..');
-export const vendorBin = path.join(repoRoot, 'vendor', 'local', 'bin');
+const localVendorBin = path.join(repoRoot, 'vendor', 'local', 'bin');
+// Container images keep npiet + Vlt.exe under /opt/media-relay so a whole repo can be bind-mounted at /work.
+const imageVendorBin = process.env.MEDIA_RELAY_VENDOR_BIN || '/opt/media-relay/vendor/local/bin';
+function hasVendorBin(dir) {
+  return fs.existsSync(path.join(dir, 'npiet')) && fs.existsSync(path.join(dir, 'Vlt.exe'));
+}
+export const vendorBin = hasVendorBin(localVendorBin) ? localVendorBin : (hasVendorBin(imageVendorBin) ? imageVendorBin : localVendorBin);
 export const VltPath = path.join(vendorBin, 'Vlt.exe');
 
 export function childEnv() {

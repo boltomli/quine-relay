@@ -1,0 +1,2 @@
+# Media Relay sources are compared byte-for-byte; keep them LF on every checkout.
+* text=auto eol=lf

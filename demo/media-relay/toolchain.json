@@ -3,6 +3,14 @@
   "baseImage": "ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd",
   "testedAt": "2026-12-20",
   "testedPlatform": "linux/arm64 container built from demo/media-relay/Dockerfile",
+  "wslcTest": {
+    "host": "Windows x64, wslc 3.1.0.0",
+    "platform": "linux/amd64 container built from demo/media-relay/Dockerfile",
+    "baseImage": "docker.m.daocloud.io/library/ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd",
+    "result": "default run: doctor.mjs ok; probe.mjs all ok; run.mjs 8/8 hops + lap 2 ok",
+    "mountTest": "bind-mount whole repo or demo/media-relay at /work: doctor.mjs ok; probe.mjs all ok; run.mjs 8/8 hops + lap 2 ok",
+    "testedAt": "2026-12-21"
+  },
   "tools": [
     {
       "tool": "node",

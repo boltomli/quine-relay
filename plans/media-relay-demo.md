@@ -7,7 +7,7 @@
 > 1. **主线 = 8 棒花插环**（比 10 棒更轻；去掉 Makefile 与 AWK，四类已有介质全保留）。
 > 2. **视频切入 = Piet PNG 冷开场**（一张图打印出代码）。
 > 3. **不做实时音频合成**——ChucK / SuperCollider / Csound / Strudel / Sonic Pi / Glicol / Faust 均不进本期；音频只保留原版已有的 **MIDI / Velato**。
-> 4. **本轮先不安装、不跑原型**（后续已按此安装并跑通，见 6.7–6.8）；开发环境**定案为「唯一 Dockerfile 配方」**：macOS 本地用 **Colima**（Lima 底座）跑它、Windows 用 Docker Desktop（WSL2 Linux 容器）跑它、Linux CI 直接跑它——三端同一套 `docker build` / `docker run`。直接 Lima / UTM 作兜底，Podman / Nix 不采用（对比见 6.5）。此前只在临时目录用已有的 `gs`/`xsltproc`/`make` 验证过包装器字符串（未安装任何工具）。
+> 4. **本轮先不安装、不跑原型**（后续已按此安装并跑通，见 6.7–6.8）；开发环境**定案为「唯一 Dockerfile 配方」**：macOS 本地用 **Colima**（Lima 底座）跑它、Windows 用 Docker Desktop（WSL2 Linux 容器）或 CLI 兼容的 `wslc` 跑它、Linux CI 直接跑它——三端同一套 `docker build` / `docker run`（`wslc` 已实测，见 6.10）。直接 Lima / UTM 作兜底，Podman / Nix 不采用（对比见 6.5）。此前只在临时目录用已有的 `gs`/`xsltproc`/`make` 验证过包装器字符串（未安装任何工具）。
 > 5. **新 demo 单独做自己的环**（`demo/media-relay/`），不改 Chrono-Relay 12 棒年代环，将来是否合并另说或不必合并。
 > 6. **AWK 与 Makefile 不进主线，已定**：只作为「可选扩展棒」写在文档里，不参与 8 棒主案与视频主线。
 > 7. **视频硬要求**：图片与音频都要得到展示——Piet PNG 要有整图/放大展示；MIDI 除了音符渲染，**必须在成片里真的出声**（见 5.1）。
@@ -145,7 +145,7 @@
 | 待隔离准备 | `Vlt.exe`（Velato） | 08 执行 MIDI | 宿主未装；容器内由 `vendor/Velato_0_1.zip` 解压到 `vendor/local/bin`（6.8） | `make -C vendor local/bin/Vlt.exe` 解压到 `vendor/local/bin` |
 | 虚拟化 | `UTM.app` 5.0.9 + `utmctl` | 兜底方案（6.5） | 已装；**当前未注册任何 UTM 虚拟机** | 仅在 Colima/Docker 不可用时才建 UTM 里的 Ubuntu VM |
 | 隔离环境（定案，已装） | `colima` + `docker` CLI | L2 本地 macOS 容器运行时，跑同一 Dockerfile（6.5） | `colima 0.10.3`、`lima 2.3.1`、`docker` CLI 29.10.2；已安装并运行（6.7 / 6.8） | `brew install colima docker` → `colima start` → `docker build/run` |
-| Windows 端（定案） | Docker Desktop（WSL2 Linux 容器，或兼容 Docker CLI 的 WSL2 环境） | L2 Windows 容器构建/运行 | 未装（不在本机） | 同一 `docker build/run`；需 LF 行尾 + `.dockerignore`（见 6.5） |
+| Windows 端（定案） | Docker Desktop（WSL2 Linux 容器）或 **`wslc` 3.1.0.0**（CLI 兼容 docker，已实测） | L2 Windows 容器构建/运行 | 无 Docker Desktop；`wslc 3.1.0.0` 已装并跑通（6.10） | 同一 `docker build/run`；镜像源用 `--build-arg BASE_IMAGE=…`，CRLF 由 `.gitattributes` + Dockerfile 归一化（见 6.5 / 6.10） |
 | 其它容器/包管理 | `podman`（brew 6.2.1，依赖 krunkit 1.3.2）、`nix`（无 brew formula，需单独安装器）、`orbstack`、直接 `lima`（被 Colima 依赖自动安装） | — | 均未装 | 不采用直接使用（对比见 6.5；Lima 仅作 Colima 底座/兜底） |
 
 > 原版仓库的既有约定可直接复用：根 `Makefile` 把 `vendor/local/bin` 放在 `PATH` 最前；`vendor/Makefile` 已定义 `local/bin/npiet` 与 `local/bin/Vlt.exe` 两个目标；根 `Dockerfile` 用 `ubuntu:26.04` + apt 包 + `make -C vendor`。新 demo 照此办理，但**不修改**这些既有文件。
@@ -156,7 +156,7 @@
 | --- | --- | --- | --- | --- |
 | **L0 只检测** | `demo/media-relay/doctor.mjs` 检查各项执行命令是否存在并打印版本；缺失只提示、不自动安装、不写系统；输出 `toolchain.json` 所需字段 | 零副作用，随时可跑 | 只报告不能执行 | **先做、常驻** |
 | **L1 仓库内隔离前缀** | 复用 `vendor/local/`：只构建 `npiet` 与 `Vlt.exe` 到 `vendor/local/bin`（已被忽略）；demo 运行时显式使用绝对路径/临时 `PATH`，不改全局 PATH；`php`/`valac`/`mono` 若走宿主安装则记入 `toolchain.json` 版本清单 | 轻量、可删、不污染全局 PATH；与原版 `Makefile` 机制一致 | `php`/`valac`/`mono` 仍需宿主包管理器安装（不在仓库内） | 轻量本地运行备选 |
-| **L2 统一 Dockerfile（定案）** | **唯一配方**：`demo/media-relay/Dockerfile`（`FROM ubuntu:26.04@sha256:<pin>`，`COPY . /work`，`RUN env/provision.sh`，`WORKDIR /work`）+ `Dockerfile.dockerignore` + `env/packages.txt`（apt 最小集合：`nodejs ruby python3 perl ghostscript xsltproc php-cli valac mono-devel gcc make unzip ca-certificates`）+ `env/provision.sh`（apt 安装 + `make -C vendor local/bin/npiet local/bin/Vlt.exe`）。三端同一命令：`docker build -f demo/media-relay/Dockerfile -t media-relay .` → `docker run --rm media-relay node demo/media-relay/run.mjs`。**macOS 本地**用 Colima 提供 Docker CLI；**Windows** 用 Docker Desktop（WSL2 Linux 容器）；**Linux CI** 直接 docker build/run | 三端同一配方、同一命令；宿主 macOS 只装 `colima` + `docker` 两个 brew 包，其余工具全在镜像内；镜像 digest 钉死版本；容器 `--rm` 即用即弃 | 首次拉 Ubuntu 镜像与 apt 安装耗时；arm64 上 `mono-devel`/`valac` 是否齐需首次构建验证（不齐可 `--platform linux/amd64` 或 Colima `--arch x86_64` 跑同一 Dockerfile，慢但包全）；**Windows 需先保证 LF 行尾**（见 6.5） | **定案：Dockerfile 唯一配方 · macOS=Colima · Windows=Docker Desktop · CI=同镜像** |
+| **L2 统一 Dockerfile（定案）** | **唯一配方**：`demo/media-relay/Dockerfile`（`FROM ubuntu:26.04@sha256:<pin>`，只 COPY `vendor` 构建文件与 `env` 到 `/opt/media-relay` 构建工具链，烘焙 demo `*.mjs`/`toolchain.json` 到 `/work/demo/media-relay`，不拷整 repo）+ `Dockerfile.dockerignore` + `env/packages.txt`（apt 最小集合：`nodejs ruby python3 perl ghostscript xsltproc php-cli valac mono-devel gcc make unzip ca-certificates`）+ `env/provision.sh`（apt 安装 + `make -C vendor local/bin/npiet local/bin/Vlt.exe`）。三端同一命令：`docker build -f demo/media-relay/Dockerfile -t media-relay .` → `docker run --rm media-relay node demo/media-relay/run.mjs`。**macOS 本地**用 Colima 提供 Docker CLI；**Windows** 用 Docker Desktop 或 `wslc`（CLI 兼容，6.10）；**Linux CI** 直接 docker build/run | 三端同一配方、同一命令；宿主 macOS 只装 `colima` + `docker` 两个 brew 包，其余工具全在镜像内；镜像 digest 钉死版本；容器 `--rm` 即用即弃 | 首次拉 Ubuntu 镜像与 apt 安装耗时；arm64 上 `mono-devel`/`valac` 是否齐需首次构建验证（不齐可 `--platform linux/amd64` 或 Colima `--arch x86_64` 跑同一 Dockerfile，慢但包全）；**Windows 的 LF 由 `.gitattributes` 与 Dockerfile 归一化兜底**（见 6.5 / 6.10） | **定案：Dockerfile 唯一配方 · macOS=Colima · Windows=Docker Desktop · CI=同镜像** |
 | **L3 Nix / Devbox** | `flake.nix`/`shell.nix` 锁定 nixpkgs | 最强版本锁定、native 二进制 | 需单独装 Nix（无 brew formula）；mono 在 aarch64-darwin 历史上 broken（nixpkgs 注释：6.12.0.129 起才修复）；与 Linux CI 不同源 | 不采用（记录参考） |
 
 ### 6.3 版本锁定与清单
@@ -179,27 +179,27 @@
 
 | 工具 | 模型 | 三端可行性 | 可复现性 | 代价 / 风险 | 结论 |
 | --- | --- | --- | --- | --- | --- |
-| **Dockerfile + Colima** | **Dockerfile 是唯一配方**；macOS 本地用 Colima（Lima 底座）提供 `docker` CLI；Windows 用 Docker Desktop（WSL2 Linux 容器）；Linux CI 直接跑 | macOS：`brew install colima docker` → `colima start` → `docker build/run`；Windows：同一命令；CI：同一命令 | **最高**：镜像 digest 钉死、apt 包与 vendor 构建全在 `env/provision.sh`；三端同一镜像配方 | arm64 上 `mono-devel`/`valac` 是否齐需首次构建验证（不齐用 `--platform linux/amd64` / Colima `--arch x86_64` 跑同一 Dockerfile）；Windows 需 LF 行尾；首次拉镜像耗时 | **定案：三端统一** |
+| **Dockerfile + Colima** | **Dockerfile 是唯一配方**；macOS 本地用 Colima（Lima 底座）提供 `docker` CLI；Windows 用 Docker Desktop 或 `wslc`（CLI 兼容，6.10）；Linux CI 直接跑 | macOS：`brew install colima docker` → `colima start` → `docker build/run`；Windows：同一命令；CI：同一命令 | **最高**：镜像 digest 钉死、apt 包与 vendor 构建全在 `env/provision.sh`；三端同一镜像配方 | arm64 上 `mono-devel`/`valac` 是否齐需首次构建验证（不齐用 `--platform linux/amd64` / Colima `--arch x86_64` 跑同一 Dockerfile）；Windows 的 LF 由 `.gitattributes` 与 Dockerfile 兜底；首次拉镜像耗时；registry 不通时用 `--build-arg BASE_IMAGE=…` | **定案：三端统一** |
 | 直接 Lima 2.3.1 | 声明式 Linux VM CLI（`lima.yaml` + provision 脚本，不用 Docker） | 仅 macOS/Linux；Windows 不可用（Windows 侧要 WSL2 或虚拟机） | 高（配置进仓库） | 与 macOS 本地 Colima 重复一层；且不能直接复用到 Windows | **兜底**（Colima 不可用时；Colima 本身依赖 Lima） |
 | Podman 6.2.1 | OCI 容器 CLI + Linux VM（`podman machine`，经 `krunkit`） | macOS 需 podman machine；Windows 需 Podman Desktop | 中高（兼容 Dockerfile） | 为一条 demo 引入 VM + 容器两层；机器镜像下载大；与 Docker CLI 细节差异 | 不采用（若以后全项目转 OCI 无 Docker 再议） |
 | Nix | 包管理器 + devShell / flake，native 二进制 | macOS native（需单独装 Nix）；Windows 需 WSL2；与 Dockerfile 不同源 | 最高（nixpkgs 锁定） | 无 brew formula/cask；`mono` 在 aarch64-darwin 历史上 broken（nixpkgs 注释：6.12.0.129 起才修复，未验证）；多用户 daemon 成本 | 不采用（记录参考） |
 | UTM 5.0.9（已有） | GUI 虚拟机 + `utmctl` CLI | 仅 macOS；Windows 不可复用 | 中（文档/快照，非声明式） | 需手工建系统与工具 | **兜底**：Colima/Docker 不可用时，VM 内跑同一 `env/provision.sh` |
 
-**Windows 复用 Dockerfile 的好处（已写入定案）**：Windows 上 Docker Desktop（WSL2 Linux 容器）跑同一 `demo/media-relay/Dockerfile`，`docker build -f demo/media-relay/Dockerfile -t media-relay .` + `docker run --rm media-relay node demo/media-relay/run.mjs` 即可构建并跑通 8 棒环——Linux CI、macOS、Windows 三端完全同一配方，不依赖各平台的本地解释器/编译器。
+**Windows 复用 Dockerfile 的好处（已写入定案）**：Windows 上 Docker Desktop（WSL2 Linux 容器）跑同一 `demo/media-relay/Dockerfile`，`docker build -f demo/media-relay/Dockerfile -t media-relay .` + `docker run --rm media-relay node demo/media-relay/run.mjs` 即可构建并跑通 8 棒环——Linux CI、macOS、Windows 三端完全同一配方，不依赖各平台的本地解释器/编译器。2026-12-20 在 Windows x64 上用 `wslc 3.1.0.0`（不装 Docker Desktop）以同一 Dockerfile 跑通 P1/P2/P3，见 6.10。
 
 **Windows 前置条件与细节**：
-- **LF 行尾**：仓库目前 `.gitattributes` 只有 `linguist-*` 规则，没有 eol 约束；Windows 上若 `core.autocrlf=true`，Git 会把 `demo/media-relay/**`、`vendor/Makefile` 等文本换成 CRLF，逐字节比对会失败。计划给 `demo/media-relay/**`（以及 `env/*.sh`、`vendor/Makefile`）加 `text eol=lf` 规则；或 Windows 侧统一 `git config core.autocrlf false` / `input`。二进制归档（`vendor/npiet-1.3e.tar.gz`、`vendor/Velato_0_1.zip`）标 `binary`。
-- **构建上下文忽略**：仓库根作构建上下文时，用 `demo/media-relay/Dockerfile.dockerignore` 排除 `.git`、`._*` AppleDouble、`/video/*/out`、`/demo/*/steps`、`/demo/*/run`、`/site/dist`，避免把大视频和垃圾文件塞进 context（也防止 AppleDouble 进镜像）。
+- **LF 行尾（已落地）**：仓库根 `.gitattributes` 只有 `linguist-*` 规则，没有 eol 约束；Windows `core.autocrlf=true` 会把 `demo/media-relay/**`、`vendor/Makefile` 换成 CRLF（本机实测 `packages.txt` 的 CR 会让 `apt-get` 找不到包，`.mjs` 的 CR 会触发 `non-ASCII byte in generator source: "\r"`）。现已在 `demo/media-relay/.gitattributes` 写 `* text=auto eol=lf`，并在 `Dockerfile` 里对 `packages.txt`（`tr -d '\r'`）与 `provision.sh` / `*.mjs` / `*.json` / `vendor/Makefile`（`sed -i 's/\r$//'`）做构建期归一化；不改根 `.gitattributes`，二进制归档（`vendor/npiet-1.3e.tar.gz`、`vendor/Velato_0_1.zip`）保持原样。
+- **构建上下文忽略**：仓库根作构建上下文时，用 `demo/media-relay/Dockerfile.dockerignore` 排除 `.git`、`._*` AppleDouble、`/video`、`/site`、`/demo/chrono-relay/{steps,run}`、`/demo/media-relay/{steps,run}`，避免把大视频和垃圾文件塞进 context（也防止 AppleDouble 进镜像）；`wslc build` 不读取该文件，见 6.10。
 - **容器模式**：必须是 Linux 容器（WSL2 后端），不是 Windows 容器模式。
 - 产物仍在容器内（`--rm` 即弃）；要取回 `run/report.json` 用 `docker cp` 或只挂载 `demo/media-relay/run`（已被 `.gitignore` 忽略的目录）。
 
 **定案（写死，不再议）**：
 
-1. **唯一配方 = `demo/media-relay/Dockerfile`**：`FROM ubuntu:26.04@sha256:<pin>`、`COPY . /work`、`RUN env/provision.sh`（`env/packages.txt` apt 最小集合 + `make -C vendor local/bin/npiet local/bin/Vlt.exe`）、`WORKDIR /work`；配套 `Dockerfile.dockerignore`。运行：`docker build -f demo/media-relay/Dockerfile -t media-relay .` → `docker run --rm media-relay node demo/media-relay/run.mjs`。
+1. **唯一配方 = `demo/media-relay/Dockerfile`**：`ARG BASE_IMAGE=ubuntu:26.04@sha256:<pin>` + `FROM ${BASE_IMAGE}`（换镜像源只需 `--build-arg BASE_IMAGE=<mirror>/...@sha256:<pin>`，digest 不变）、apt 层去 CR、只 COPY `vendor/{Makefile,npiet-1.3e.tar.gz,Velato_0_1.zip}` 与 `demo/media-relay/env` 到 `/opt/media-relay` 并跑 `env/provision.sh --no-apt`（工具链 `npiet` / `Vlt.exe` 在 `/opt/media-relay/vendor/local/bin`）、再烘焙 demo `*.mjs`/`toolchain.json` 到 `/work/demo/media-relay`（不拷整 repo）；配套 `Dockerfile.dockerignore` 与 `demo/media-relay/.gitattributes`。默认运行：`docker build -f demo/media-relay/Dockerfile -t media-relay .` → `docker run --rm media-relay node demo/media-relay/run.mjs`；挂载热运行：`docker run --rm -v "$PWD:/work" media-relay node demo/media-relay/run.mjs`（`hops.mjs` 优先 repo 内 `vendor/local/bin`，缺失回退镜像 `/opt/media-relay/vendor/local/bin`）。
 2. **macOS 本地 = Colima**：`brew install colima docker`（`colima 0.10.3` 依赖 `lima 2.3.1`；`docker` CLI `29.10.2`）→ `colima start`（默认 Docker runtime，底层 Lima VM，可用 vz + virtiofs）→ 与 Windows/CI 完全相同的 `docker build/run`。宿主只多这两个 brew 包，不装 Docker Desktop / Podman / Nix。
-3. **Windows = Docker Desktop（WSL2 Linux 容器）**：同一 Dockerfile 与同一 `docker build/run` 命令；先满足 LF 行尾规则与 `Dockerfile.dockerignore`。
+3. **Windows = Docker Desktop（WSL2 Linux 容器）或 `wslc`（3.1.0.0，CLI 兼容，不装 Docker Desktop 时用）**：同一 Dockerfile 与同一 `docker build/run` 命令；镜像源走 `--build-arg BASE_IMAGE=…`，LF 由 `.gitattributes` 与 Dockerfile 构建期归一化兜底（6.10 实测通过）。
 4. **Linux CI = 同一 Dockerfile**：以后写 workflow 时直接 `docker build` / `docker run`。
-5. **不改根生成物**：不动根 `Makefile`、根 `Dockerfile`、`src/`、`QR.rb`；新增文件只在 `demo/media-relay/` 下（`Dockerfile`、`Dockerfile.dockerignore`、`env/*`、`toolchain.json`、`doctor.mjs` 等）；`.gitattributes` 只追加 demo 的 `eol=lf` 规则（如做，另行确认）。
+5. **不改根生成物**：不动根 `Makefile`、根 `Dockerfile`、`src/`、`QR.rb`；新增文件只在 `demo/media-relay/` 下（`Dockerfile`、`Dockerfile.dockerignore`、`.gitattributes`、`env/*`、`toolchain.json`、`doctor.mjs` 等）；`.gitattributes` 规则落在 `demo/media-relay/.gitattributes`（`* text=auto eol=lf`，未改根 `.gitattributes`）。
 6. **兜底**：Colima/Docker 不可用 → 直接 Lima（`lima.yaml`）或已装的 UTM + 同一 `env/provision.sh`，配方逻辑不改。
 
 ### 6.6 执行时机
@@ -246,7 +246,7 @@
 | `Dockerfile.dockerignore` 只在 BuildKit 生效 | `docker build` 走 legacy builder 时会**完全忽略** `Dockerfile.dockerignore`：大上下文（`.git`、`video/`、生成物等）会全部进镜像 | 构建机需有 BuildKit / buildx（Docker Desktop、Linux CI 默认提供）；`Dockerfile.dockerignore` 同时排除 `.git`、`._*`、`/video`、`/site`、已生成的 `steps/` / `run/` |
 | `vendor/Makefile` 目标名 | `make -C vendor local/bin/npiet` 报 `No rule to make target` | Makefile 里目标是绝对路径 `$(LOCAL)/bin/...`，改传 `"$PWD/vendor/local/bin/npiet"` `"$PWD/vendor/local/bin/Vlt.exe"` |
 | npiet 默认 make 的额外依赖 | 只装 `libpng-dev` 时编译 `npiet-foogol` 缺 `gd.h`；补 `libgd-dev` 后又缺 `groff`（生成 `npiet.1.html`） | `packages.txt` 同时装 `libpng-dev`、`libgd-dev`、`groff`（与原版根 Dockerfile 的 libgd-dev / libpng-dev / groff 一致） |
-| apt 层缓存 | `COPY . /work` 在 `RUN provision` 前，改代码会重装全部 apt 包（5 分钟级） | Dockerfile 把 `COPY packages.txt` + apt install 单独放前面缓存，`COPY . /work` 后跑 `provision.sh --no-apt` |
+| apt 层缓存 | `COPY . /work` 在 `RUN provision` 前，改代码会重装全部 apt 包（5 分钟级） | Dockerfile 把 `COPY packages.txt` + apt install 单独放前面缓存，构建末尾跑 `provision.sh --no-apt`；2026-12-21 起进一步改为只 COPY 工具链输入与 demo 源、不再整 repo（见 6.10） |
 | XSLT CDATA 与生成器源码 | 生成器源码经 Vala → Perl 落入 XSLT 的 CDATA；若源码里出现字面 CDATA 结束标记会提前闭合 | `xsltW` 在源码里把它拆成 `']]' + '>'`，生成器构建时自检整段源码不含该三连字符 |
 | Node 版本 | Ubuntu 26.04 apt `nodejs` 22.22.1 | 本环只跑纯 ESM，不需要 Chrono 那样覆盖 Node 26 |
 
@@ -287,6 +287,42 @@
 - 配乐 `out/media-relay-bgm.wav` 134.000 s（25,728,044 B，SHA-256 `cad3cf45c90fc074090f65d46f97a68ea842893000b871576525208f98e70743`），92–98.5 s 留空（-69.6 dBFS）；混音 `out/media-relay-soundtrack.wav` 134.000 s（25,728,044 B，SHA-256 `1186af2cdcc50a2767080917ece34e32d2ce7bfada3f7feadc95599c33b24f8f`）；MIDI 慢放 `out/08_qr-midi.wav` 6.5 s（1,248,044 B，SHA-256 `3db9d370039d58fdbb3a145db2e43bfc73337e7b811ca0705f74af88142e6430`，未变）。
 - 成片、配乐、MIDI WAV、`data.js`、静帧均在 gitignore 范围；未发布，未打标签。
 
+### 6.10 Windows 无 Docker Desktop：wslc 实测记录（2026-12-20）
+
+**环境**：Windows x64（win32 10.0.26300）、`wslc 3.1.0.0`（`C:\Program Files\WSL\wslc.exe`）、无 docker / podman / nerdctl；`wslc run` 启动 Linux 容器（本机为 linux/amd64，容器内工具为 `x86_64-linux-gnu`）。`wslc` 常用命令与 docker 同名（`build` / `run` / `pull` / `images` / `cp` 等，见 `wslc --help`）。
+
+**镜像源**：本机直连 `registry-1.docker.io`（以及 `docker.xuanyuan.me`）超时，`docker.m.daocloud.io` 可达。`wslc pull docker.m.daocloud.io/library/ubuntu:26.04` 拉到的镜像 digest 与 Dockerfile 固定值一致：`sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd`。Dockerfile 增加 `ARG BASE_IMAGE=ubuntu:26.04@sha256:a841…`，构建时用 `--build-arg BASE_IMAGE=docker.m.daocloud.io/library/ubuntu:26.04@sha256:a841…` 指向同一 tag + digest 的镜像源；默认值仍是官方固定镜像，不影响 Docker Desktop / Colima / CI。
+
+**Windows CRLF 踩坑（均已修掉并写入 Dockerfile / `.gitattributes`）**：
+
+| 现象 | 原因 | 修复 |
+| --- | --- | --- |
+| `apt-get install` 对所有包报 `Unable to locate package` | Windows `core.autocrlf=true` 检出 `env/packages.txt` 为 CRLF，`xargs` 把 `\r` 带进包名 | Dockerfile 用 `tr -d '\r'` 转成 LF 再 `xargs apt-get install` |
+| `provision.sh`、`vendor/Makefile` 同为 CRLF | Windows 检出 | Dockerfile 在 provision 前用 `sed -i 's/\r$//'` 归一化 `env/provision.sh`、`demo/media-relay/*.mjs`、`demo/media-relay/*.json`、`vendor/Makefile` |
+| 容器内跑 `probe.mjs` / `run.mjs` 报 `Error: non-ASCII byte in generator source: "\r"`（`media-relay.mjs:225`） | `run.mjs` 重读 `media-relay.mjs` 生成器源码做字节校验，CRLF 导致失败 | 同上，镜像内 `.mjs` / `.json` 已是 LF |
+| 下次检出仍可能带回 CRLF | 仓库根 `.gitattributes` 只有 `linguist-*` 规则 | 新增 `demo/media-relay/.gitattributes`：`* text=auto eol=lf`（未改根 `.gitattributes`） |
+
+**验证（直接用修改后的 Dockerfile 从当前 CRLF 工作区构建，容器内不再做任何 `sed`）**：
+
+- 构建：`wslc build -f demo/media-relay/Dockerfile --build-arg BASE_IMAGE=docker.m.daocloud.io/library/ubuntu:26.04@sha256:a841… -t media-relay .` → 成功，镜像约 1.33 GB；构建日志 `[1/6] FROM docker.m.daocloud.io/...` 确认 `BASE_IMAGE` 生效，`provision.sh` 输出 `npiet v1.3e (with GD support, without GIF support, with PNG support)`。
+- `wslc run --rm media-relay node demo/media-relay/doctor.mjs`：全部工具 ok（node v22.22.1、gs 10.06.0、ruby 3.3.8、php 8.5.4、python 3.14.4、xsltproc libxml 21502 / libxslt 10145 / libexslt 825、perl 5.40.1、valac 0.56.18、mono / mcs 6.14.1、npiet v1.3e、Vlt.exe）。
+- `wslc run --rm media-relay node demo/media-relay/probe.mjs all`：P1 / P2 均 OK（P1：PNG 27728×128 / 183,348 B，输出 9,242 B sha256 `6c922322dbcb`；P2：MIDI 569,186 B / trackBytes 569,164，输出 7,905 B sha256 `b9d0bb03cf32`）。
+- `wslc run --rm media-relay node demo/media-relay/run.mjs`：8/8 跳逐字节 + 第二圈 OK，`demo/media-relay/run/report.json` 为 `ok=true`；8 棒 sha256 前 12 位与 6.8 完全一致（`75ed3aef0a71`、`072de0acbdd8`、`9f237a0551e6`、`6c922322dbcb`、`926b6606fc21`、`9ac6269a32c3`、`346c7288b50a`、`b9d0bb03cf32`），源码合计 80,908 B；PDF 1 页 792×612、PNG 27728×128、MIDI format 0 / 1 track / division 480 校验均 OK。
+
+**与 Docker BuildKit 的差异（诚实标注）**：`wslc build` 支持 `-f` 与 `--build-arg`，但**不读取** `demo/media-relay/Dockerfile.dockerignore`（`wslc build --help` 无忽略文件选项），构建上下文仍会带上整仓库；`Dockerfile.dockerignore` 仍为 Docker / Colima / Linux CI 的 BuildKit 构建保留。早期版本用 `COPY . /work` 时镜像内 `/work` 为 246 MB、包含整仓库；2026-12-21 已改为只 COPY 工具链输入与 demo 源（见下）。
+
+**2026-12-21 修订：选择性 COPY + 挂载 repo 热运行**
+
+- `Dockerfile` 不再 `COPY . /work`：只把 `vendor/Makefile`、`vendor/npiet-1.3e.tar.gz`、`vendor/Velato_0_1.zip` 与 `demo/media-relay/env` 放到 `/opt/media-relay` 构建工具链（`npiet` / `Vlt.exe` 在 `/opt/media-relay/vendor/local/bin`），再只把 `demo/media-relay/*.mjs` 与 `toolchain.json` 烘焙到 `/work/demo/media-relay`。镜像内 `/work` 仅 72 KB、`/opt/media-relay` 908 KB（镜像总大小约 1.08 GB，apt 包占大头），不再包含 `.git`、`video/`、`site/`、`src/`、`plans/`。
+- `hops.mjs` 的 `vendorBin` 优先 `<repo>/vendor/local/bin`，不存在时回退 `/opt/media-relay/vendor/local/bin`（也可用环境变量 `MEDIA_RELAY_VENDOR_BIN` 覆盖）；`doctor.mjs` 显示实际路径（容器内为 `/opt/media-relay/vendor/local/bin/Vlt.exe`）。
+- 挂载运行实测（Windows x64 + `wslc`，镜像 `media-relay:local`）：
+  - 挂整个 repo：`wslc run --rm -v "D:\exp\quine-relay:/work" media-relay:local sh -c "node demo/media-relay/doctor.mjs && node demo/media-relay/probe.mjs all && node demo/media-relay/run.mjs"` → 三项全部通过，8/8 + 第二圈 OK，源码合计 80,908 B；`steps/` 与 `run/` 写回宿主被 `.gitignore` 忽略的 `demo/media-relay/` 目录。
+  - 只挂 demo 目录（`-v "D:\exp\quine-relay\demo\media-relay:/work/demo/media-relay"`）同样通过。
+  - 默认不挂载、使用镜像烘焙的 demo 源同样通过。
+- 挂载方式下，宿主 `.mjs` / `.json` 必须是 LF（CRLF 仍会触发 `non-ASCII byte in generator source: "\r"`）；`demo/media-relay/.gitattributes` 约束新检出为 LF，本机工作区已归一化为 LF。
+
+> 结论：`wslc` 可作为 Windows 上不装 Docker Desktop 的 L2 容器运行时，配方仍是唯一的 `demo/media-relay/Dockerfile`；只需可访问的镜像源（`BASE_IMAGE` 构建参数）与 LF 归一化（`.gitattributes` + Dockerfile 内 `tr` / `sed`）。linux/arm64（6.8）与 linux/amd64（本节）两套容器实测的业务输出一致；2026-12-21 修订后默认、挂整 repo、只挂 demo 三种方式输出同样一致。
+
 ## 7. 原型验证顺序
 
 | 步骤 | 验证内容 | 新增安装 | 状态 |
@@ -315,9 +351,9 @@
 1. 主线 = 花插 8 棒环；AWK / Makefile 不进主线（只作可选扩展棒）。
 2. 视频切入 = Piet PNG 冷开场；实测闭环起点 = `01_gen.js`。
 3. 不做实时音频合成；MEI 不进本期主环。
-4. 开发环境 = **Dockerfile 唯一配方**，三端同一命令：macOS 用 **Colima**（`brew install colima docker`，Lima 底座）、Windows 用 **Docker Desktop（WSL2 Linux 容器）**、Linux CI 直接跑；直接 Lima / UTM 兜底，Podman / Nix 不采用（对比与 Windows LF/ `.dockerignore` 细节见 6.5）。
+4. 开发环境 = **Dockerfile 唯一配方**，三端同一命令：macOS 用 **Colima**（`brew install colima docker`，Lima 底座）、Windows 用 **Docker Desktop（WSL2 Linux 容器）或 `wslc`**、Linux CI 直接跑；直接 Lima / UTM 兜底，Podman / Nix 不采用（对比与 Windows LF/ `.dockerignore` 细节见 6.5）。
 5. 视频素材硬要求 = 图片整图/放大展示；MIDI 音符渲染 + **成片里真的出声**（仓库内 `midi-render.mjs` 解析 `08_qr.mid` 合成 WAV 混入，备选 `timidity` / `fluid-synth`）。
-6. 环境已落地（2026-12-20）：Dockerfile 唯一配方跑通 P1–P3；P4 视频 04《换介质接力 · Media Relay》分镜已完成并导出成片（修订版三 134 s，通过校验，未发布，见 6.9）。
+6. 环境已落地（2026-12-20）：Dockerfile 唯一配方跑通 P1–P3；Windows 无 Docker Desktop 的 `wslc 3.1.0.0` 路线也已跑通 P1–P3（6.10）；P4 视频 04《换介质接力 · Media Relay》分镜已完成并导出成片（修订版三 134 s，通过校验，未发布，见 6.9）。
 7. 视频 04 结尾不再预告后续（不把「引入更多介质」当钩子）；本期先停在 8 棒实测闭环，后续方向另行决定。
 
 > 已定：AWK / Makefile **不进主线**，只保留为文档里的「可选扩展棒」；8 棒环、Piet PNG 冷开场、不做实时合成均不再议。
