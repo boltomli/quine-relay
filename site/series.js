@@ -124,7 +124,7 @@ window.QR_SERIES = {
       title: "Chrono-Relay",
       subtitle: "12 种语言，按首次出现年份首尾相接",
       duration: "2:10（130 秒）· 7 章 · 1920×1080 / 30fps",
-      status: { label: "HTML 分镜可播 · 成片未导出", tone: "ready" },
+      status: { label: "已发布 · B 站", tone: "ready" },
       summary: "「年代重排」第一版，主线为不带共享表 Q 的 Q-free 闭环：C 1972 → AWK 1977 → C++ 1985 → Perl 5 1987 → Bash 1989 → Python 3 1991 → JavaScript 1995 → Ruby 1995 → Go 2009 → Rust 2010 → TypeScript 2012 → Zig 2016 → 回到 C。2 分 10 秒、7 章：先以前导《在自打印里插进一种语言》（视频 02+）看原版 QR.rb 怎么插入一种语言，再进入 A–E 方案对比表交代取舍，最后跑唯一的实际实现——JS 用 f.toString() 自打印生成器，其余 11 棒是纯字面包装器，实测 12 跳逐字节相等且第二圈一致。",
       points: [
         "前导（C2 17–40 s）：视频 02+《在自打印里插进一种语言》——原版 QR.rb 13,664 B、91 个 CodeGen 子类、90 段带 PREV 洞的模板套出 128 棒；插入一种语言 = 写一个 CodeGen 子类 + 多折叠一层 + 多过一道 check + 重算压缩，128 棒变 129 棒仍闭合；它只改「多一棒」，本期改「顺序 + 实现」",
@@ -134,9 +134,9 @@ window.QR_SERIES = {
         "2 分 10 秒成片含程序化配乐（130.000 s AAC 48 kHz 立体声，-24.7 LUFS / 真峰值 -7.5 dBFS）；结尾多媒体预告涵盖 PNG、PostScript、MIDI 与 XSLT/SVG",
         "基准代码库：boltomli/quine-relay 的 plan/videos-and-remix 分支（上游 mame/quine-relay，MIT License）"
       ],
-      videoUrl: "",
-      embedUrl: "",
-      placeholder: "视频链接预留位 · 尚未导出成片",
+      videoUrl: "https://www.bilibili.com/video/BV1uyUpzHEGu/",
+      embedUrl: "https://player.bilibili.com/player.html?bvid=BV1uyUpzHEGu&page=1",
+      placeholder: "",
       scene: "scenes/chrono-relay/index.html",
       sceneLabel: "浏览器内实时预览（130 秒 · 7 章）",
       sourcePaths: [
@@ -202,7 +202,7 @@ window.QR_SERIES = {
       title: "Chrono-Relay（130 秒 · 年代重排 MVP）",
       desc: "12 语言 Q-free 年代环的 HTML + Canvas 分镜：7 章 130 秒——标题环、1972–2016 年代轴、视频 02+ 前导（插入一种语言）、A–E 方案对比表、JS 自打印生成器 + 11 层字面包装、Q-free 12 跳实测表、含 MIDI/声音的多媒体接力预告；成片带程序化配乐。",
       href: "scenes/chrono-relay/index.html",
-      status: { label: "分镜可播 · 待出片", tone: "muted" }
+      status: { label: "分镜可播 · 已发布 B 站", tone: "ready" }
     }
   ],
 
