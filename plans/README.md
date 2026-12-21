@@ -5,6 +5,7 @@
 - 分支：`plan/videos-and-remix`（自 `master` 切出）
 - 目标：围绕 mame/quine-relay（128 种语言的 quine 接力环）规划视频与玩法；自视频 03《Chrono-Relay》起，基于 `boltomli/quine-relay` 的 `plan/videos-and-remix` 分支实现与出片（上游仍为 mame/quine-relay）
 - 当前状态（2026-12-19）：视频 2 已**回归原版 `QR.rb` 主线**重做为“原版机制版”（228 秒 / 5 章 / 23 条字幕 / 6,840 帧），只打磨文本与 HTML 分镜，**本阶段不导出成片 MP4**；自造 Q 表四方案演示与 Chrono-Relay 年代叙事已从主线移除，相关文档与 demo 降级为历史归档（顶部均标注“非原版机制，不参与视频 2 主线”）。系列站点 `site/` 已同步为原版机制叙事，GitHub Actions 在发布 Release 时自动部署到 GitHub Pages（视频 01 已填 B 站嵌入与链接，视频 02 视频链接仍是预留位，见 `site/series.js`）
+- 当前状态（2026-12-21）：视频 5《九重自画像 · Self-Print》压缩为 96 秒版（96 秒 / 6 章 / 29 条字幕 / 2,880 帧），新增程序化配乐 `video/selfprint/music.mjs` 并导出带 AAC 音轨的成片（`out/selfprint-16x9.mp4`：2,880 帧 / 23,699,481 B / SHA-256 `dfdb7293fb42…`，AAC 192 kbps 48 kHz 立体声，-24.5 LUFS，**未发布**；成片与 WAV 不入库）。实验镜像、探针与 `selfprint` CLI 在 `experiments/toolchain-variants/`，已提交并推送到 `origin/plan/videos-and-remix`（commit `39f5d9c`）；视频 05 的 `video/selfprint/` 与 `plans/video-05-selfprint.md` 已提交并推送到同一分支
 
 ## 文档索引
 
@@ -21,6 +22,9 @@
 | [../video/chrono-relay/script.md](../video/chrono-relay/script.md) | 视频 03 HTML + Canvas 分镜脚本（130 秒 / 7 章 / 26 条字幕）：标题环、1972–2016 年代轴、视频 02+ 前导（在自打印里插进一种语言）、A–E 方案对比表、Q-free 机制（JS 自打印生成器 + 11 层包装）、Q-free 12 跳实测表、含 MIDI 的多媒体接力预告 | 已实现并导出带配乐 MP4（未发布）：`video/chrono-relay/out/chrono-relay-16x9.mp4` |
 | [../video/media-relay/script.md](../video/media-relay/script.md) | 视频 04 HTML + Canvas 分镜脚本（134 秒 / 7 章 / 28 条字幕）：Piet PNG 冷开场（整图 + 480 px 放大）、原版介质盘点、8 棒花插环、前四棒实测（同一份 02_qr.ps 的 stdout 打印 + gs -sDEVICE=pdfwrite 浅色横版单页展示 / Piet PNG 整图放大 + 逐列字节映射）、后四棒实测（Vala MIDI + 开头 8 字符慢放重排 92.0–98.5 s 真实播放）、闭环与第二圈、收尾（先停在这里，不预告后续） | 已实现并导出带配乐 MP4（未发布）：`video/media-relay/out/media-relay-16x9.mp4` |
 | [../video/insert-language/index.html](../video/insert-language/index.html) | 视频 2 HTML + Canvas 分镜场景（228 秒 / 5 章）：真实 `QR.rb` 文件卡、Rust / Scala 模板、`inject` 折叠与嵌套动画、`check` 钩子与 `run_check`、插入结构、六门 `check`、大小条形图、`ABBREV` 表、61×223 洞阵图与账本、129 点环与片尾；数据由 `extract-data.mjs` 从仓库文件提取并断言 | 已实现：`node video/insert-language/render.mjs --stills ...` 抽帧验证；成片未导出 |
+| [video-05-selfprint.md](video-05-selfprint.md) | 视频 5《九重自画像 · Self-Print》规划：同一份 `selfprint.ts` 交给 11 条工具链的自画像差异（10 成功 / 1 报错 / 9 组）、三条反作弊规则、`selfprint` CLI（portrait / check / quine / list）、真 quine 边界（`quine.js` 8/11 PASS / 3 FAIL 及失败原因）、96 秒 6 章时间表、证据与数据来源、明确不做什么、验收标准 | **现行方案**（HTML 分镜在 `video/selfprint/`，96 秒 / 6 章 / 29 条字幕；已配乐并导出带 AAC 音轨成片，未发布；源码与文档已提交） |
+| [../video/selfprint/script.md](../video/selfprint/script.md) | 视频 5 脚本与交付说明：规格、事实表（探针、11 管线、strip 7 组、quine 8 PASS / 3 FAIL 及失败输出）、6 章分镜、29 条字幕表、诚实边界、常用命令 | 已实现（HTML 分镜 + 抽帧验证 + 配乐与成片导出） |
+| [../video/selfprint/index.html](../video/selfprint/index.html) | 视频 5 HTML + Canvas 分镜场景（96 秒 / 6 章）：九宫格冷开场、三条规则与源码、11 管线逐条点名、tsx / tsc / Node 指纹解读、自画像 ≠ quine 边界、`selfprint` CLI 与退出码；数据由 `extract-data.mjs` 生成并断言 | 已实现：抽帧验证；配乐与成片 `out/selfprint-16x9.mp4` 已导出（未发布） |
 | [../site/README.md](../site/README.md) | 视频系列介绍站点（GitHub Pages）：系列介绍、视频卡片（视频链接预留位）、原版机制与源码入口、HTML 实时预览（4 个场景，含 Chrono-Relay 年代环）；`.github/workflows/pages.yml` 在 Release 发布时自动部署 | 已实现：`node site/build.mjs`；视频链接在 `site/series.js` 预留 |
 
 ## 推荐推进顺序
@@ -29,7 +33,8 @@
 2. 每次改动后运行 `node video/insert-language/extract-data.mjs` 与 `node video/insert-language/render.mjs --stills ...` 检查断言与关键帧
 3. 同步站点：`node site/build.mjs`（会重跑四个场景的 `extract-data.mjs`）
 4. 需要发布视频时：在 `site/series.js` 填 `videoUrl` / `embedUrl`；成片导出用 `node video/insert-language/render.mjs`（约 26 MB，不入库）
-5. 历史归档（Q 表研究、旧版 128 层套娃 190 秒场景）是否删除或保留，另行决定（两个旧 demo 目录已清理）
+5. 视频 05 维护：改动后运行 `node video/selfprint/extract-data.mjs` 与 `node video/selfprint/render.mjs --stills ...` 检查断言与关键帧；需要成片时先运行 `node video/selfprint/music.mjs` 生成 `out/selfprint-bgm.wav`，再运行 `node video/selfprint/render.mjs --music video/selfprint/out/selfprint-bgm.wav`（默认输出 `out/selfprint-16x9.mp4`，96 s 带 AAC 192k 音轨；不加 `--music` 则静音；均不入库）；若要上站，需在 `site/series.js` 增加视频 05 条目（尚未做）
+6. 历史归档（Q 表研究、旧版 128 层套娃 190 秒场景）是否删除或保留，另行决定（两个旧 demo 目录已清理）
 
 ## 环境备注（2026-12-18 历史记录）
 
@@ -38,9 +43,11 @@
 - 缺失：`python` / `python3`（WindowsApps 占位 stub）、ruby、php、perl、lua 均不可用；因此当时**无法运行 `QR.rb` / `src/*.gen.rb` 的 128 步生成器或测试**——视频 2 所有与 `QR.rb` 相关的内容均为仓库源码阅读，并明确标注
 - 视频制作：沿用“单文件 HTML + Canvas”零依赖路线，需要时再导出 MP4；成片与临时数据不入库
 - 行尾提醒：仓库生成物以 git LF 规范内容为准（`QR.rb` 13,664 B）；Windows 工作区 CRLF 副本 13,725 B 只作差异注记，脚本统一归一化 LF 后断言
+- 2026-12-21 补充：Windows 本机可用 `wslc`（Docker CLI 兼容）运行 `experiments/toolchain-variants/` 构建的 `toolchain-variants:local` 镜像（linux/amd64），镜像内含 Bun / Deno / Node / tsc / esbuild / swc / tsx / Babel / 两条 minify 共 11 条管线；`selfprint` CLI 与 `quine.js` 夹具实测均在容器内完成
 
 ## 待拍板问题
 
-1. 成片 MP4 何时导出、是否需要配乐或旁白（当前阶段只做文本与 HTML）
+1. 其余视频的成片 MP4 何时导出、是否需要配乐或旁白（视频 05 已加配乐并导出，未发布）
 2. 历史归档（`plans/q-table-necessity.md`、旧版 `video/nested-dolls` 190 秒场景）是保留标注还是删除（旧 `demo/chrono-relay` 与 `demo/qfree-ring` 目录已清理；qfree-ring 的结论保留在 `plans/q-table-necessity.md`）
 3. GitHub Pages 部署方式：给 `github-pages` 环境加 tag 规则重跑，或合并到 `master` 后手动触发工作流（见 `site/README.md`）
+4. 视频 05 成片已导出（含程序化配乐，未发布）；是否收录进 `site/series.js` 与发布到平台仍待拍板

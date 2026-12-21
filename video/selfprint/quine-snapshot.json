@@ -1,0 +1,195 @@
+{
+  "tool": "selfprint",
+  "version": "0.1.0",
+  "command": "quine",
+  "generatedAt": "2026-12-21T09:41:54.878Z",
+  "file": {
+    "name": "quine.js",
+    "bytes": 80,
+    "sha256": "40a257d2895786f5b93806cf17872c53f9ad86be99f723120517ad403dff6703"
+  },
+  "quine": {
+    "ignoreTrailingNewline": false,
+    "required": null,
+    "passed": true,
+    "anyPass": true,
+    "allPass": false,
+    "results": [
+      {
+        "id": "bun-run",
+        "status": "ok",
+        "pass": true,
+        "sourceBytes": 80,
+        "stdoutBytes": 80,
+        "firstDiff": null
+      },
+      {
+        "id": "bun-build-node",
+        "status": "ok",
+        "pass": true,
+        "sourceBytes": 80,
+        "stdoutBytes": 80,
+        "firstDiff": null
+      },
+      {
+        "id": "bun-build-node-min",
+        "status": "ok",
+        "pass": false,
+        "sourceBytes": 80,
+        "stdoutBytes": 78,
+        "firstDiff": {
+          "offset": 12,
+          "line": 1,
+          "column": 13,
+          "sourceBytes": 80,
+          "stdoutBytes": 78
+        }
+      },
+      {
+        "id": "deno-run",
+        "status": "ok",
+        "pass": true,
+        "sourceBytes": 80,
+        "stdoutBytes": 80,
+        "firstDiff": null
+      },
+      {
+        "id": "node-native",
+        "status": "ok",
+        "pass": true,
+        "sourceBytes": 80,
+        "stdoutBytes": 80,
+        "firstDiff": null
+      },
+      {
+        "id": "tsx-run",
+        "status": "ok",
+        "pass": true,
+        "sourceBytes": 80,
+        "stdoutBytes": 80,
+        "firstDiff": null
+      },
+      {
+        "id": "tsc-node",
+        "status": "ok",
+        "pass": true,
+        "sourceBytes": 80,
+        "stdoutBytes": 80,
+        "firstDiff": null
+      },
+      {
+        "id": "esbuild-node",
+        "status": "ok",
+        "pass": true,
+        "sourceBytes": 80,
+        "stdoutBytes": 80,
+        "firstDiff": null
+      },
+      {
+        "id": "esbuild-node-min",
+        "status": "ok",
+        "pass": false,
+        "sourceBytes": 80,
+        "stdoutBytes": 78,
+        "firstDiff": {
+          "offset": 12,
+          "line": 1,
+          "column": 13,
+          "sourceBytes": 80,
+          "stdoutBytes": 78
+        }
+      },
+      {
+        "id": "swc-node",
+        "status": "ok",
+        "pass": false,
+        "sourceBytes": 80,
+        "stdoutBytes": 78,
+        "firstDiff": {
+          "offset": 12,
+          "line": 1,
+          "column": 13,
+          "sourceBytes": 80,
+          "stdoutBytes": 78
+        }
+      },
+      {
+        "id": "babel-node",
+        "status": "ok",
+        "pass": true,
+        "sourceBytes": 80,
+        "stdoutBytes": 80,
+        "firstDiff": null
+      }
+    ],
+    "diffs": []
+  },
+  "pipelines": [
+    {
+      "id": "bun-run",
+      "status": "ok",
+      "stdoutBytes": 80,
+      "stdoutSha256": "40a257d2895786f5b93806cf17872c53f9ad86be99f723120517ad403dff6703"
+    },
+    {
+      "id": "bun-build-node",
+      "status": "ok",
+      "stdoutBytes": 80,
+      "stdoutSha256": "40a257d2895786f5b93806cf17872c53f9ad86be99f723120517ad403dff6703"
+    },
+    {
+      "id": "bun-build-node-min",
+      "status": "ok",
+      "stdoutBytes": 78,
+      "stdoutSha256": "d4301b71d37b2fd1c40790da67dfa6cd045b590bc688021e0e07239df0516596"
+    },
+    {
+      "id": "deno-run",
+      "status": "ok",
+      "stdoutBytes": 80,
+      "stdoutSha256": "40a257d2895786f5b93806cf17872c53f9ad86be99f723120517ad403dff6703"
+    },
+    {
+      "id": "node-native",
+      "status": "ok",
+      "stdoutBytes": 80,
+      "stdoutSha256": "40a257d2895786f5b93806cf17872c53f9ad86be99f723120517ad403dff6703"
+    },
+    {
+      "id": "tsx-run",
+      "status": "ok",
+      "stdoutBytes": 80,
+      "stdoutSha256": "40a257d2895786f5b93806cf17872c53f9ad86be99f723120517ad403dff6703"
+    },
+    {
+      "id": "tsc-node",
+      "status": "ok",
+      "stdoutBytes": 80,
+      "stdoutSha256": "40a257d2895786f5b93806cf17872c53f9ad86be99f723120517ad403dff6703"
+    },
+    {
+      "id": "esbuild-node",
+      "status": "ok",
+      "stdoutBytes": 80,
+      "stdoutSha256": "40a257d2895786f5b93806cf17872c53f9ad86be99f723120517ad403dff6703"
+    },
+    {
+      "id": "esbuild-node-min",
+      "status": "ok",
+      "stdoutBytes": 78,
+      "stdoutSha256": "d4301b71d37b2fd1c40790da67dfa6cd045b590bc688021e0e07239df0516596"
+    },
+    {
+      "id": "swc-node",
+      "status": "ok",
+      "stdoutBytes": 78,
+      "stdoutSha256": "a31f120c985178787d75459051bccc9eb652b01c4f278d952d81830baae572fd"
+    },
+    {
+      "id": "babel-node",
+      "status": "ok",
+      "stdoutBytes": 80,
+      "stdoutSha256": "40a257d2895786f5b93806cf17872c53f9ad86be99f723120517ad403dff6703"
+    }
+  ]
+}

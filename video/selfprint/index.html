@@ -1,0 +1,1343 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>九重自画像 · Self-Print — Quine Relay 视频系列 05 (96s)</title>
+<style>
+  html,body{margin:0;height:100%;background:#05070a;color:#dfe9e5;font-family:Consolas,"Microsoft YaHei",monospace;overflow:hidden}
+  #stage{position:absolute;inset:0 0 62px 0;display:flex;align-items:center;justify-content:center}
+  #c{display:block;max-width:100%;max-height:100%;background:#0B0E11;box-shadow:0 20px 80px rgba(0,0,0,.6)}
+  #ui{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:10px 18px;border-radius:999px;background:rgba(8,12,16,.82);border:1px solid rgba(120,160,175,.22);backdrop-filter:blur(8px);font-size:13px;width:min(980px,94vw);box-sizing:border-box}
+  #ui button{all:unset;cursor:pointer;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(92,255,157,.14);color:#5CFF9D;font-size:13px}
+  #seek{flex:1;accent-color:#5CFF9D}
+  #tc{font-variant-numeric:tabular-nums;min-width:128px;text-align:right;color:#9fd9bf}
+  .hint{color:#6b8794;font-size:12px;white-space:nowrap}
+  body.export{overflow:hidden;background:#000}
+  body.export #stage{position:static;display:block}
+  body.export #c{position:absolute;left:0;top:0;width:1920px;height:1080px;max-width:none;max-height:none;box-shadow:none}
+  body.export #ui{display:none}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c" width="1920" height="1080"></canvas></div>
+<div id="ui"><button id="play" title="播放/暂停 (空格)">❚❚</button><input id="seek" type="range" min="0" max="2879" value="0" step="1"><span id="tc">000.00 / 96.00</span><span class="hint">空格播放/暂停 · 拖动逐帧查看</span></div>
+<script src="data.js"></script>
+<script>
+'use strict';
+(function(){
+var EXPORT = new URLSearchParams(location.search).has('export');
+if(EXPORT) document.body.classList.add('export');
+var D = window.SP;
+if(!D){
+  document.body.innerHTML = '<pre style="color:#ff7d9c;padding:40px">data.js missing. Run: node video/selfprint/extract-data.mjs</pre>';
+  return;
+}
+var W=1920, H=1080, FPS=D.fps, DUR=D.duration, TOTAL=Math.round(FPS*DUR);
+var MONO='"Cascadia Mono","Consolas","Courier New",monospace';
+var ZH='"Microsoft YaHei","Microsoft YaHei UI","PingFang SC",sans-serif';
+var BT=String.fromCharCode(96);
+var DL=String.fromCharCode(36);
+var COL={bg:'#0B0E11',mint:'#5CFF9D',amber:'#FFB454',cyan:'#6CC7FF',pink:'#FF7D9C',violet:'#B79CFF',teal:'#6FE3D0',orange:'#FF9E6C',gold:'#E6D36A',text:'#EAF5F0',dim:'#8FA6AF',faint:'#566B74'};
+var PC={'bun-run':COL.amber,'bun-build-node':COL.amber,'bun-build-node-min':COL.amber,'deno-run':COL.cyan,'node-native':COL.mint,'tsx-run':COL.violet,'tsc-node':COL.pink,'esbuild-node':COL.teal,'esbuild-node-min':COL.teal,'swc-node':COL.orange,'babel-node':COL.gold};
+var SHORT={'bun-run':'Bun run','bun-build-node':'Bun build','bun-build-node-min':'Bun minify','deno-run':'Deno','node-native':'Node 26','tsx-run':'tsx','tsc-node':'tsc','esbuild-node':'esbuild','esbuild-node-min':'esbuild min','swc-node':'swc','babel-node':'Babel'};
+var PP={}, SPP={}, QP={};
+D.probe.pipelines.forEach(function(p){ PP[p.id]=p; });
+D.strip.pipelines.forEach(function(p){ SPP[p.id]=p; });
+D.quine.results.forEach(function(r){ QP[r.id]=r; });
+var VER={};
+D.tools.forEach(function(t){ VER[t.tool]=t.version; });
+function shortVer(name){
+  var s=VER[name]||'';
+  if(name==='deno') return s.split(' ')[0];
+  if(name==='babel') return s.split(' ')[0];
+  if(name==='swc'){ var m=s.match(/@swc\/core [0-9.]+/); return m?m[0]:s; }
+  return s;
+}
+function toolInfo(id){
+  if(id.indexOf('bun')===0) return ['bun', shortVer('bun')];
+  if(id==='deno-run') return ['deno', shortVer('deno')];
+  if(id==='node-native') return ['node', shortVer('node')];
+  if(id==='tsx-run') return ['tsx', shortVer('tsx')];
+  if(id==='tsc-node') return ['tsc', shortVer('tsc')];
+  if(id.indexOf('esbuild')===0) return ['esbuild', shortVer('esbuild')];
+  if(id==='swc-node') return ['swc', shortVer('swc')];
+  if(id==='babel-node') return ['babel', shortVer('babel')];
+  return ['', ''];
+}
+function buildGroups(pipes){
+  var map={}, order=[];
+  pipes.forEach(function(p){
+    if(p.status!=='ok') return;
+    var k=p.stdoutSha256;
+    if(!map[k]){ map[k]={sha:k,bytes:p.stdoutBytes,ids:[]}; order.push(map[k]); }
+    map[k].ids.push(p.id);
+  });
+  return order;
+}
+var PG=buildGroups(D.probe.pipelines);
+var chapters=D.chapters;
+var cues=D.cues;
+
+// ---------- math ----------
+function clamp(x,a,b){ if(a===undefined)a=0; if(b===undefined)b=1; return Math.max(a,Math.min(b,x)); }
+function lerp(a,b,t){ return a+(b-a)*t; }
+function smooth(a,b,x){ var t=clamp((x-a)/(b-a)); return t*t*(3-2*t); }
+function easeOutCubic(t){ t=clamp(t); return 1-Math.pow(1-t,3); }
+function easeInOutCubic(t){ t=clamp(t); return t<0.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2; }
+function easeOutQuint(t){ t=clamp(t); return 1-Math.pow(1-t,5); }
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function hexA(hex,a){
+  var h=hex.replace('#',''); var n=parseInt(h,16);
+  return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+(a===undefined?1:a)+')';
+}
+function fade(t,a,b,fi,fo){
+  if(t<a||t>b) return 0;
+  var i=fi===undefined?0.35:fi, o=fo===undefined?0.35:fo;
+  return Math.min(smooth(a,a+i,t), 1-smooth(b-o,b,t));
+}
+
+// ---------- canvas ----------
+var canvas=document.getElementById('c');
+var ctx=canvas.getContext('2d');
+var bgCanvas=null;
+
+function rr(x,y,w,h,r){
+  ctx.beginPath();
+  if(Array.isArray(r)) ctx.roundRect(x,y,w,h,r);
+  else ctx.roundRect(x,y,w,h,r===undefined?12:r);
+}
+function txt(s,x,y,o){
+  o=o||{};
+  ctx.save();
+  ctx.font=(o.w||400)+' '+o.s+'px '+(o.f||MONO);
+  ctx.letterSpacing=(o.ls||0)+'px';
+  ctx.textAlign=o.a||'left';
+  ctx.textBaseline=o.b||'alphabetic';
+  ctx.fillStyle=o.c||'#fff';
+  if(o.glow){ ctx.shadowColor=o.glow.c; ctx.shadowBlur=o.glow.b; }
+  ctx.fillText(s,x,y);
+  ctx.restore();
+}
+function meas(s,o){
+  o=o||{};
+  ctx.save();
+  ctx.font=(o.w||400)+' '+(o.s||20)+'px '+(o.f||MONO);
+  ctx.letterSpacing=(o.ls||0)+'px';
+  var w=ctx.measureText(s).width;
+  ctx.restore();
+  return w;
+}
+function fitSize(s,maxW,o,minS){
+  o=Object.assign({},o);
+  var sz=o.s||21; var mn=minS||13;
+  while(sz>mn && meas(s,Object.assign({},o,{s:sz}))>maxW) sz-=0.5;
+  return sz;
+}
+function card(x,y,w,h,o){
+  o=o||{};
+  ctx.save();
+  if(o.alpha!==undefined) ctx.globalAlpha*=o.alpha;
+  if(o.shadow){ ctx.shadowColor='rgba(0,0,0,0.55)'; ctx.shadowBlur=o.shadow; ctx.shadowOffsetY=o.shadowOffsetY===undefined?10:o.shadowOffsetY; }
+  rr(x,y,w,h,o.r===undefined?18:o.r);
+  var g=ctx.createLinearGradient(0,y,0,y+h);
+  g.addColorStop(0,o.fill0||'rgba(19,28,34,0.92)');
+  g.addColorStop(1,o.fill1||'rgba(12,18,22,0.92)');
+  ctx.fillStyle=g; ctx.fill();
+  ctx.shadowColor='transparent'; ctx.shadowBlur=0; ctx.shadowOffsetY=0;
+  ctx.lineWidth=o.lw||1.5;
+  ctx.strokeStyle=o.stroke||'rgba(130,170,180,0.20)';
+  ctx.stroke();
+  if(o.accent){ ctx.fillStyle=o.accent; ctx.fillRect(x+22,y,72,3); }
+  ctx.restore();
+}
+function pill(text,x,y,o){
+  o=o||{};
+  var s=o.s||18, w=o.w||600, f=o.f||(o.zh?ZH:MONO), padX=o.px===undefined?14:o.px, h=o.h||Math.round(s*1.75);
+  var tw=meas(text,{s:s,w:w,f:f});
+  var ww=tw+padX*2;
+  var a=o.a===undefined?1:o.a;
+  ctx.save(); ctx.globalAlpha*=a;
+  ctx.fillStyle=o.bg||hexA(o.c||COL.mint,0.12);
+  rr(x,y,ww,h,h/2); ctx.fill();
+  ctx.strokeStyle=o.stroke||hexA(o.c||COL.mint,0.48); ctx.lineWidth=1.2; ctx.stroke();
+  txt(text,x+padX,y+h/2+s*0.35,{s:s,w:w,f:f,c:o.c||COL.mint});
+  ctx.restore();
+  return ww;
+}
+function drawWrapped(text,x,y,maxW,o){
+  o=o||{};
+  var s=o.s||19, lh=o.lh||Math.round(s*1.5), f=o.f||ZH, w=o.w||500, c=o.c||COL.text;
+  var st={s:s,w:w,f:f};
+  var paras=String(text).split('\n');
+  var yy=y;
+  for(var pi=0;pi<paras.length;pi++){
+    var para=paras[pi];
+    if(!para.length){ yy+=lh; continue; }
+    var line='';
+    for(var i=0;i<para.length;i++){
+      var ch=para[i];
+      if(line && meas(line+ch,st)>maxW){
+        var closePunct='，。；：、！？）】》…';
+        if(closePunct.indexOf(ch)>=0){
+          line+=ch;
+          continue;
+        }
+        var cut=line.length;
+        var isWord=function(c0){ return c0 && /[A-Za-z0-9_$]/.test(c0); };
+        if(isWord(ch) || isWord(line[line.length-1])){
+          var sp=line.lastIndexOf(' ');
+          if(sp>line.length*0.5) cut=sp;
+          else {
+            var c2=line.length;
+            while(c2>0 && isWord(line[c2-1])) c2--;
+            if(c2>0 && c2<line.length) cut=c2;
+          }
+        } else {
+          var sp2=line.lastIndexOf(' ');
+          if(sp2>line.length*0.55) cut=sp2;
+        }
+        var head=line.slice(0,cut);
+        var tail=line.slice(cut).replace(/^\s+/,'');
+        txt(head,x,yy,{s:s,w:w,f:f,c:c});
+        yy+=lh;
+        line=tail+ch;
+        if(line===' ') line='';
+      } else {
+        line+=ch;
+      }
+    }
+    if(line){ txt(line,x,yy,{s:s,w:w,f:f,c:c}); yy+=lh; }
+  }
+  return yy;
+}
+
+// ---------- rich code ----------
+var KEY_RE=/\b(?:const|let|var|function|return|class|new|export|if|else|for|of|in|type|interface|enum|namespace|extends|public|readonly|satisfies|typeof|this|true|false|null|undefined|static|void|number|string|boolean|import|from)\b/;
+var TOK_RE=/(\/\/[^\n]*)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(\b\d+(?:\.\d+)?\b)|([A-Za-z_$][A-Za-z0-9_$]*)/g;
+function tokenize(text,base){
+  var out=[], last=0, m;
+  TOK_RE.lastIndex=0;
+  while((m=TOK_RE.exec(text))){
+    if(m.index>last) out.push({t:text.slice(last,m.index),c:base,w:500});
+    var tok=m[0], col=base, w=500;
+    if(m[1]){ col='#5F7A84'; }
+    else if(m[2]){ col='#F0C987'; }
+    else if(m[3]){ col=COL.violet; }
+    else if(m[4]){
+      if(KEY_RE.test(tok)){ col=COL.cyan; }
+      else if(tok==='Mode'||tok==='Wrap'||tok==='Counter'||tok==='Box'||tok==='console'){ col='#F4F9F7'; w=600; }
+    }
+    out.push({t:tok,c:col,w:w});
+    last=m.index+tok.length;
+  }
+  if(last<text.length) out.push({t:text.slice(last),c:base,w:500});
+  return out;
+}
+function splitNeedles(text,needles){
+  if(!needles||!needles.length) return [{t:text}];
+  var out=[], i=0;
+  while(i<text.length){
+    var best=null;
+    for(var n=0;n<needles.length;n++){
+      var nd=needles[n]; var p=text.indexOf(nd.s,i);
+      if(p<0) continue;
+      if(!best||p<best.p||(p===best.p&&nd.s.length>best.nd.s.length)) best={p:p,nd:nd};
+    }
+    if(!best){ out.push({t:text.slice(i)}); break; }
+    if(best.p>i) out.push({t:text.slice(i,best.p)});
+    out.push({t:best.nd.s,c:best.nd.c,w:best.nd.w||700});
+    i=best.p+best.nd.s.length;
+  }
+  return out.filter(function(p){return p.t.length>0;});
+}
+function drawSpanText(parts,x,y,o){
+  var cx=x;
+  for(var i=0;i<parts.length;i++){
+    var p=parts[i];
+    var spans=p.c?[{t:p.t,c:p.c,w:p.w||700}]:tokenize(p.t,o.base||'#D9EAE3');
+    for(var j=0;j<spans.length;j++){
+      var sp=spans[j];
+      txt(sp.t,cx,y,{s:o.s,w:sp.w||500,c:sp.c||o.base||'#D9EAE3'});
+      cx+=meas(sp.t,{s:o.s,w:sp.w||500});
+    }
+  }
+  return cx;
+}
+function drawSpacesText(text,x,y,o){
+  var cx=x;
+  var st={s:o.s,w:500};
+  for(var i=0;i<text.length;i++){
+    var ch=text[i];
+    if(ch===' '){
+      var wdt=meas(' ',st);
+      ctx.fillStyle='rgba(150,185,195,0.55)';
+      ctx.beginPath(); ctx.arc(cx+wdt/2,y-o.s*0.28,Math.max(1.5,o.s*0.07),0,Math.PI*2); ctx.fill();
+      cx+=wdt;
+    } else {
+      txt(ch,cx,y,{s:o.s,w:500,c:o.color||'#D9EAE3'});
+      cx+=meas(ch,st);
+    }
+  }
+  return cx;
+}
+function wrapCode(text,maxW,o,atomics){
+  var out=[];
+  if(!text.length){ out.push(''); return out; }
+  var ranges=[];
+  if(atomics&&atomics.length){
+    for(var ai=0;ai<atomics.length;ai++){
+      var at=atomics[ai]; if(!at) continue;
+      var pos=0;
+      while((pos=text.indexOf(at,pos))>=0){ ranges.push([pos,pos+at.length]); pos+=at.length; }
+    }
+  }
+  var start=0, i=0;
+  while(i<text.length){
+    var test=text.slice(start,i+1);
+    if(i>start && meas(test,o)>maxW){
+      var cut=i;
+      for(var ri=0;ri<ranges.length;ri++){
+        var rg=ranges[ri];
+        if(rg[0]>start && rg[0]<cut && cut<rg[1]){ cut=rg[0]; break; }
+      }
+      if(cut<=start) cut=i;
+      out.push(text.slice(start,cut));
+      start=cut;
+      i=cut;
+    } else {
+      i++;
+    }
+  }
+  if(start<text.length) out.push(text.slice(start));
+  return out;
+}
+function drawCode(src,x,y,o){
+  o=o||{};
+  var s=o.s||20, lh=o.lh||Math.round(s*1.52), maxW=o.maxW||760;
+  var lines=String(src==null?'':src).split('\n');
+  var needles=(o.needles||[]).map(function(nd){
+    return typeof nd==='string'?{s:nd,c:o.needleColor||COL.amber,w:700}:nd;
+  });
+  var yy=y;
+  ctx.save();
+  if(o.alpha!==undefined) ctx.globalAlpha*=o.alpha;
+  for(var i=0;i<lines.length;i++){
+    var raw=lines[i];
+    if(raw===''){ yy+=lh; continue; }
+    if(o.hlLines&&o.hlLines.some(function(h){return raw.indexOf(h)>=0;})){
+      ctx.fillStyle=o.hlBg||'rgba(255,180,84,0.10)';
+      rr(x-12,yy-s-4,maxW+24,lh,6); ctx.fill();
+    }
+    if(o.lineNo){
+      var ln=(o.startLine||1)+i;
+      txt(String(ln),x-16,yy,{s:Math.round(s*0.7),w:500,c:'#5A727C',a:'right'});
+    }
+    if(o.spaces){
+      drawSpacesText(raw,x,yy,{s:s,color:o.color||'#D9EAE3'});
+      yy+=lh; continue;
+    }
+    var chunks=wrapCode(raw,maxW,{s:s,w:o.w||500},needles.map(function(nd){return nd.s;}));
+    for(var k=0;k<chunks.length;k++){
+      var parts=splitNeedles(chunks[k],needles);
+      drawSpanText(parts,x,yy,{s:s,base:o.color||'#D9EAE3'});
+      yy+=lh;
+    }
+  }
+  ctx.restore();
+  return yy;
+}
+
+// ---------- common scene chrome ----------
+function buildBackground(){
+  bgCanvas=document.createElement('canvas'); bgCanvas.width=W; bgCanvas.height=H;
+  var b=bgCanvas.getContext('2d');
+  b.fillStyle='#0B0E11'; b.fillRect(0,0,W,H);
+  var g=b.createRadialGradient(W/2,470,60,W/2,470,980);
+  g.addColorStop(0,'rgba(24,48,58,0.42)'); g.addColorStop(0.55,'rgba(14,26,32,0.18)'); g.addColorStop(1,'rgba(11,14,17,0)');
+  b.fillStyle=g; b.fillRect(0,0,W,H);
+  b.fillStyle='rgba(255,255,255,0.012)';
+  for(var y=0;y<H;y+=4) b.fillRect(0,y,W,1);
+  b.strokeStyle='rgba(120,170,180,0.028)'; b.lineWidth=1;
+  for(var gx=0;gx<=W;gx+=80){ b.beginPath(); b.moveTo(gx,0); b.lineTo(gx,H); b.stroke(); }
+  for(var gy=0;gy<=H;gy+=80){ b.beginPath(); b.moveTo(0,gy); b.lineTo(W,gy); b.stroke(); }
+  g=b.createRadialGradient(W/2,H/2,520,W/2,H/2,1180);
+  g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,0.5)');
+  b.fillStyle=g; b.fillRect(0,0,W,H);
+}
+var DUST=[];
+function buildDust(){
+  var r=mulberry32(20261221);
+  for(var i=0;i<64;i++) DUST.push({x:r()*W,y:r()*H,vx:(r()-0.5)*18,vy:-4-r()*10,r:1+r()*1.6,a:0.04+r()*0.10});
+}
+function drawDust(t){
+  ctx.save();
+  for(var i=0;i<DUST.length;i++){
+    var d=DUST[i];
+    var x=((d.x+d.vx*t)%W+W)%W, y=((d.y+d.vy*t)%H+H)%H;
+    ctx.fillStyle='rgba(140,200,190,'+d.a+')';
+    ctx.beginPath(); ctx.arc(x,y,d.r,0,Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+}
+function chapterAt(t){
+  for(var i=chapters.length-1;i>=0;i--){ if(t>=chapters[i].a) return {i:i,c:chapters[i]}; }
+  return {i:0,c:chapters[0]};
+}
+function drawChrome(t){
+  var a=smooth(0.15,0.5,t);
+  if(a<=0.002) return;
+  ctx.save(); ctx.globalAlpha=a;
+  ctx.fillStyle=COL.mint; ctx.fillRect(72,56,8,8);
+  txt('QUINE RELAY · 05 — SELF-PRINT',94,67,{s:20,w:600,c:'rgba(160,195,205,0.66)',ls:3});
+  var ch=chapterAt(t);
+  txt(ch.c.id+' · '+ch.c.name,1824,46,{s:19,w:600,a:'right',c:'rgba(175,205,210,0.82)',ls:1.5,f:ZH});
+  var bx=1824-420, by=62, bw=420, gap=5, n=chapters.length;
+  var usable=bw-gap*(n-1);
+  var px=bx;
+  for(var i=0;i<n;i++){
+    var c=chapters[i];
+    var w=usable*((c.b-c.a)/DUR);
+    ctx.fillStyle='rgba(140,180,190,0.18)';
+    rr(px,by,w,5,2.5); ctx.fill();
+    var p=clamp((t-c.a)/(c.b-c.a),0,1);
+    if(p>0){ ctx.fillStyle=i===ch.i?COL.mint:'rgba(92,255,157,0.55)'; rr(px,by,Math.max(2,w*p),5,2.5); ctx.fill(); }
+    px+=w+gap;
+  }
+  ctx.restore();
+}
+function drawCurtain(t){
+  var a=0;
+  if(t<0.5) a=Math.max(a,1-smooth(0,0.5,t));
+  for(var i=0;i<chapters.length;i++){
+    var c=chapters[i];
+    if(c.a<=0) continue;
+    if(t>=c.a-0.02 && t<c.a+0.36) a=Math.max(a,1-smooth(c.a-0.02,c.a+0.36,t));
+    if(t>c.b-0.30 && t<=c.b+0.02) a=Math.max(a,smooth(c.b-0.30,c.b,t));
+  }
+  if(t>DUR-0.8) a=Math.max(a,smooth(DUR-0.8,DUR,t));
+  if(a>0.002){ ctx.save(); ctx.fillStyle='rgba(5,7,9,'+a.toFixed(3)+')'; ctx.fillRect(0,0,W,H); ctx.restore(); }
+}
+function subhead(kicker,title,t,t0,accent,t1){
+  var a=smooth(t0,t0+0.35,t);
+  if(t1!==undefined) a*=1-smooth(t1-0.35,t1,t);
+  if(a<=0.002) return;
+  var dy=(1-easeOutCubic(clamp((t-t0)/0.55)))*22;
+  txt(kicker,96,148+dy,{s:22,w:600,c:hexA(accent||COL.mint,a),ls:3});
+  txt(title,96,202+dy,{s:50,w:700,f:ZH,c:hexA('#F4F9F7',a)});
+  ctx.save(); ctx.globalAlpha=a;
+  ctx.fillStyle=accent||COL.mint;
+  ctx.fillRect(96,222+dy,72,4);
+  ctx.restore();
+}
+function drawSubs(t){
+  var act=null;
+  for(var i=0;i<D.subs.length;i++){
+    var s=D.subs[i];
+    if(t<s.a||t>s.b) continue;
+    var a=1;
+    if(t<s.a+0.18) a=smooth(s.a,s.a+0.18,t);
+    else if(t>s.b-0.18) a=1-smooth(s.b-0.18,s.b,t);
+    if(a>0.002){ act={s:s,a:a}; break; }
+  }
+  if(!act) return;
+  var lines=String(act.s.text).split('\n');
+  var size=38;
+  var maxLine=0;
+  for(var k=0;k<lines.length;k++) maxLine=Math.max(maxLine,meas(lines[k],{s:size,w:600,f:ZH}));
+  while(size>26 && maxLine>1720){
+    size-=1; maxLine=0;
+    for(var k2=0;k2<lines.length;k2++) maxLine=Math.max(maxLine,meas(lines[k2],{s:size,w:600,f:ZH}));
+  }
+  var lh=Math.round(size*1.42);
+  var top=lines.length>1?938:990;
+  ctx.save(); ctx.globalAlpha=act.a;
+  var g=ctx.createLinearGradient(0,830,0,H);
+  g.addColorStop(0,'rgba(7,10,13,0)'); g.addColorStop(0.45,'rgba(7,10,13,0.64)'); g.addColorStop(1,'rgba(7,10,13,0.93)');
+  ctx.fillStyle=g; ctx.fillRect(0,830,W,250);
+  for(var k3=0;k3<lines.length;k3++){
+    txt(lines[k3],W/2,top+k3*lh,{s:size,w:600,f:ZH,a:'center',c:'#F4F9F7',glow:{c:'rgba(0,0,0,0.9)',b:14}});
+  }
+  ctx.restore();
+}
+function withA(a,fn){ if(a<=0.002) return; ctx.save(); ctx.globalAlpha*=a; fn(); ctx.restore(); }
+function dot(x,y,r,c){ ctx.fillStyle=c; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill(); }
+function banner(text,y,accent,a){
+  if(a<=0.002) return;
+  ctx.save(); ctx.globalAlpha*=a;
+  var st={s:24,w:600,f:ZH};
+  var w=meas(text,st)+64, x=(W-w)/2, h=54;
+  rr(x,y,w,h,h/2); ctx.fillStyle=hexA(accent,0.10); ctx.fill();
+  ctx.strokeStyle=hexA(accent,0.45); ctx.lineWidth=1.3; ctx.stroke();
+  txt(text,W/2,y+h/2+8,{s:24,w:600,f:ZH,a:'center',c:accent});
+  ctx.restore();
+}
+
+// =====================================================================
+// C0 — cold open (0-12)
+// =====================================================================
+var FEAT_LINES={4:'type / interface',11:'enum Mode',17:'namespace Wrap',26:'参数属性',30:'括号',35:'satisfies',38:'箭头函数'};
+function sceneC0(t){
+  if(t>=12.2) return;
+  var aTitle=fade(t,0.22,3.25,0.5,0.35);
+  if(aTitle>0.002){
+    ctx.save(); ctx.globalAlpha=aTitle;
+    for(var gr=0;gr<3;gr++){
+      for(var gc=0;gc<3;gc++){
+        var gx=690+gc*190+Math.sin(t*0.8+gr*1.3+gc*0.7)*6;
+        var gy=250+gr*150+Math.cos(t*0.7+gr*0.5+gc*1.1)*5;
+        rr(gx,gy,160,120,10);
+        ctx.fillStyle='rgba(92,255,157,'+(0.025+0.035*((gr+gc)%3===0?1:0.4))+')';
+        ctx.fill();
+        ctx.strokeStyle='rgba(108,199,255,0.10)'; ctx.lineWidth=1; ctx.stroke();
+      }
+    }
+    ctx.restore();
+    ctx.save(); ctx.globalAlpha=aTitle;
+    txt('QUINE RELAY · 05',W/2,322,{s:24,w:600,a:'center',c:COL.mint,ls:7});
+    txt('九重自画像',W/2,496,{s:116,w:700,a:'center',c:'#F4F9F7',f:ZH});
+    txt('SELF-PRINT',W/2,580,{s:44,w:600,a:'center',c:COL.cyan,ls:18});
+    ctx.fillStyle=hexA(COL.mint,0.6); ctx.fillRect(W/2-70,618,140,3);
+    txt('同一份 TypeScript · 11 条工具链 · 0 行探测代码',W/2,676,{s:26,w:500,a:'center',c:COL.dim,f:ZH});
+    ctx.restore();
+  }
+  var aSrc=fade(t,3.1,8.2,0.35,0.32);
+  if(aSrc>0.002){
+    withA(aSrc,function(){
+      var cx=90, cy=252, cw=1010, ch=590;
+      card(cx,cy,cw,ch,{accent:COL.mint});
+      txt('REAL FILE',cx+28,cy+42,{s:16,w:700,c:COL.mint,ls:3});
+      txt('selfprint.ts',cx+150,cy+43,{s:26,w:700,c:'#F4F9F7'});
+      txt('1,357 B · sha256 6733f42a2bd1',cx+cw-28,cy+42,{s:17,w:600,a:'right',c:COL.dim});
+      ctx.fillStyle='rgba(130,170,180,0.16)'; ctx.fillRect(cx+24,cy+62,cw-48,1);
+      var lines=D.probe.source.split('\n');
+      var s=16, lh=22, textX=cx+76, numX=cx+50;
+      var scroll=smooth(3.45,7.7,t)*(lines.length-22);
+      ctx.save();
+      rr(cx+2,cy+70,cw-4,ch-78,8); ctx.clip();
+      for(var i=0;i<lines.length;i++){
+        var yy=cy+96+(i-scroll)*lh;
+        if(yy<cy+72 || yy>cy+ch+16) continue;
+        var raw=lines[i];
+        if(!raw) continue;
+        var isFeat=!!FEAT_LINES[i+1];
+        if(isFeat){
+          ctx.fillStyle='rgba(255,180,84,0.09)';
+          rr(cx+62,yy-s-3,cw-80,lh,4); ctx.fill();
+          ctx.fillStyle=COL.amber;
+          ctx.fillRect(cx+58,yy-s+1,2,lh-6);
+        }
+        txt(String(i+1),numX,yy,{s:12,w:500,a:'right',c:isFeat?COL.amber:'#526973'});
+        drawSpanText([{t:raw}],textX,yy,{s:s,base:isFeat?'#F4F9F7':'#C9DCE0'});
+      }
+      ctx.restore();
+      var fx=1146, fy=280;
+      card(fx,fy,684,590,{accent:COL.amber});
+      txt('这条探针只碰这些语法',fx+28,fy+46,{s:24,w:700,f:ZH,c:'#F4F9F7'});
+      txt('同 一 份 源 码 · 没 有 分 支',fx+28,fy+76,{s:14,w:600,c:COL.faint,ls:2});
+      var feats=[
+        ['type Tag / interface Box','类型擦除，不进入运行时'],
+        ['enum Mode','降级成对象：{"0":"Off","2":"On",...}'],
+        ['namespace Wrap','展开成普通函数与变量'],
+        ['public readonly label','参数属性搬进 constructor'],
+        ['satisfies number','擦掉，只留下 box.value'],
+        ['(x: number) => x + 1','toString 打印成箭头文本']
+      ];
+      for(var f=0;f<feats.length;f++){
+        var fa=smooth(3.7+f*0.45,4.1+f*0.45,t);
+        if(fa<=0.002) continue;
+        var rowY=fy+126+f*68;
+        ctx.save(); ctx.globalAlpha*=fa;
+        dot(fx+38,rowY-6,4,COL.amber);
+        txt(feats[f][0],fx+58,rowY,{s:20,w:700,c:'#F4F9F7'});
+        txt(feats[f][1],fx+58,rowY+26,{s:17,w:500,f:ZH,c:COL.dim});
+        if(f<feats.length-1){ ctx.fillStyle='rgba(130,170,180,0.10)'; ctx.fillRect(fx+28,rowY+48,628,1); }
+        ctx.restore();
+      }
+      txt('probe 不含 process.version / env / #ifdef',fx+28,fy+558,{s:16,w:600,c:COL.faint});
+    });
+  }
+  var aPunch=fade(t,8.2,11.75,0.35,0.32);
+  if(aPunch>0.002){
+    withA(aPunch,function(){
+      txt('10 条成功输出 → 9 组字节相同',128,286,{s:38,w:700,f:ZH,c:'#F4F9F7'});
+      txt('只有 bun run 与 bun build --target=node 逐字节一致；其余每组各只有 1 条',128,322,{s:20,w:500,f:ZH,c:COL.dim});
+      for(var i=0;i<PG.length;i++){
+        var g=PG[i];
+        var col=PC[g.ids[0]]||COL.text;
+        var gx=128+(i%3)*562, gy=366+Math.floor(i/3)*158;
+        var ga=smooth(8.35+i*0.14,8.7+i*0.14,t);
+        if(ga<=0.002) continue;
+        var dy=(1-easeOutCubic(clamp((t-(8.35+i*0.14))/0.5)))*20;
+        ctx.save(); ctx.globalAlpha*=ga;
+        card(gx,gy+dy,540,142,{accent:col});
+        txt('0'+(i+1),gx+26,gy+dy+48,{s:24,w:700,c:col});
+        var names=g.ids.map(function(id){return SHORT[id];}).join('  +  ');
+        txt(names,gx+74,gy+dy+46,{s:19,w:700,c:'#F4F9F7'});
+        txt(g.bytes+' B',gx+26,gy+dy+92,{s:28,w:700,c:col});
+        txt((g.sha||'').slice(0,12),gx+150,gy+dy+92,{s:20,w:600,c:COL.dim});
+        if(g.ids.length>1) pill('identical',gx+400,gy+dy+74,{s:14,c:COL.mint,px:10,h:26});
+        ctx.restore();
+      }
+    });
+  }
+}
+
+// =====================================================================
+// C1 — rules (12-25)
+// =====================================================================
+function sceneC1(t){
+  if(t<12.1 || t>=25.15) return;
+  subhead('C1 · RULE SET','三条不作弊规则',t,12.3,COL.mint,15.62);
+  var aRules=fade(t,12.33,15.62,0.35,0.3);
+  if(aRules>0.002){
+    withA(aRules,function(){
+      var rules=[
+        {n:'01',t:'同一份源码',c:COL.mint,lines:['所有管线读同一个 selfprint.ts','1,357 B · sha256 6733f42a2bd1','同一镜像、同一工作目录、同一字节流'],tag:'11 pipelines / 1 input'},
+        {n:'02',t:'不探测工具链',c:COL.amber,mono:['✕ process.version','✕ Bun.version / Deno.version','✕ process.env / cwd','✕ #ifdef / __has_*'],tag:'no detection, no branches'},
+        {n:'03',t:'只让工具链自己说话',c:COL.cyan,lines:['Function.prototype.toString()','console.log 的运行时输出','C++ 探针同样只打印函数文本'],tag:'representation only'}
+      ];
+      for(var i=0;i<rules.length;i++){
+        var r=rules[i];
+        var rx=120+i*580, ry=272;
+        var ra=smooth(12.5+i*0.34,12.95+i*0.34,t);
+        if(ra<=0.002) continue;
+        var dy=(1-easeOutCubic(clamp((t-(12.5+i*0.34))/0.55)))*24;
+        ctx.save(); ctx.globalAlpha*=ra;
+        card(rx,ry+dy,520,420,{accent:r.c});
+        txt(r.n,rx+30,ry+dy+86,{s:64,w:700,c:hexA(r.c,0.9)});
+        txt(r.t,rx+30,ry+dy+150,{s:30,w:700,f:ZH,c:'#F4F9F7'});
+        if(r.mono){
+          for(var m=0;m<r.mono.length;m++){
+            txt(r.mono[m],rx+30,ry+dy+214+m*42,{s:20,w:600,c:COL.dim});
+          }
+        } else {
+          for(var l=0;l<r.lines.length;l++){
+            txt(r.lines[l],rx+30,ry+dy+212+l*44,{s:19,w:500,f:ZH,c:COL.text});
+          }
+        }
+        pill(r.tag,rx+30,ry+dy+352,{s:15,c:r.c,px:12,h:30});
+        ctx.restore();
+      }
+      banner('差异不是探针猜的，是工具链留下的表示',730,COL.mint,smooth(12.95,13.4,t));
+    });
+  }
+  subhead('WHAT THE PROBE PRINTS','它会打印出什么',t,15.62,COL.cyan,19.42);
+  var aSrc=fade(t,15.64,19.42,0.35,0.3);
+  if(aSrc>0.002){
+    withA(aSrc,function(){
+      var cx=90, cy=252, cw=1010, ch=590;
+      card(cx,cy,cw,ch,{accent:COL.cyan});
+      txt('selfprint.ts',cx+28,cy+42,{s:22,w:700,c:'#F4F9F7'});
+      txt('lines 11-38 · enum / namespace / Counter / unbox / arrow',cx+cw-28,cy+42,{s:15,w:500,a:'right',c:COL.faint});
+      ctx.fillStyle='rgba(130,170,180,0.16)'; ctx.fillRect(cx+24,cy+60,cw-48,1);
+      var lines=D.probe.source.split('\n').slice(10,38).join('\n');
+      drawCode(lines,cx+72,cy+88,{
+        s:15, lh:18, maxW:880, lineNo:true, startLine:11,
+        needles:[
+          {s:'enum Mode',c:COL.cyan,w:700},
+          {s:'namespace Wrap',c:COL.cyan,w:700},
+          {s:'public readonly label: string',c:COL.amber,w:700},
+          {s:'(this.#n += by)',c:COL.amber,w:700},
+          {s:'satisfies number',c:COL.amber,w:700},
+          {s:'(x: number): number => x + 1',c:COL.amber,w:700}
+        ]
+      });
+      var rx=1140, ry=252;
+      card(rx,ry,700,590,{accent:COL.amber});
+      txt('运行时输出（全部成功管线一致）',rx+28,ry+46,{s:22,w:700,f:ZH,c:'#F4F9F7'});
+      var head=(PP['bun-run'].header||'').split('\n');
+      for(var i=0;i<head.length;i++){
+        txt(head[i],rx+28,ry+88+i*32,{s:17,w:500,c:COL.mint});
+      }
+      ctx.fillStyle='rgba(130,170,180,0.14)'; ctx.fillRect(rx+28,ry+200,644,1);
+      txt('Function.prototype.toString() 的 5 段',rx+28,ry+242,{s:22,w:700,f:ZH,c:'#F4F9F7'});
+      var sec=[['Counter',PP['bun-run'].sections.Counter],['Counter.bump',PP['bun-run'].sections['Counter.bump']],['Wrap.double',PP['bun-run'].sections['Wrap.double']],['unbox',PP['bun-run'].sections.unbox],['arrow',PP['bun-run'].sections.arrow]];
+      for(var j=0;j<sec.length;j++){
+        var sy=ry+292+j*54;
+        dot(rx+36,sy-6,4,COL.amber);
+        txt(sec[j][0],rx+54,sy,{s:19,w:700,c:'#F4F9F7'});
+        var one=sec[j][1].split('\n').join(' ⏎ ');
+        txt(one.length>46?one.slice(0,45)+'…':one,rx+196,sy,{s:15,w:500,c:COL.dim});
+      }
+      txt('同样 5 段，每条管线留下的文本各不相同',rx+28,ry+560,{s:17,w:600,f:ZH,c:COL.amber});
+    });
+  }
+  subhead('WHY THEY DIFFER','同一条转译流水线，留下不同指纹',t,19.42,COL.amber,24.65);
+  var aLay=fade(t,19.44,24.65,0.35,0.32);
+  if(aLay>0.002){
+    withA(aLay,function(){
+      var stages=[['1','selfprint.ts','56 行 · 1,357 B'],['2','擦除 / 降级','enum → 对象 · namespace 展开'],['3','printer','2 / 4 空格 · 括号 · 分号'],['4','minify','改名 · 压行 · 去空格'],['5','toString()','留下能读的文本']];
+      for(var i=0;i<stages.length;i++){
+        var sx=110+i*340, sy=268;
+        var sa=smooth(19.56+i*0.13,19.94+i*0.13,t);
+        if(sa<=0.002) continue;
+        ctx.save(); ctx.globalAlpha*=sa;
+        card(sx,sy,300,112,{accent:i===0?COL.mint:(i===4?COL.cyan:COL.amber)});
+        txt(stages[i][0],sx+20,sy+34,{s:17,w:700,c:COL.faint});
+        txt(stages[i][1],sx+20,sy+68,{s:23,w:700,c:'#F4F9F7'});
+        txt(stages[i][2],sx+20,sy+96,{s:15,w:500,f:ZH,c:COL.dim});
+        if(i<stages.length-1) txt('→',sx+304,sy+68,{s:26,w:600,c:COL.faint});
+        ctx.restore();
+      }
+      var cards=[
+        {x:120,y:424,w:770,h:168,t:'箭头函数',c:COL.cyan,rows:[['Bun / tsc','(x) => x + 1'],['Deno / swc','(x)=>x + 1'],['Babel','x => x + 1'],['tsx','x=>x+1']]},
+        {x:914,y:424,w:856,h:168,t:'括号',c:COL.pink,rows:[['tsc','return (this.#n += by);'],['Bun / Deno','return this.#n += by;']],note:'只有 tsc 保留这层括号'},
+        {x:120,y:616,w:770,h:168,t:'类字段',c:COL.amber,rows:[['Bun','label; #n; 在 constructor 前'],['esbuild','label; #n; 搬到 constructor 后'],['Babel','只剩 #n;']]},
+        {x:914,y:616,w:856,h:168,t:'列位',c:COL.mint,rows:[['Node strip-only','p       , scale         = 1)         {']],note:'类型被等量空格替换（selfprint-strip.ts）'}
+      ];
+      for(var ci=0;ci<cards.length;ci++){
+        var cd=cards[ci];
+        var ca=smooth(19.95+ci*0.18,20.3+ci*0.18,t);
+        if(ca<=0.002) continue;
+        ctx.save(); ctx.globalAlpha*=ca;
+        card(cd.x,cd.y,cd.w,cd.h,{accent:cd.c});
+        txt(cd.t,cd.x+24,cd.y+38,{s:22,w:700,f:ZH,c:'#F4F9F7'});
+        if(cd.t==='列位'){
+          drawSpacesText('function distance2D(p       , scale         = 1)         {',cd.x+24,cd.y+86,{s:16,color:'#D9EAE3'});
+        } else if(cd.t==='括号'){
+          txt('tsc   return (this.#n += by);',cd.x+24,cd.y+82,{s:19,w:600,c:COL.pink});
+          txt('Bun   return this.#n += by;',cd.x+24,cd.y+116,{s:19,w:600,c:COL.dim});
+        } else {
+          var colW=cd.w>800?200:186;
+          for(var ri=0;ri<cd.rows.length;ri++){
+            var rx0=cd.x+24, ry0=cd.y+72+ri*28;
+            txt(cd.rows[ri][0],rx0,ry0,{s:14,w:600,c:cd.c});
+            txt(cd.rows[ri][1],rx0+colW,ry0,{s:17,w:500,c:'#EAF5F0'});
+          }
+        }
+        if(cd.note) txt(cd.note,cd.x+24,cd.y+cd.h-16,{s:15,w:500,f:ZH,c:COL.faint});
+        ctx.restore();
+      }
+    });
+  }
+}
+
+// =====================================================================
+// C2 — nine portraits (25-53)
+// =====================================================================
+var C2SEGS=[
+  {id:'bun',a:26.2,b:29.2,title:'Bun 1.5.0 · bun run / bun build',pipes:['bun-run','bun-build-node']},
+  {id:'deno',a:29.2,b:32.0,title:'Deno 2.9.9 · deno run',pipes:['deno-run']},
+  {id:'node',a:32.0,b:35.1,title:'Node v26.15.1 · strip-only',pipes:['node-native']},
+  {id:'tsc',a:35.1,b:38.0,title:'tsc 7.1.2 · tsc --target es2022',pipes:['tsc-node']},
+  {id:'esbuild',a:38.0,b:40.8,title:'esbuild 0.28.2 · --target=es2022',pipes:['esbuild-node']},
+  {id:'swc',a:40.8,b:43.6,title:'swc · @swc/core 1.16.32',pipes:['swc-node']},
+  {id:'tsx',a:43.6,b:46.5,title:'tsx 4.23.16 · esbuild loader',pipes:['tsx-run']},
+  {id:'babel',a:46.5,b:49.3,title:'Babel 8.1.8 · preset-typescript',pipes:['babel-node']},
+  {id:'minify',a:49.3,b:52.95,title:'两条 --minify 管线',pipes:['bun-build-node-min','esbuild-node-min']}
+];
+var C2NOTES={
+  bun:['bun run 与 bun build --target=node 输出逐字节相同','468 B · sha256 d07e4c11bbe1','类字段留在 class 顶部：label; #n;','参数属性被搬进 constructor：this.label = label','箭头 (x) => x + 1'],
+  deno:['465 B · 1889e6d935fe','与 Bun 只差 2 处','constructor(label, start = 0){ 少一个空格','箭头写成 (x)=>x + 1'],
+  node:['enum 是运行时语法，strip-only 无法擦除','ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX','换成 selfprint-strip.ts（只含可擦除语法）','类型位被等量空格替换，列位原样保留','298 B · b187e6b24ca0'],
+  tsc:['510 B · cbe45cf2a283','4 空格缩进','保留 (this.#n += by) 的括号','唯一真的做类型检查的管线'],
+  esbuild:['468 B · e808c2b29d22','与 Bun 同为 468 B，但文本不同','类字段 label; #n; 搬到 constructor 后面','printer 顺序差异'],
+  swc:['503 B · ff8866855de2','4 空格缩进','constructor(label, start = 0){','箭头写成 (x)=>x + 1'],
+  tsx:['410 B · ab5f8a557c84','压成一行、去掉空格','注入 static{__name(this,"Counter")}','loader 基于 esbuild'],
+  babel:['457 B · 0e9f7f3d442d','不保留参数属性生成的 label; 字段','class 里只剩 #n;','箭头写成 x => x + 1'],
+  minify:['bun build --minify：343 B · ac742d6b7e13','esbuild --minify：341 B · 6e168a88e747','Bun 改名：class t / function r / b','esbuild 改名：class u / function o / l','两条 minify 输出彼此也不同']
+};
+function c2SegAt(t){
+  for(var i=0;i<C2SEGS.length;i++){ if(t>=C2SEGS[i].a && t<C2SEGS[i].b) return C2SEGS[i]; }
+  return null;
+}
+function drawRail(t,seg){
+  var rx=70, ry=256;
+  txt('11 条管线',rx+4,236,{s:16,w:700,c:COL.faint,ls:3});
+  var active={};
+  if(seg) seg.pipes.forEach(function(id){ active[id]=true; });
+  for(var i=0;i<D.probe.pipelines.length;i++){
+    var p=D.probe.pipelines[i];
+    var rowY=ry+i*48;
+    var on=!!active[p.id];
+    var col=PC[p.id]||COL.text;
+    ctx.save();
+    if(on){
+      rr(rx,rowY,350,42,10); ctx.fillStyle=hexA(col,0.13); ctx.fill();
+      ctx.strokeStyle=hexA(col,0.5); ctx.lineWidth=1.2; ctx.stroke();
+      ctx.fillStyle=col; ctx.fillRect(rx,rowY+6,3,30);
+    }
+    dot(rx+22,rowY+21,5,p.status==='ok'?hexA(col,on?1:0.65):hexA(COL.pink,on?1:0.7));
+    txt(SHORT[p.id],rx+40,rowY+27,{s:18,w:on?700:600,c:on?'#F4F9F7':(p.status==='ok'?'rgba(200,220,225,0.62)':'rgba(255,125,156,0.7)')});
+    if(p.status==='ok') txt(p.stdoutBytes+' B',rx+330,rowY+27,{s:15,w:500,a:'right',c:on?col:'rgba(140,170,180,0.55)'});
+    else txt('ERROR',rx+330,rowY+27,{s:14,w:700,a:'right',c:on?COL.pink:'rgba(255,125,156,0.55)'});
+    ctx.restore();
+  }
+}
+function drawC2Notes(lines,title,accent,a){
+  if(a<=0.002) return;
+  ctx.save(); ctx.globalAlpha*=a;
+  ctx.fillStyle='rgba(130,170,180,0.14)'; ctx.fillRect(1370,276,1,520);
+  txt(title,1394,304,{s:17,w:700,c:accent,ls:2});
+  var yy=352;
+  for(var i=0;i<lines.length;i++){
+    dot(1400,yy-7,3.5,hexA(accent,0.9));
+    yy=drawWrapped(lines[i],1416,yy,400,{s:18,lh:26,f:ZH,c:'rgba(225,238,240,0.92)',w:500});
+    yy+=12;
+  }
+  ctx.restore();
+}
+function changedSummary(p){
+  var add=0, del=0;
+  p.changedVsBun.forEach(function(c){ if(c.sign==='+') add++; else del++; });
+  return '+'+add+' / -'+del+' 行文本差异';
+}
+function drawC2Header(seg,p,accent,identical){
+  var x=506, y=286;
+  dot(x+2,y-6,6,accent);
+  txt(p.label,x+20,y,{s:22,w:700,c:'#F4F9F7'});
+  var rx=1822;
+  var sha=(p.stdoutSha256||'').slice(0,12);
+  var st={s:16,w:600};
+  if(p.status==='ok'){
+    var t1=p.stdoutBytes+' B';
+    var t2='sha256 '+sha;
+    txt(t2,rx,y,{s:16,w:600,a:'right',c:COL.dim});
+    txt(t1,rx-meas(t2,st)-18,y,{s:18,w:700,a:'right',c:accent});
+  } else {
+    txt('ERROR',rx,y,{s:17,w:700,a:'right',c:COL.pink});
+  }
+  if(identical){
+    pill('bun-run ≡ bun-build-node · identical',860,y-20,{s:14,c:COL.mint,px:12,h:28});
+  }
+  ctx.fillStyle='rgba(130,170,180,0.12)'; ctx.fillRect(x,306,1316,1);
+}
+function sceneC2(t){
+  if(t<25 || t>=53.2) return;
+  var seg=c2SegAt(t);
+  var aIntro=fade(t,25.15,26.15,0.3,0.22);
+  if(aIntro>0.002){
+    withA(aIntro,function(){
+      txt('10 条成功 / 1 条报错 → 过一遍每家的自画像',470,300,{s:32,w:700,f:ZH,c:'#F4F9F7'});
+      txt('每条管线输出自己的版本号、字节数与 sha256；对照基线是 bun run。',470,346,{s:20,w:500,f:ZH,c:COL.dim});
+      var x=470, y=420;
+      for(var i=0;i<D.probe.pipelines.length;i++){
+        var p=D.probe.pipelines[i];
+        var w=pill(SHORT[p.id],x,y,{s:18,c:p.status==='ok'?(PC[p.id]||COL.text):COL.pink,px:16,h:38});
+        x+=w+12;
+        if(x>1660){ x=470; y+=52; }
+      }
+      txt('下一个：Bun → Deno → Node → tsc → esbuild → swc → tsx → Babel → minify',470,600,{s:18,w:500,f:ZH,c:COL.faint});
+    });
+  }
+  drawRail(t,seg);
+  if(!seg) return;
+  var sa=fade(t,seg.a,seg.b,0.26,0.22);
+  if(sa<=0.002) return;
+  var accent=seg.pipes.length?(PC[seg.pipes[0]]||COL.mint):COL.mint;
+  ctx.save(); ctx.globalAlpha*=sa;
+  txt('PIPELINE · '+seg.id.toUpperCase(),470,148,{s:20,w:700,c:accent,ls:3});
+  txt(seg.title,470,202,{s:44,w:700,f:ZH,c:'#F4F9F7'});
+  ctx.fillStyle=accent; ctx.fillRect(470,222,72,4);
+  ctx.restore();
+
+  card(470,246,1380,592,{accent:accent});
+  var segLocal=clamp((t-seg.a)/0.35,0,1);
+  if(seg.id==='node'){
+    withA(sa,function(){
+      drawC2Header(seg,PP['node-native'],accent,false);
+      rr(506,322,820,124,12); ctx.fillStyle=hexA(COL.pink,0.08); ctx.fill();
+      ctx.strokeStyle=hexA(COL.pink,0.4); ctx.lineWidth=1.2; ctx.stroke();
+      txt('node-native · ERROR',530,356,{s:18,w:700,c:COL.pink,ls:1});
+      var err=PP['node-native'].errorSummary||'';
+      var errCut=err.indexOf(']: ');
+      var err1=errCut>0?err.slice(0,errCut+1):err;
+      var err2=errCut>0?err.slice(errCut+3):'';
+      txt(err1,530,388,{s:15.5,w:500,c:'#FFD3DD'});
+      if(err2) txt(err2,530,414,{s:15.5,w:500,c:'#FFD3DD'});
+      rr(506,464,820,340,12); ctx.fillStyle='rgba(8,13,16,0.72)'; ctx.fill();
+      ctx.strokeStyle='rgba(130,170,180,0.18)'; ctx.lineWidth=1.2; ctx.stroke();
+      txt('换成 selfprint-strip.ts · node-native · 298 B · b187e6b24ca0',530,494,{s:17,w:700,c:COL.mint});
+      txt('空格显示为 ·',1286,494,{s:15,w:500,a:'right',c:COL.faint});
+      var sc=SPP['node-native'].sections;
+      var stripText=sc.distance2D+'\n\n'+sc.first+'\n\n'+sc.clamp;
+      drawCode(stripText,530,534,{s:16.5,lh:28,maxW:770,spaces:true});
+      drawC2Notes(C2NOTES.node,'读这个自画像',COL.mint,1);
+    });
+    return;
+  }
+  if(seg.id==='minify'){
+    withA(sa,function(){
+      drawC2Header(seg,PP['bun-build-node-min'],accent,false);
+      var bm=PP['bun-build-node-min'], em=PP['esbuild-node-min'];
+      rr(506,322,820,232,12); ctx.fillStyle='rgba(8,13,16,0.72)'; ctx.fill();
+      ctx.strokeStyle=hexA(COL.amber,0.35); ctx.lineWidth=1.2; ctx.stroke();
+      txt('bun build --target=node --minify',530,352,{s:18,w:700,c:COL.amber});
+      txt('343 B · ac742d6b7e13',1288,352,{s:15,w:500,a:'right',c:COL.dim});
+      drawCode(bm.sections.Counter+'\n'+bm.sections.arrow,530,386,{s:16,lh:27,maxW:770,needles:[{s:'class t',c:COL.amber,w:700},{s:'(n)=>n+1',c:COL.amber,w:700}]});
+      rr(506,572,820,240,12); ctx.fillStyle='rgba(8,13,16,0.72)'; ctx.fill();
+      ctx.strokeStyle=hexA(COL.teal,0.35); ctx.lineWidth=1.2; ctx.stroke();
+      txt('esbuild --minify --target=es2022',530,602,{s:18,w:700,c:COL.teal});
+      txt('341 B · 6e168a88e747',1288,602,{s:15,w:500,a:'right',c:COL.dim});
+      drawCode(em.sections.Counter+'\n'+em.sections.arrow,530,636,{s:16,lh:27,maxW:770,needles:[{s:'class u',c:COL.teal,w:700},{s:'n=>n+1',c:COL.teal,w:700}]});
+      drawC2Notes(C2NOTES.minify,'读这个自画像',accent,1);
+    });
+    return;
+  }
+  var p=PP[seg.pipes[0]];
+  withA(sa,function(){
+    drawC2Header(seg,p,accent,seg.pipes.length>1);
+    var code=p.sections.Counter;
+    var needleMap={
+      deno:['){','(x)=>'],
+      tsc:['(this.#n += by)'],
+      esbuild:[],
+      swc:['){','(x)=>'],
+      tsx:['static{__name(this,"Counter")}','x=>x+1'],
+      babel:['x => x + 1'],
+      bun:['label;','#n;']
+    };
+    var needles=(needleMap[seg.id]||[]).map(function(n){return {s:n,c:accent,w:700};});
+    drawCode(code,506,360,{s:seg.id==='tsx'?18:20,lh:seg.id==='tsx'?30:29,maxW:820,needles:needles,hlLines:seg.id==='esbuild'?['  label;','  #n;']:null});
+    ctx.save(); ctx.globalAlpha*=0.55+0.45*smooth(0,0.4,segLocal);
+    ctx.fillStyle='rgba(130,170,180,0.12)'; ctx.fillRect(506,642,820,1);
+    txt('arrow.toString()',506,670,{s:15,w:600,c:COL.faint,ls:1});
+    txt(p.sections.arrow,506,708,{s:23,w:600,c:accent});
+    var extra=(seg.id==='deno'||seg.id==='swc')?'改动处高亮':
+      (seg.id==='tsc'?'括号 + 4 空格缩进':
+      (seg.id==='esbuild'?'类字段位置改变':
+      (seg.id==='babel'?'label 字段消失，箭头去括号':
+      (seg.id==='tsx'?'压成一行并注入 __name 辅助':
+      (seg.id==='bun'?'bun run ≡ bun build':'')))));
+    if(extra) txt(extra,1326,708,{s:17,w:500,f:ZH,a:'right',c:COL.dim});
+    ctx.restore();
+    if(p.changedVsBun && p.changedVsBun.length){
+      txt('vs bun：'+changedSummary(p),506,780,{s:16,w:500,c:COL.faint});
+    }
+    drawC2Notes(C2NOTES[seg.id]||[],'读这个自画像',accent,1);
+  });
+}
+
+// =====================================================================
+// C3 — fingerprint quiz (53-64)
+// =====================================================================
+var C3CAND=[['Bun','bun 1.5.0',COL.amber],['Deno','deno 2.9.9',COL.cyan],['tsx','tsx 4.23.16',COL.violet],['tsc','tsc 7.1.2',COL.pink],['Babel','babel 8.1.8',COL.gold],['Node strip-only','node v26.15.1',COL.mint]];
+function drawC3Panel(idx,evidence,label,accent){
+  var px=1250, py=246, pw=580, ph=590;
+  card(px,py,pw,ph,{accent:accent});
+  txt('候选工具链',px+28,py+44,{s:22,w:700,f:ZH,c:'#F4F9F7'});
+  for(var i=0;i<C3CAND.length;i++){
+    var c=C3CAND[i];
+    var ry=py+68+i*50;
+    var hit=i===idx;
+    ctx.save();
+    if(hit){
+      rr(px+22,ry,pw-44,42,10); ctx.fillStyle=hexA(c[2],0.16); ctx.fill();
+      ctx.strokeStyle=hexA(c[2],0.7); ctx.lineWidth=1.4; ctx.stroke();
+    }
+    dot(px+44,ry+21,5,hexA(c[2],hit?1:0.45));
+    txt(c[0],px+62,ry+28,{s:20,w:hit?700:600,c:hit?'#F4F9F7':(idx<0?'rgba(225,238,240,0.85)':'rgba(200,220,225,0.35)')});
+    txt((hit?'✓ ':'')+c[1],px+pw-34,ry+27,{s:14,w:hit?700:500,a:'right',c:hit?c[2]:'rgba(140,170,180,0.42)'});
+    ctx.restore();
+  }
+  if(idx>=0){
+    txt('答案：'+label,px+28,py+460,{s:31,w:700,f:ZH,c:accent});
+    ctx.fillStyle=hexA(accent,0.5); ctx.fillRect(px+28,py+478,64,3);
+    var yy=py+522;
+    for(var e=0;e<evidence.length;e++){
+      dot(px+34,yy-6,3.5,accent);
+      yy=drawWrapped(evidence[e],px+50,yy,pw-84,{s:16,lh:23,f:ZH,c:'rgba(225,238,240,0.9)'})+4;
+    }
+  } else {
+    txt('先看输出，别急着猜',px+28,py+474,{s:22,w:600,f:ZH,c:COL.faint});
+    txt('提示：看 static 块、缩进、括号、空格',px+28,py+512,{s:17,w:500,f:ZH,c:COL.dim});
+    txt('候选：Bun / Deno / tsx / tsc / Babel / Node',px+28,py+548,{s:15,w:500,c:COL.faint});
+  }
+}
+function sceneC3(t){
+  if(t<53.3 || t>=64.15) return;
+  var c=cues.C3;
+  subhead('C3 · 读指纹','这段匿名输出，来自哪条工具链？',t,53.3,COL.violet,63.9);
+  var aQuiz=fade(t,53.42,63.95,0.3,0.26);
+  if(aQuiz>0.002){
+    var phase = t<c.q2 ? 1 : (t<c.q3 ? 2 : 3);
+    var pAccent = phase===1?COL.violet:(phase===2?COL.pink:COL.mint);
+    var localA = phase===1 ? fade(t,53.42,c.q2,0.3,0.26) : fade(t, phase===2?c.q2:c.q3, phase===2?c.q3:63.95, 0.3, 0.26);
+    withA(localA,function(){
+      var cx=90, cy=246, cw=1130, ch=590;
+      card(cx,cy,cw,ch,{accent:pAccent});
+      if(phase===1){
+        var reveal=smooth(c.q1,c.q1+0.35,t);
+        txt('指纹 01 · 匿名输出',cx+28,cy+44,{s:22,w:700,f:ZH,c:'#F4F9F7'});
+        txt(reveal<0.5?'? B · sha256 ????????????':'410 B · sha256 ab5f8a557c84',cx+cw-28,cy+44,{s:17,w:600,a:'right',c:reveal<0.5?COL.faint:COL.violet});
+        ctx.fillStyle='rgba(130,170,180,0.14)'; ctx.fillRect(cx+24,cy+62,cw-48,1);
+        var real=PP['tsx-run'].sections.Counter;
+        var masked=real.replace('__name(this,"Counter")','??????????????????????');
+        var show=reveal<0.5?masked:real;
+        var needles=reveal<0.5?[]:[{s:'static{__name(this,"Counter")}',c:COL.violet,w:700}];
+        drawCode(show,cx+34,cy+120,{s:20,lh:32,maxW:cw-80,needles:needles});
+        txt('arrow.toString()',cx+34,cy+300,{s:15,w:600,c:COL.faint,ls:1});
+        txt(reveal<0.5?'x => ???':'x=>x+1',cx+34,cy+340,{s:24,w:600,c:reveal<0.5?COL.faint:COL.violet});
+        if(reveal>=0.5){
+          txt('只有 tsx 注入这个命名辅助',cx+34,cy+420,{s:20,w:600,f:ZH,c:COL.violet});
+          txt('它把类压成一行，再补 static{__name(this,"Counter")}',cx+34,cy+456,{s:18,w:500,f:ZH,c:COL.dim});
+        } else {
+          txt('注意那个 static 块里被遮住的东西',cx+34,cy+420,{s:20,w:600,f:ZH,c:COL.dim});
+        }
+        drawC3Panel(reveal>=0.5?2:-1,['static{__name(this,"Counter")} 只有它注入','loader 基于 esbuild，压成一行','410 B · ab5f8a557c84'],'tsx',COL.violet);
+      } else if(phase===2){
+        txt('指纹 02 · 这段缩进和括号',cx+28,cy+44,{s:22,w:700,f:ZH,c:'#F4F9F7'});
+        txt('510 B · sha256 cbe45cf2a283',cx+cw-28,cy+44,{s:17,w:600,a:'right',c:COL.pink});
+        ctx.fillStyle='rgba(130,170,180,0.14)'; ctx.fillRect(cx+24,cy+62,cw-48,1);
+        drawCode(PP['tsc-node'].sections.Counter,cx+34,cy+116,{s:20,lh:30,maxW:cw-80,needles:[{s:'(this.#n += by)',c:COL.pink,w:700},{s:'    label;',c:COL.pink,w:700}]});
+        txt('4 空格缩进 · 保留 (this.#n += by) 的括号',cx+34,cy+430,{s:21,w:600,f:ZH,c:COL.pink});
+        txt('唯一真的做类型检查的管线',cx+34,cy+468,{s:18,w:500,f:ZH,c:COL.dim});
+        drawC3Panel(3,['4 空格缩进','保留 (this.#n += by) 的括号','唯一真的做类型检查的管线 · 510 B'],'tsc',COL.pink);
+      } else {
+        txt('指纹 03 · 这段空格',cx+28,cy+44,{s:22,w:700,f:ZH,c:'#F4F9F7'});
+        txt('selfprint-strip.ts · node-native · 298 B',cx+cw-28,cy+44,{s:16,w:600,a:'right',c:COL.mint});
+        ctx.fillStyle='rgba(130,170,180,0.14)'; ctx.fillRect(cx+24,cy+68,cw-48,1);
+        txt('空格显示为 ·',cx+34,cy+100,{s:15,w:500,c:COL.faint});
+        var sc=SPP['node-native'].sections;
+        drawCode(sc.distance2D+'\n\n'+sc.first+'\n\n'+sc.clamp,cx+34,cy+138,{s:17,lh:30,maxW:cw-80,spaces:true});
+        txt('类型位被等量空格替换，列位原样保留',cx+34,cy+470,{s:21,w:600,f:ZH,c:COL.mint});
+        txt('不是压缩后的代码：这是 Node 的 strip-only',cx+34,cy+508,{s:18,w:500,f:ZH,c:COL.dim});
+        drawC3Panel(5,['只擦除类型，不降级 enum / namespace','类型位被等量空格替换，列位原样保留','298 B · b187e6b24ca0'],'Node strip-only',COL.mint);
+      }
+    });
+  }
+}
+
+// =====================================================================
+// C4 — real quine test (64-78)
+// =====================================================================
+function sceneC4(t){
+  if(t<64.3 || t>=78.1) return;
+  var c=cues.C4;
+  subhead('C4 · 边界','自画像 ≠ quine',t,64.3,COL.pink,67.32);
+  var a1=fade(t,64.35,67.32,0.33,0.26);
+  if(a1>0.002){
+    withA(a1,function(){
+      var lx=110, ly=282, lw=760, lh=392;
+      card(lx,ly,lw,lh,{accent:COL.cyan});
+      txt('PORTRAIT · 自画像',lx+30,ly+46,{s:19,w:700,c:COL.cyan,ls:2});
+      txt('工具链留下的表示',lx+30,ly+106,{s:34,w:700,f:ZH,c:'#F4F9F7'});
+      txt('toString() 的文本',lx+30,ly+162,{s:24,w:600,c:COL.cyan});
+      txt('selfprint.ts 1,357 B',lx+30,ly+226,{s:19,w:500,c:COL.dim});
+      txt('→ 468 B / 510 B / 410 B / ERROR',lx+30,ly+266,{s:22,w:700,c:'#EAF5F0'});
+      txt('输出描述“被转译后的函数长什么样”',lx+30,ly+334,{s:19,w:500,f:ZH,c:COL.dim});
+      var rx=1050, ry=282, rw=760, rh=392;
+      card(rx,ry,rw,rh,{accent:COL.mint});
+      txt('QUINE · 自引',rx+30,ry+46,{s:19,w:700,c:COL.mint,ls:2});
+      txt('输出逐字节等于自己的源文件',rx+30,ry+106,{s:34,w:700,f:ZH,c:'#F4F9F7'});
+      txt('stdout(P) ≡ bytes(P)',rx+30,ry+162,{s:24,w:600,c:COL.mint});
+      txt('80 B 的 P 必须原样打印出同样的 80 B',rx+30,ry+226,{s:19,w:500,f:ZH,c:COL.dim});
+      txt('不读文件，也不靠分支',rx+30,ry+266,{s:22,w:600,f:ZH,c:'#EAF5F0'});
+      txt('差 1 个字节也不算',rx+30,ry+334,{s:19,w:500,f:ZH,c:COL.dim});
+      txt('≠',960,ly+230,{s:78,w:700,a:'center',c:COL.pink});
+      banner('selfprint.ts / selfprint-strip.ts 是自画像探针，不是 quine',736,COL.pink,smooth(65.0,65.45,t));
+    });
+  }
+  subhead('C4 · FIXED POINT','80 字节的单行 quine.js',t,67.32,COL.mint,70.65);
+  var a2=fade(t,67.36,70.65,0.33,0.24);
+  if(a2>0.002){
+    withA(a2,function(){
+      var cx=100, cy=250, cw=1120, ch=570;
+      card(cx,cy,cw,ch,{accent:COL.mint});
+      txt('REAL FILE',cx+30,cy+44,{s:16,w:700,c:COL.mint,ls:3});
+      txt('quine.js',cx+150,cy+45,{s:26,w:700,c:'#F4F9F7'});
+      txt('80 B · 1 line · sha256 40a257d28957',cx+cw-30,cy+44,{s:17,w:600,a:'right',c:COL.dim});
+      ctx.fillStyle='rgba(130,170,180,0.16)'; ctx.fillRect(cx+26,cy+64,cw-52,1);
+      var code=D.quine.source.replace(/\n$/,'');
+      drawCode(code,cx+36,cy+140,{s:20.5,lh:38,maxW:cw-72,needles:[
+        {s:'f.toString()',c:COL.amber,w:700},
+        {s:BT+'const f = ',c:COL.cyan,w:700},
+        {s:'console.log(f())',c:COL.mint,w:600}
+      ]});
+      txt('80 B 含末尾换行；输出与源逐字节相同',cx+36,cy+206,{s:16,w:500,f:ZH,c:COL.faint});
+      var notes=[
+        '1  定义箭头函数 f，模板字符串是它的返回值',
+        '2  '+BT+DL+'{f.toString()}'+BT+' 在运行时把 f 自己的源码塞进模板',
+        '3  console.log(f()) 打印重建结果：80 B 进，80 B 出'
+      ];
+      for(var i=0;i<notes.length;i++){
+        var ny=cy+292+i*78;
+        dot(cx+48,ny-8,13,hexA(COL.mint,0.14));
+        txt(String(i+1),cx+48,ny-2,{s:16,w:700,a:'center',c:COL.mint});
+        txt(notes[i].slice(3),cx+80,ny+4,{s:21,w:500,f:ZH,c:'#EAF5F0'});
+      }
+      var rx=1250, ry=250, rw=580, rh=570;
+      card(rx,ry,rw,rh,{accent:COL.amber});
+      txt('为什么是固定点',rx+30,ry+46,{s:22,w:700,f:ZH,c:'#F4F9F7'});
+      var checks=['不读文件：没有 fs / readFile','没有分支、没有环境判断','唯一机制：f.toString()','输出 80 B，sha256 与源文件相同'];
+      for(var k=0;k<checks.length;k++){
+        dot(rx+38,ry+96+k*48,4,COL.mint);
+        txt(checks[k],rx+58,ry+102+k*48,{s:18,w:500,f:ZH,c:'#EAF5F0'});
+      }
+      txt('80',rx+30,ry+392,{s:80,w:700,c:COL.mint});
+      txt('=',rx+150,ry+392,{s:48,w:600,c:COL.dim});
+      txt('80 B',rx+206,ry+392,{s:58,w:700,c:COL.amber});
+      txt('字节进 = 字节出',rx+30,ry+444,{s:20,w:600,f:ZH,c:COL.dim});
+      txt('40a257d28957…',rx+30,ry+510,{s:20,w:600,c:COL.faint});
+    });
+  }
+  subhead('C4 · 实测','11 条管线跑 quine.js',t,70.6,COL.mint,77.5);
+  var a3=fade(t,70.62,77.5,0.28,0.26);
+  if(a3>0.002){
+    withA(a3,function(){
+      rr(96,238,1728,42,10); ctx.fillStyle='rgba(8,13,16,0.75)'; ctx.fill();
+      ctx.strokeStyle='rgba(130,170,180,0.18)'; ctx.lineWidth=1; ctx.stroke();
+      txt('$ selfprint quine quine.js --image toolchain-variants:local',120,265,{s:17,w:600,c:COL.mint});
+      var passN=D.quine.results.filter(function(r){return r.pass;}).length;
+      var failN=D.quine.results.length-passN;
+      txt(passN+' PASS',1700,266,{s:18,w:700,a:'right',c:COL.mint});
+      txt(failN+' FAIL',1798,266,{s:18,w:700,a:'right',c:COL.pink});
+      var cw=278, chh=112, gap=12;
+      for(var i=0;i<D.quine.results.length;i++){
+        var r=D.quine.results[i];
+        var col=PC[r.id]||COL.text;
+        var row=i<6?0:1;
+        var colIdx=row===0?i:i-6;
+        var x=row===0?(96+colIdx*(cw+gap)):(96+(1728-(5*cw+4*gap))/2+colIdx*(cw+gap));
+        var y=292+row*124;
+        var ra=smooth(c.matrix+i*0.055,c.matrix+0.25+i*0.055,t);
+        if(ra<=0.002) continue;
+        ctx.save(); ctx.globalAlpha*=ra;
+        var isFail=!r.pass;
+        rr(x,y,cw,chh,10);
+        ctx.fillStyle=isFail?hexA(COL.pink,0.09):'rgba(15,24,29,0.85)'; ctx.fill();
+        ctx.strokeStyle=isFail?hexA(COL.pink,0.55):'rgba(120,170,180,0.22)'; ctx.lineWidth=isFail?1.5:1.1; ctx.stroke();
+        dot(x+20,y+28,4.5,col);
+        txt(SHORT[r.id],x+34,y+34,{s:16,w:700,c:'#F4F9F7'});
+        txt(r.pass?'PASS':'FAIL',x+cw-14,y+34,{s:14,w:700,a:'right',c:r.pass?COL.mint:COL.pink});
+        txt((r.stdoutBytes||0)+' B · '+(r.stdoutSha256||'').slice(0,10),x+16,y+70,{s:14,w:500,c:isFail?hexA(COL.pink,0.9):COL.dim});
+        ctx.restore();
+      }
+      var aPre=fade(t,c.matrix+0.55,c.fail,0.25,0.25);
+      if(aPre>0.002){
+        withA(aPre,function(){
+          txt('PASS：stdout 的 sha256 与源文件完全相同（80 B · 40a257d28957）',960,650,{s:24,w:600,a:'center',f:ZH,c:COL.mint});
+          txt('FAIL：Bun minify / esbuild minify / swc · 输出 78 B，差 2 个字节',960,698,{s:20,w:500,a:'center',f:ZH,c:COL.pink});
+          txt('严格判等：不看功能，只看字节',960,742,{s:18,w:500,a:'center',f:ZH,c:COL.faint});
+        });
+      }
+      var aFail=fade(t,c.fail,77.5,0.3,0.25);
+      if(aFail>0.002){
+        withA(aFail,function(){
+          card(96,556,1728,280,{accent:COL.pink});
+          txt('3 条 FAIL：差在字节上，不在功能上',126,592,{s:22,w:700,f:ZH,c:'#F4F9F7'});
+          txt('firstDiff offset 12 · line 1 · column 13',1790,592,{s:15,w:500,a:'right',c:COL.faint});
+          var fo=D.quine.failOutputs||{};
+          var src=D.quine.source.replace(/\n$/,'');
+          var outMin=String(fo['bun-build-node-min']||'').replace(/\n$/,'');
+          var outSwc=String(fo['swc-node']||'').replace(/\n$/,'');
+          function rowBlock(y,label,outLine,outNeedles){
+            txt(label,126,y,{s:16,w:700,c:COL.pink});
+            txt('源码',410,y,{s:13,w:600,c:COL.faint,ls:1});
+            txt('输出',1120,y,{s:13,w:600,c:COL.faint,ls:1});
+            drawCode(src,410,y+28,{s:13.2,lh:22,maxW:690,color:'rgba(210,228,232,0.82)',needles:[{s:'() =>',c:COL.amber,w:700},{s:DL+'{f.toString()}',c:COL.cyan,w:700}]});
+            drawCode(outLine,1120,y+28,{s:13.2,lh:22,maxW:680,color:'rgba(255,200,215,0.9)',needles:outNeedles});
+          }
+          rowBlock(634,'bun-min / esbuild-min',outMin,[{s:'()=>',c:COL.pink,w:700},{s:DL+'{o.toString()}',c:COL.pink,w:700}]);
+          rowBlock(726,'swc-node',outSwc,[{s:'()=>',c:COL.pink,w:700},{s:DL+'{f.toString()}',c:COL.amber,w:700}]);
+          txt('minify 把 f 改名成 o；swc 只改空格：() => 压成 ()=>',126,806,{s:16,w:500,f:ZH,c:COL.dim});
+        });
+      }
+    });
+  }
+}
+
+// =====================================================================
+// C5 — CLI & closing (78-96)
+// =====================================================================
+function sceneC5(t){
+  if(t<78.3) return;
+  subhead('C5 · CLI · SELFPRINT 0.1.0','看自画像，也判固定点',t,78.32,COL.mint,88.52);
+  var aA=fade(t,78.34,81.02,0.32,0.26);
+  if(aA>0.002){
+    withA(aA,function(){
+      card(120,282,1680,440,{accent:COL.mint});
+      txt('selfprint',158,420,{s:96,w:700,c:COL.mint});
+      pill('v'+D.cli.version,700,340,{s:22,c:COL.mint,px:16,h:40});
+      txt('零依赖 · Node >= 18 · 单文件 CLI',160,480,{s:24,w:600,f:ZH,c:'#EAF5F0'});
+      var cmds=D.cli.commands;
+      var x=160;
+      for(var i=0;i<cmds.length;i++){
+        var w=pill(cmds[i],x,540,{s:26,c:i===0?COL.cyan:(i===1?COL.mint:(i===2?COL.amber:COL.violet)),px:22,h:56});
+        x+=w+16;
+      }
+      txt('镜像内 /opt/toolchains/bin/selfprint · 宿主用 --image 调同一套工具链',160,650,{s:18,w:500,f:ZH,c:COL.faint});
+      rr(1120,326,620,352,14); ctx.fillStyle='rgba(7,11,14,0.86)'; ctx.fill();
+      ctx.strokeStyle='rgba(130,170,180,0.22)'; ctx.lineWidth=1.2; ctx.stroke();
+      txt('$ selfprint --version',1152,380,{s:19,w:600,c:COL.mint});
+      txt(D.cli.name+' '+D.cli.version,1152,420,{s:21,w:700,c:'#F4F9F7'});
+      txt('$ selfprint list',1152,484,{s:19,w:600,c:COL.mint});
+      txt('11/11 pipelines available in this environment',1152,522,{s:16,w:500,c:COL.dim});
+      txt('portrait / check / quine / list',1152,594,{s:16,w:500,c:COL.faint});
+      txt('exit 0 ok · 1 mismatch · 2 usage',1152,628,{s:16,w:500,c:COL.faint});
+    });
+  }
+  var aB=fade(t,81.0,83.7,0.3,0.26);
+  if(aB>0.002){
+    withA(aB,function(){
+      var cmdCards=[
+        ['portrait','看自画像',COL.cyan,'portrait <file>','打印每条管线看到的 Function.prototype.toString() 文本。'],
+        ['check','要求输出一致',COL.mint,'check <file> --expect <ids>','指定的多条管线必须产出完全相同的 stdout；否则退出 1。'],
+        ['quine','判固定点',COL.amber,'quine <file>','检查输出是否逐字节重建源文件；可要求全部管线通过。'],
+        ['list','看环境可用性',COL.violet,'list','列出 11 条管线与当前宿主 / 镜像里可用的工具。']
+      ];
+      for(var i=0;i<cmdCards.length;i++){
+        var c=cmdCards[i];
+        var cx=120+i*425, cy=300;
+        var ca=smooth(81.05+i*0.14,81.4+i*0.14,t);
+        if(ca<=0.002) continue;
+        var dy=(1-easeOutCubic(clamp((t-(81.05+i*0.14))/0.5)))*22;
+        ctx.save(); ctx.globalAlpha*=ca;
+        card(cx,cy+dy,405,350,{accent:c[2]});
+        txt(c[0],cx+26,cy+dy+76,{s:38,w:700,c:c[2]});
+        txt(c[1],cx+26,cy+dy+116,{s:22,w:700,f:ZH,c:'#F4F9F7'});
+        rr(cx+22,cy+dy+142,361,40,8); ctx.fillStyle='rgba(8,13,16,0.8)'; ctx.fill();
+        txt('$ '+c[3],cx+34,cy+dy+169,{s:14,w:600,c:COL.dim});
+        drawWrapped(c[4],cx+26,cy+dy+228,353,{s:19,lh:30,f:ZH,c:'#D3E2E4'});
+        ctx.restore();
+      }
+    });
+  }
+  var aC=fade(t,83.7,88.52,0.3,0.26);
+  if(aC>0.002){
+    withA(aC,function(){
+      card(110,262,1700,578,{accent:COL.mint,fill0:'rgba(13,19,24,0.96)',fill1:'rgba(8,12,15,0.96)'});
+      for(var d=0;d<3;d++) dot(150+d*22,294,6,['#FF7D9C','#FFB454','#5CFF9D'][d]);
+      txt('selfprint check · 实测输出',1820,298,{s:15,w:500,a:'right',c:COL.faint});
+      ctx.fillStyle='rgba(130,170,180,0.14)'; ctx.fillRect(140,318,1640,1);
+      var ex=D.cli.example;
+      var blocks=[
+        {a:83.75,cmd:ex.checkPass.cmd,out:ex.checkPass.out,ok:true,code:'exit 0'},
+        {a:84.95,cmd:ex.checkStrip.cmd,out:ex.checkStrip.out,ok:true,code:'exit 0'},
+        {a:86.15,cmd:ex.checkFail.cmd,out:ex.checkFail.out,ok:false,code:'exit 1'}
+      ];
+      for(var b=0;b<blocks.length;b++){
+        var bk=blocks[b];
+        var ba=smooth(bk.a,bk.a+0.28,t);
+        if(ba<=0.002) continue;
+        var y=356+b*166;
+        ctx.save(); ctx.globalAlpha*=ba;
+        txt('$ '+bk.cmd,150,y,{s:19,w:600,c:COL.mint});
+        txt(bk.ok?'PASS':'FAIL',1770,y,{s:18,w:700,a:'right',c:bk.ok?COL.mint:COL.pink});
+        drawWrapped(bk.out,180,y+36,1560,{s:17,lh:26,f:MONO,c:bk.ok?'rgba(195,240,215,0.95)':'rgba(255,190,205,0.95)'});
+        txt(bk.code,1770,y+82,{s:16,w:600,a:'right',c:bk.ok?COL.mint:COL.pink});
+        ctx.fillStyle='rgba(130,170,180,0.08)'; ctx.fillRect(150,y+122,1620,1);
+        ctx.restore();
+      }
+    });
+  }
+  subhead('C5 · BOUNDARY','这页实验没有声称的事',t,88.52,COL.pink,91.42);
+  var aBd=fade(t,88.54,91.42,0.3,0.26);
+  if(aBd>0.002){
+    withA(aBd,function(){
+      var bs=[
+        ['自画像 ≠ quine','selfprint.ts / selfprint-strip.ts 是探针；真 quine 判定只用 quine.js 夹具。',COL.pink],
+        ['只覆盖这 11 条管线','镜像里的 Bun、Deno、Node、tsc、esbuild、swc、tsx、Babel；不是所有 JS 工具。',COL.cyan],
+        ['版本固定 2026-12-21','全部按当天最新稳定版快照；升级工具链，输出文本会变。',COL.amber],
+        ['探针不探测工具链','无版本判断、无环境变量、无 #ifdef；差异只来自工具链自己的表示。',COL.mint]
+      ];
+      for(var i=0;i<bs.length;i++){
+        var bx=120+i*425, by=282;
+        var ba=smooth(88.6+i*0.1,88.95+i*0.1,t);
+        if(ba<=0.002) continue;
+        ctx.save(); ctx.globalAlpha*=ba;
+        card(bx,by,405,420,{accent:bs[i][2]});
+        txt('0'+(i+1),bx+26,by+58,{s:22,w:700,c:bs[i][2]});
+        txt(bs[i][0],bx+26,by+118,{s:27,w:700,f:ZH,c:'#F4F9F7'});
+        drawWrapped(bs[i][1],bx+26,by+172,353,{s:20,lh:32,f:ZH,c:'#C9DBDF'});
+        ctx.restore();
+      }
+    });
+  }
+  var aClose=fade(t,91.42,93.7,0.4,0.28);
+  if(aClose>0.002){
+    withA(aClose,function(){
+      ctx.save(); ctx.globalAlpha*=0.5;
+      for(var gr=0;gr<3;gr++){
+        for(var gc=0;gc<3;gc++){
+          rr(690+gc*190,220+gr*150,160,118,10);
+          ctx.fillStyle='rgba(92,255,157,0.035)'; ctx.fill();
+          ctx.strokeStyle='rgba(108,199,255,0.10)'; ctx.lineWidth=1; ctx.stroke();
+        }
+      }
+      ctx.restore();
+      txt('源码没变，',W/2,404,{s:66,w:700,a:'center',c:'#F4F9F7',f:ZH});
+      txt('变的是工具链留下的表示。',W/2,496,{s:66,w:700,a:'center',c:COL.mint,f:ZH});
+      ctx.fillStyle=hexA(COL.mint,0.5); ctx.fillRect(W/2-60,552,120,3);
+      txt('selfprint 在 experiments/toolchain-variants/',W/2,616,{s:26,w:600,a:'center',c:COL.cyan});
+      txt('先停在这里',W/2,672,{s:22,w:500,a:'center',c:COL.dim,f:ZH});
+    });
+  }
+  var aCr=fade(t,93.7,96.02,0.4,0.2);
+  if(aCr>0.002){
+    withA(aCr,function(){
+      txt('九重自画像 · Self-Print',W/2,350,{s:58,w:700,a:'center',c:'#F4F9F7',f:ZH});
+      txt('Quine Relay 视频系列 · 05',W/2,412,{s:26,w:600,a:'center',c:COL.mint,ls:3});
+      ctx.fillStyle=hexA(COL.mint,0.5); ctx.fillRect(W/2-56,448,112,3);
+      txt('Based on mame/quine-relay · MIT License · Yusuke Endoh (@mametter), @hirekoke',W/2,512,{s:22,w:500,a:'center',c:COL.dim});
+      txt('实验镜像与 CLI：experiments/toolchain-variants/ · selfprint 0.1.0',W/2,560,{s:22,w:600,a:'center',c:COL.cyan});
+      txt('数据：results/report.json 与 CLI 实跑 · 工具链快照 2026-12-21',W/2,606,{s:20,w:500,a:'center',c:COL.dim});
+      txt('HTML 分镜 · 未导出成片 · 先停在这里',W/2,668,{s:20,w:500,a:'center',c:COL.faint});
+    });
+  }
+}
+
+// ---------- render ----------
+function render(t){
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.globalAlpha=1;
+  ctx.globalCompositeOperation='source-over';
+  ctx.shadowBlur=0; ctx.shadowColor='transparent';
+  ctx.letterSpacing='0px';
+  ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+  ctx.drawImage(bgCanvas,0,0);
+  drawDust(t);
+  sceneC0(t); sceneC1(t); sceneC2(t); sceneC3(t); sceneC4(t); sceneC5(t);
+  drawCurtain(t);
+  drawChrome(t);
+  drawSubs(t);
+}
+
+// ---------- preview UI ----------
+function setupUI(){
+  var btn=document.getElementById('play'), seek=document.getElementById('seek'), tc=document.getElementById('tc');
+  seek.max=String(TOTAL-1);
+  var playing=true, curT=0, last=performance.now();
+  var sync=function(){ btn.textContent=playing?'❚❚':'▶'; };
+  btn.onclick=function(){ playing=!playing; last=performance.now(); sync(); };
+  seek.oninput=function(){ playing=false; curT=(+seek.value)/FPS; sync(); };
+  window.addEventListener('keydown',function(e){
+    if(e.code==='Space'){ e.preventDefault(); playing=!playing; last=performance.now(); sync(); }
+    if(e.code==='ArrowRight'){ playing=false; curT=clamp(curT+1/FPS,0,DUR-1/FPS); sync(); }
+    if(e.code==='ArrowLeft'){ playing=false; curT=clamp(curT-1/FPS,0,DUR-1/FPS); sync(); }
+  });
+  var loop=function(now){
+    var dt=Math.min(0.1,(now-last)/1000); last=now;
+    if(playing){ curT+=dt; if(curT>=DUR) curT-=DUR; }
+    render(curT);
+    seek.value=String(Math.round(curT*FPS)%TOTAL);
+    tc.textContent=curT.toFixed(2).padStart(6,'0')+' / '+DUR.toFixed(2);
+    requestAnimationFrame(loop);
+  };
+  sync(); requestAnimationFrame(loop);
+}
+
+async function init(){
+  buildBackground();
+  buildDust();
+  try{
+    await Promise.all([
+      document.fonts.load('600 46px Consolas'),
+      document.fonts.load('700 46px Consolas'),
+      document.fonts.load('600 40px "Microsoft YaHei"'),
+      document.fonts.load('700 40px "Microsoft YaHei"')
+    ]);
+    await document.fonts.ready;
+  }catch(e){}
+  render(0);
+  window.__grab=function(frame,fmt,q){ render(frame/FPS); return canvas.toDataURL(fmt||'image/jpeg',q||0.94); };
+  window.__renderAt=function(sec){ render(sec); return true; };
+  window.__frames=TOTAL; window.__fps=FPS; window.__holes=0;
+  window.__ready=true;
+  if(!EXPORT) setupUI();
+}
+init();
+})();
+</script>
+</body>
+</html>
