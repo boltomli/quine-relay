@@ -1,0 +1,1 @@
+function r(n,t=1){return Math.hypot(n.x,n.y)*t}function i(n){return n[0]}const o=(n,t,e)=>Math.min(Math.max(n,t),e),s={kind:"pt",x:3,y:4};console.log("run="+r(s)+","+i(["a",2])+","+o(9,0,5));const a=[["distance2D",r.toString()],["first",i.toString()],["clamp",o.toString()]];for(const[n,t]of a)console.log("--- "+n+" ---"),console.log(t);

@@ -1,0 +1,89 @@
+{
+  "experiment": "toolchain-variants/pretty-cpp",
+  "probe": "probes/cpp/pretty.cpp",
+  "probeSha256": "2733b1d14cbd99bd63e4e5e6e8f7df8bac9802e4f6b11227909cb2dcadfeaf20",
+  "generatedAt": "2026-12-21T04:25:18.181Z",
+  "pipelines": [
+    {
+      "id": "gxx",
+      "label": "g++ 15",
+      "status": "ok",
+      "stdout": "sig=constexpr std::string_view signature() [with T = Meter; std::string_view = std::basic_string_view<char>]\ntype=5Meter\n",
+      "stdoutBytes": 121,
+      "stdoutSha256": "be193f021d0c303f86bb701dc93237befe1c95ba0a1aa6ec8983c70fe110db08",
+      "binary": {
+        "bytes": 30544,
+        "sha256": "21d1eb99d2e0c63fd881ffa57c7c9df37a2e26ebb67a645de74fc1e2a5d31f63"
+      },
+      "steps": [
+        {
+          "cmd": "g++ -std=c++20 pretty.cpp -o bin/gxx",
+          "exit": 0
+        },
+        {
+          "cmd": "./bin/gxx",
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "id": "clangxx",
+      "label": "clang++ 21",
+      "status": "ok",
+      "stdout": "sig=std::string_view signature() [T = Meter]\ntype=5Meter\n",
+      "stdoutBytes": 57,
+      "stdoutSha256": "2cb8a46620e899b8605459b0d293b839c79720ea0f16d59cbcaa1d0800601091",
+      "binary": {
+        "bytes": 25424,
+        "sha256": "523af41076abc2e9bb57bf52276c32afa63ad733b382739ff186751a3079816f"
+      },
+      "steps": [
+        {
+          "cmd": "clang++ -std=c++20 pretty.cpp -o bin/clangxx",
+          "exit": 0
+        },
+        {
+          "cmd": "./bin/clangxx",
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "id": "zig-cxx",
+      "label": "zig c++ 0.17.1",
+      "status": "ok",
+      "stdout": "sig=std::string_view signature() [T = Meter]\ntype=5Meter\n",
+      "stdoutBytes": 57,
+      "stdoutSha256": "2cb8a46620e899b8605459b0d293b839c79720ea0f16d59cbcaa1d0800601091",
+      "binary": {
+        "bytes": 6396936,
+        "sha256": "048a1621d7281387717f887ada7705d829f8b5ad5d7efc2ce51a723488e8661d"
+      },
+      "steps": [
+        {
+          "cmd": "zig c++ -std=c++20 pretty.cpp -o bin/zig-cxx",
+          "exit": 0
+        },
+        {
+          "cmd": "./bin/zig-cxx",
+          "exit": 0
+        }
+      ]
+    }
+  ],
+  "equivalenceGroups": [
+    {
+      "sha256": "be193f021d0c303f86bb701dc93237befe1c95ba0a1aa6ec8983c70fe110db08",
+      "ids": [
+        "gxx"
+      ]
+    },
+    {
+      "sha256": "2cb8a46620e899b8605459b0d293b839c79720ea0f16d59cbcaa1d0800601091",
+      "ids": [
+        "clangxx",
+        "zig-cxx"
+      ]
+    }
+  ]
+}

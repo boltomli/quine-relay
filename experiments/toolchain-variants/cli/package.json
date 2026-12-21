@@ -1,0 +1,13 @@
+{
+  "name": "selfprint",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Same TS/JS file through every toolchain, no detection code: portrait, check and quine modes",
+  "type": "module",
+  "bin": {
+    "selfprint": "./selfprint.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

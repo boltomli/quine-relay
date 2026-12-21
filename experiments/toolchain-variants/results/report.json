@@ -1,0 +1,776 @@
+{
+  "experiment": "toolchain-variants",
+  "generatedAt": "2026-12-21T04:23:56.317Z",
+  "versions": {
+    "node": {
+      "text": "v26.15.1"
+    },
+    "npm": {
+      "text": "11.21.3"
+    },
+    "bun": {
+      "text": "1.5.0"
+    },
+    "deno": {
+      "text": "deno 2.9.9 (stable, release, x86_64-unknown-linux-gnu) | v8 15.8.62.23-rusty"
+    },
+    "zig": {
+      "text": "0.17.1"
+    },
+    "gcc": {
+      "text": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0 | Copyright (C) 2025 Free Software Foundation, Inc."
+    },
+    "clang": {
+      "text": "Ubuntu clang version 21.1.8 (6ubuntu1) | Target: x86_64-pc-linux-gnu"
+    },
+    "tcc": {
+      "text": "tcc version 0.9.27 (x86_64 Linux)"
+    },
+    "tsc": {
+      "text": "Version 7.1.2"
+    },
+    "esbuild": {
+      "text": "0.28.2"
+    },
+    "swc": {
+      "text": "@swc/cli: 0.8.2 | @swc/core: 1.16.32"
+    },
+    "tsx": {
+      "text": "tsx v4.23.16 | node v26.15.1"
+    },
+    "babel": {
+      "text": "8.1.8 (@babel/core 8.1.9)"
+    }
+  },
+  "probes": [
+    {
+      "probe": "selfprint.ts",
+      "probeSha256": "6733f42a2bd11a32fd01218b544db3e1916a185c7bf28ae2f9958e56dc2f8d49",
+      "pipelines": [
+        {
+          "id": "bun-run",
+          "label": "bun run (native TS)",
+          "kind": "run",
+          "status": "ok",
+          "exit": 0,
+          "stdout": "mode={\"0\":\"Off\",\"2\":\"On\",\"Off\":0,\"On\":2,\"Auto\":\"auto\"}\nwrap=7,6\nrun=2,41,2\n--- Counter ---\nclass Counter {\n  label;\n  #n;\n  constructor(label, start = 0) {\n    this.label = label;\n    this.#n = start;\n  }\n  bump(by = 1) {\n    return this.#n += by;\n  }\n}\n--- Counter.bump ---\nbump(by = 1) {\n    return this.#n += by;\n  }\n--- Wrap.double ---\nfunction double(n) {\n    return n * 2;\n  }\n--- unbox ---\nfunction unbox(box) {\n  return box.value;\n}\n--- arrow ---\n(x) => x + 1\n",
+          "stdoutBytes": 468,
+          "stdoutSha256": "d07e4c11bbe1f2c472ad7706a76cd520685c8c350b2c6427b5fe23a6025bc3ab",
+          "artifact": null,
+          "steps": [
+            {
+              "cmd": "bun run selfprint.ts",
+              "exit": 0
+            }
+          ]
+        },
+        {
+          "id": "bun-build-node",
+          "label": "bun build --target=node",
+          "kind": "compile",
+          "status": "ok",
+          "exit": 0,
+          "stdout": "mode={\"0\":\"Off\",\"2\":\"On\",\"Off\":0,\"On\":2,\"Auto\":\"auto\"}\nwrap=7,6\nrun=2,41,2\n--- Counter ---\nclass Counter {\n  label;\n  #n;\n  constructor(label, start = 0) {\n    this.label = label;\n    this.#n = start;\n  }\n  bump(by = 1) {\n    return this.#n += by;\n  }\n}\n--- Counter.bump ---\nbump(by = 1) {\n    return this.#n += by;\n  }\n--- Wrap.double ---\nfunction double(n) {\n    return n * 2;\n  }\n--- unbox ---\nfunction unbox(box) {\n  return box.value;\n}\n--- arrow ---\n(x) => x + 1\n",
+          "stdoutBytes": 468,
+          "stdoutSha256": "d07e4c11bbe1f2c472ad7706a76cd520685c8c350b2c6427b5fe23a6025bc3ab",
+          "artifact": {
+            "file": "bun-build-node.mjs",
+            "bytes": 1018,
+            "sha256": "abcf540ea8a1833481892e52555df0abb13fb078cd2f6b2cb6123cecf7882d6f"
+          },
+          "steps": [
+            {
+              "cmd": "bun build selfprint.ts --target=node --outfile out/bun-build-node.mjs",
+              "exit": 0
+            },
+            {
+              "cmd": "node out/bun-build-node.mjs",
+              "exit": 0
+            }
+          ]
+        },
+        {
+          "id": "bun-build-node-min",
+          "label": "bun build --target=node --minify",
+          "kind": "compile",
+          "status": "ok",
+          "exit": 0,
+          "stdout": "mode={\"0\":\"Off\",\"2\":\"On\",\"Off\":0,\"On\":2,\"Auto\":\"auto\"}\nwrap=7,6\nrun=2,41,2\n--- Counter ---\nclass t{label;#n;constructor(n,r=0){this.label=n;this.#n=r}bump(n=1){return this.#n+=n}}\n--- Counter.bump ---\nbump(n=1){return this.#n+=n}\n--- Wrap.double ---\nfunction r(o){return o*2}\n--- unbox ---\nfunction b(n){return n.value}\n--- arrow ---\n(n)=>n+1\n",
+          "stdoutBytes": 343,
+          "stdoutSha256": "ac742d6b7e132c2100414a4f254502ea6039a89740fb0a1c24f54d80cc12318b",
+          "artifact": {
+            "file": "bun-build-node-min.mjs",
+            "bytes": 641,
+            "sha256": "52a8f3c5be20007a63dbb565d860a7980163744f50b43f8756876e61c8ff7aca"
+          },
+          "steps": [
+            {
+              "cmd": "bun build selfprint.ts --target=node --minify --outfile out/bun-build-node-min.mjs",
+              "exit": 0
+            },
+            {
+              "cmd": "node out/bun-build-node-min.mjs",
+              "exit": 0
+            }
+          ]
+        },
+        {
+          "id": "deno-run",
+          "label": "deno run (native TS)",
+          "kind": "run",
+          "status": "ok",
+          "exit": 0,
+          "stdout": "mode={\"0\":\"Off\",\"2\":\"On\",\"Off\":0,\"On\":2,\"Auto\":\"auto\"}\nwrap=7,6\nrun=2,41,2\n--- Counter ---\nclass Counter {\n  label;\n  #n;\n  constructor(label, start = 0){\n    this.label = label;\n    this.#n = start;\n  }\n  bump(by = 1) {\n    return this.#n += by;\n  }\n}\n--- Counter.bump ---\nbump(by = 1) {\n    return this.#n += by;\n  }\n--- Wrap.double ---\nfunction double(n) {\n    return n * 2;\n  }\n--- unbox ---\nfunction unbox(box) {\n  return box.value;\n}\n--- arrow ---\n(x)=>x + 1\n",
+          "stdoutBytes": 465,
+          "stdoutSha256": "1889e6d935feaa9c354c9000c04b0425532253b8fecc81091291990ea9c6aed6",
+          "artifact": null,
+          "steps": [
+            {
+              "cmd": "deno run selfprint.ts",
+              "exit": 0
+            }
+          ]
+        },
+        {
+          "id": "node-native",
+          "label": "node (native TS, strip-only)",
+          "kind": "run",
+          "status": "error",
+          "exit": 1,
+          "stdout": "",
+          "stdoutBytes": 0,
+          "stdoutSha256": null,
+          "artifact": null,
+          "steps": [
+            {
+              "cmd": "node selfprint.ts",
+              "exit": 1,
+              "stderr": "file:///tmp/toolchain-variants-B2L7on/selfprint/selfprint.ts:11\n    \n  > enum Mode {\n      Off = 0,\n      On = 1 << 1,\n      Auto = \"auto\",\n  > }\n\nSyntaxError [ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX]: TypeScript enum is not supported in strip-only mode\n    at parseTypeScript (node:internal/modules/typescript:58:40)\n    at processTypeScriptCode (node:internal/modules/typescript:130:37)\n    at Object.stripTypeScriptModuleTypes (node:internal/modules/typescript:205:22)\n    at Module._compile (node:internal/modules/cjs/loader:1922:32)\n    at Object..js (node:internal/modules/cjs/loader:2108:10)\n    at Module.load (node:internal/modules/cjs/loader:1690:32)\n    at Module._load (node:internal/modules/cjs/loader:1480:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:173:5)\n    at node:internal/main/run_main_module:33:47 {\n  code: 'ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX'\n}\n\nNode.js v26.15.1",
+              "errorSummary": "SyntaxError [ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX]: TypeScript enum is not supported in strip-only mode"
+            }
+          ]
+        },
+        {
+          "id": "tsx-run",
+          "label": "tsx (esbuild loader)",
+          "kind": "run",
+          "status": "ok",
+          "exit": 0,
+          "stdout": "mode={\"0\":\"Off\",\"2\":\"On\",\"Off\":0,\"On\":2,\"Auto\":\"auto\"}\nwrap=7,6\nrun=2,41,2\n--- Counter ---\nclass Counter{constructor(label,start=0){this.label=label;this.#n=start}label;static{__name(this,\"Counter\")}#n;bump(by=1){return this.#n+=by}}\n--- Counter.bump ---\nbump(by=1){return this.#n+=by}\n--- Wrap.double ---\nfunction double(n){return n*2}\n--- unbox ---\nfunction unbox(box){return box.value}\n--- arrow ---\nx=>x+1\n",
+          "stdoutBytes": 410,
+          "stdoutSha256": "ab5f8a557c843958b0e7ec0627a27d1c20e457c55db78a951a12f4a500130dd9",
+          "artifact": null,
+          "steps": [
+            {
+              "cmd": "tsx selfprint.ts",
+              "exit": 0
+            }
+          ]
+        },
+        {
+          "id": "tsc-node",
+          "label": "tsc --target es2022",
+          "kind": "compile",
+          "status": "ok",
+          "exit": 0,
+          "stdout": "mode={\"0\":\"Off\",\"2\":\"On\",\"Off\":0,\"On\":2,\"Auto\":\"auto\"}\nwrap=7,6\nrun=2,41,2\n--- Counter ---\nclass Counter {\n    label;\n    #n;\n    constructor(label, start = 0) {\n        this.label = label;\n        this.#n = start;\n    }\n    bump(by = 1) {\n        return (this.#n += by);\n    }\n}\n--- Counter.bump ---\nbump(by = 1) {\n        return (this.#n += by);\n    }\n--- Wrap.double ---\nfunction double(n) {\n        return n * 2;\n    }\n--- unbox ---\nfunction unbox(box) {\n    return box.value;\n}\n--- arrow ---\n(x) => x + 1\n",
+          "stdoutBytes": 510,
+          "stdoutSha256": "cbe45cf2a2833b02fa503cea3982214cf6b68814cb24b6f7dca855c47ddf7be6",
+          "artifact": {
+            "file": "selfprint.js",
+            "bytes": 1108,
+            "sha256": "c06f5f30bde69cf22f31bfac56927996a3b2444a509c2e6dfa33e41b03f65445"
+          },
+          "steps": [
+            {
+              "cmd": "tsc selfprint.ts --target es2022 --module esnext --outDir out",
+              "exit": 0
+            },
+            {
+              "cmd": "node out/selfprint.js",
+              "exit": 0
+            }
+          ]
+        },
+        {
+          "id": "esbuild-node",
+          "label": "esbuild --target=es2022",
+          "kind": "compile",
+          "status": "ok",
+          "exit": 0,
+          "stdout": "mode={\"0\":\"Off\",\"2\":\"On\",\"Off\":0,\"On\":2,\"Auto\":\"auto\"}\nwrap=7,6\nrun=2,41,2\n--- Counter ---\nclass Counter {\n  constructor(label, start = 0) {\n    this.label = label;\n    this.#n = start;\n  }\n  label;\n  #n;\n  bump(by = 1) {\n    return this.#n += by;\n  }\n}\n--- Counter.bump ---\nbump(by = 1) {\n    return this.#n += by;\n  }\n--- Wrap.double ---\nfunction double(n) {\n    return n * 2;\n  }\n--- unbox ---\nfunction unbox(box) {\n  return box.value;\n}\n--- arrow ---\n(x) => x + 1\n",
+          "stdoutBytes": 468,
+          "stdoutSha256": "e808c2b29d22af027a3b460f28cff1c085a968b941d63c64b5d56cfe8094ae4a",
+          "artifact": {
+            "file": "esbuild-node.mjs",
+            "bytes": 1054,
+            "sha256": "b2dd849024e2467d013d99229fc9c3e181b2946a5a312d5ca3d0567b7761d8a4"
+          },
+          "steps": [
+            {
+              "cmd": "esbuild selfprint.ts --outfile=out/esbuild-node.mjs --format=esm --target=es2022",
+              "exit": 0,
+              "stderr": "out/esbuild-node.mjs  1.0kb\n\n⚡ Done in 4ms"
+            },
+            {
+              "cmd": "node out/esbuild-node.mjs",
+              "exit": 0
+            }
+          ]
+        },
+        {
+          "id": "esbuild-node-min",
+          "label": "esbuild --minify --target=es2022",
+          "kind": "compile",
+          "status": "ok",
+          "exit": 0,
+          "stdout": "mode={\"0\":\"Off\",\"2\":\"On\",\"Off\":0,\"On\":2,\"Auto\":\"auto\"}\nwrap=7,6\nrun=2,41,2\n--- Counter ---\nclass u{constructor(o,t=0){this.label=o;this.#n=t}label;#n;bump(o=1){return this.#n+=o}}\n--- Counter.bump ---\nbump(o=1){return this.#n+=o}\n--- Wrap.double ---\nfunction o(e){return e*2}\n--- unbox ---\nfunction l(n){return n.value}\n--- arrow ---\nn=>n+1\n",
+          "stdoutBytes": 341,
+          "stdoutSha256": "6e168a88e747ef30ebcb09a333a7b02864af4636221c36dbe87c3bce4178dccc",
+          "artifact": {
+            "file": "esbuild-node-min.mjs",
+            "bytes": 638,
+            "sha256": "3e6c6ef6240393b0c18b4a06d33725cc38017bf5e3a423c3bb4b8356d05d9dda"
+          },
+          "steps": [
+            {
+              "cmd": "esbuild selfprint.ts --outfile=out/esbuild-node-min.mjs --format=esm --target=es2022 --minify",
+              "exit": 0,
+              "stderr": "out/esbuild-node-min.mjs  638b \n\n⚡ Done in 3ms"
+            },
+            {
+              "cmd": "node out/esbuild-node-min.mjs",
+              "exit": 0
+            }
+          ]
+        },
+        {
+          "id": "swc-node",
+          "label": "swc (.swcrc, es2022)",
+          "kind": "compile",
+          "status": "ok",
+          "exit": 0,
+          "stdout": "mode={\"0\":\"Off\",\"2\":\"On\",\"Off\":0,\"On\":2,\"Auto\":\"auto\"}\nwrap=7,6\nrun=2,41,2\n--- Counter ---\nclass Counter {\n    label;\n    #n;\n    constructor(label, start = 0){\n        this.label = label;\n        this.#n = start;\n    }\n    bump(by = 1) {\n        return this.#n += by;\n    }\n}\n--- Counter.bump ---\nbump(by = 1) {\n        return this.#n += by;\n    }\n--- Wrap.double ---\nfunction double(n) {\n        return n * 2;\n    }\n--- unbox ---\nfunction unbox(box) {\n    return box.value;\n}\n--- arrow ---\n(x)=>x + 1\n",
+          "stdoutBytes": 503,
+          "stdoutSha256": "ff8866855de267fc31fcc908c5f8800085ba00b1ec33e4d8bc897febd5bd0332",
+          "artifact": {
+            "file": "swc-node.mjs",
+            "bytes": 1445,
+            "sha256": "eedab9d21a022419159039e1b640a11d36828de6f06cbb5e83c4c02d9a896ff9"
+          },
+          "steps": [
+            {
+              "cmd": "swc selfprint.ts -o out/swc-node.mjs --config-file .swcrc",
+              "exit": 0,
+              "stderr": "Successfully compiled 1 file with swc."
+            },
+            {
+              "cmd": "node out/swc-node.mjs",
+              "exit": 0
+            }
+          ]
+        },
+        {
+          "id": "babel-node",
+          "label": "babel preset-typescript",
+          "kind": "compile",
+          "status": "ok",
+          "exit": 0,
+          "stdout": "mode={\"0\":\"Off\",\"2\":\"On\",\"Off\":0,\"On\":2,\"Auto\":\"auto\"}\nwrap=7,6\nrun=2,41,2\n--- Counter ---\nclass Counter {\n  #n;\n  constructor(label, start = 0) {\n    this.label = label;\n    this.#n = start;\n  }\n  bump(by = 1) {\n    return this.#n += by;\n  }\n}\n--- Counter.bump ---\nbump(by = 1) {\n    return this.#n += by;\n  }\n--- Wrap.double ---\nfunction double(n) {\n    return n * 2;\n  }\n--- unbox ---\nfunction unbox(box) {\n  return box.value;\n}\n--- arrow ---\nx => x + 1\n",
+          "stdoutBytes": 457,
+          "stdoutSha256": "0e9f7f3d442dec16fd6ded3ddef7209a2158f1013feb141329a289da4041d21f",
+          "artifact": {
+            "file": "babel-node.mjs",
+            "bytes": 1270,
+            "sha256": "c38cae532978079439c82ccace2ee8929099a8af90bd1a8cfe032c70facb38c0"
+          },
+          "steps": [
+            {
+              "cmd": "babel selfprint.ts --out-file out/babel-node.mjs --extensions .ts --no-babelrc --presets /opt/toolchains/js/node_modules/@babel/preset-typescript",
+              "exit": 0
+            },
+            {
+              "cmd": "node out/babel-node.mjs",
+              "exit": 0
+            }
+          ]
+        }
+      ],
+      "equivalenceGroups": [
+        {
+          "sha256": "d07e4c11bbe1f2c472ad7706a76cd520685c8c350b2c6427b5fe23a6025bc3ab",
+          "ids": [
+            "bun-run",
+            "bun-build-node"
+          ]
+        },
+        {
+          "sha256": "ac742d6b7e132c2100414a4f254502ea6039a89740fb0a1c24f54d80cc12318b",
+          "ids": [
+            "bun-build-node-min"
+          ]
+        },
+        {
+          "sha256": "1889e6d935feaa9c354c9000c04b0425532253b8fecc81091291990ea9c6aed6",
+          "ids": [
+            "deno-run"
+          ]
+        },
+        {
+          "sha256": "ab5f8a557c843958b0e7ec0627a27d1c20e457c55db78a951a12f4a500130dd9",
+          "ids": [
+            "tsx-run"
+          ]
+        },
+        {
+          "sha256": "cbe45cf2a2833b02fa503cea3982214cf6b68814cb24b6f7dca855c47ddf7be6",
+          "ids": [
+            "tsc-node"
+          ]
+        },
+        {
+          "sha256": "e808c2b29d22af027a3b460f28cff1c085a968b941d63c64b5d56cfe8094ae4a",
+          "ids": [
+            "esbuild-node"
+          ]
+        },
+        {
+          "sha256": "6e168a88e747ef30ebcb09a333a7b02864af4636221c36dbe87c3bce4178dccc",
+          "ids": [
+            "esbuild-node-min"
+          ]
+        },
+        {
+          "sha256": "ff8866855de267fc31fcc908c5f8800085ba00b1ec33e4d8bc897febd5bd0332",
+          "ids": [
+            "swc-node"
+          ]
+        },
+        {
+          "sha256": "0e9f7f3d442dec16fd6ded3ddef7209a2158f1013feb141329a289da4041d21f",
+          "ids": [
+            "babel-node"
+          ]
+        }
+      ],
+      "diffs": [
+        {
+          "base": "bun-run",
+          "other": "bun-build-node",
+          "identical": true,
+          "diff": ""
+        },
+        {
+          "base": "bun-run",
+          "other": "bun-build-node-min",
+          "identical": false,
+          "diff": "  run=2,41,2\n  --- Counter ---\n- class Counter {\n-   label;\n-   #n;\n-   constructor(label, start = 0) {\n-     this.label = label;\n-     this.#n = start;\n-   }\n-   bump(by = 1) {\n-     return this.#n += by;\n-   }\n- }\n+ class t{label;#n;constructor(n,r=0){this.label=n;this.#n=r}bump(n=1){return this.#n+=n}}\n  --- Counter.bump ---\n- bump(by = 1) {\n-     return this.#n += by;\n-   }\n+ bump(n=1){return this.#n+=n}\n  --- Wrap.double ---\n- function double(n) {\n-     return n * 2;\n-   }\n+ function r(o){return o*2}\n  --- unbox ---\n- function unbox(box) {\n-   return box.value;\n- }\n+ function b(n){return n.value}\n  --- arrow ---\n- (x) => x + 1\n+ (n)=>n+1\n  "
+        },
+        {
+          "base": "bun-run",
+          "other": "deno-run",
+          "identical": false,
+          "diff": "    label;\n    #n;\n-   constructor(label, start = 0) {\n+   constructor(label, start = 0){\n      this.label = label;\n      this.#n = start;\n  ...\n  }\n  --- arrow ---\n- (x) => x + 1\n+ (x)=>x + 1\n  "
+        },
+        {
+          "base": "bun-run",
+          "other": "tsx-run",
+          "identical": false,
+          "diff": "  run=2,41,2\n  --- Counter ---\n- class Counter {\n-   label;\n-   #n;\n-   constructor(label, start = 0) {\n-     this.label = label;\n-     this.#n = start;\n-   }\n-   bump(by = 1) {\n-     return this.#n += by;\n-   }\n- }\n+ class Counter{constructor(label,start=0){this.label=label;this.#n=start}label;static{__name(this,\"Counter\")}#n;bump(by=1){return this.#n+=by}}\n  --- Counter.bump ---\n- bump(by = 1) {\n-     return this.#n += by;\n-   }\n+ bump(by=1){return this.#n+=by}\n  --- Wrap.double ---\n- function double(n) {\n-     return n * 2;\n-   }\n+ function double(n){return n*2}\n  --- unbox ---\n- function unbox(box) {\n-   return box.value;\n- }\n+ function unbox(box){return box.value}\n  --- arrow ---\n- (x) => x + 1\n+ x=>x+1\n  "
+        },
+        {
+          "base": "bun-run",
+          "other": "tsc-node",
+          "identical": false,
+          "diff": "  --- Counter ---\n  class Counter {\n-   label;\n-   #n;\n-   constructor(label, start = 0) {\n-     this.label = label;\n-     this.#n = start;\n-   }\n-   bump(by = 1) {\n-     return this.#n += by;\n-   }\n+     label;\n+     #n;\n+     constructor(label, start = 0) {\n+         this.label = label;\n+         this.#n = start;\n+     }\n+     bump(by = 1) {\n+         return (this.#n += by);\n+     }\n  }\n  --- Counter.bump ---\n  bump(by = 1) {\n-     return this.#n += by;\n-   }\n+         return (this.#n += by);\n+     }\n  --- Wrap.double ---\n  function double(n) {\n-     return n * 2;\n-   }\n+         return n * 2;\n+     }\n  --- unbox ---\n  function unbox(box) {\n-   return box.value;\n+     return box.value;\n  }\n  --- arrow ---"
+        },
+        {
+          "base": "bun-run",
+          "other": "esbuild-node",
+          "identical": false,
+          "diff": "  --- Counter ---\n  class Counter {\n-   label;\n-   #n;\n    constructor(label, start = 0) {\n      this.label = label;\n      this.#n = start;\n    }\n+   label;\n+   #n;\n    bump(by = 1) {\n      return this.#n += by;"
+        },
+        {
+          "base": "bun-run",
+          "other": "esbuild-node-min",
+          "identical": false,
+          "diff": "  run=2,41,2\n  --- Counter ---\n- class Counter {\n-   label;\n-   #n;\n-   constructor(label, start = 0) {\n-     this.label = label;\n-     this.#n = start;\n-   }\n-   bump(by = 1) {\n-     return this.#n += by;\n-   }\n- }\n+ class u{constructor(o,t=0){this.label=o;this.#n=t}label;#n;bump(o=1){return this.#n+=o}}\n  --- Counter.bump ---\n- bump(by = 1) {\n-     return this.#n += by;\n-   }\n+ bump(o=1){return this.#n+=o}\n  --- Wrap.double ---\n- function double(n) {\n-     return n * 2;\n-   }\n+ function o(e){return e*2}\n  --- unbox ---\n- function unbox(box) {\n-   return box.value;\n- }\n+ function l(n){return n.value}\n  --- arrow ---\n- (x) => x + 1\n+ n=>n+1\n  "
+        },
+        {
+          "base": "bun-run",
+          "other": "swc-node",
+          "identical": false,
+          "diff": "  --- Counter ---\n  class Counter {\n-   label;\n-   #n;\n-   constructor(label, start = 0) {\n-     this.label = label;\n-     this.#n = start;\n-   }\n-   bump(by = 1) {\n-     return this.#n += by;\n-   }\n+     label;\n+     #n;\n+     constructor(label, start = 0){\n+         this.label = label;\n+         this.#n = start;\n+     }\n+     bump(by = 1) {\n+         return this.#n += by;\n+     }\n  }\n  --- Counter.bump ---\n  bump(by = 1) {\n-     return this.#n += by;\n-   }\n+         return this.#n += by;\n+     }\n  --- Wrap.double ---\n  function double(n) {\n-     return n * 2;\n-   }\n+         return n * 2;\n+     }\n  --- unbox ---\n  function unbox(box) {\n-   return box.value;\n+     return box.value;\n  }\n  --- arrow ---\n- (x) => x + 1\n+ (x)=>x + 1\n  "
+        },
+        {
+          "base": "bun-run",
+          "other": "babel-node",
+          "identical": false,
+          "diff": "  --- Counter ---\n  class Counter {\n-   label;\n    #n;\n    constructor(label, start = 0) {\n  ...\n  }\n  --- arrow ---\n- (x) => x + 1\n+ x => x + 1\n  "
+        }
+      ]
+    },
+    {
+      "probe": "selfprint-strip.ts",
+      "probeSha256": "688edbe4217b29a4c70dfd618f09378ce94e93cdfe043b485a9a49eb3349617d",
+      "pipelines": [
+        {
+          "id": "bun-run",
+          "label": "bun run (native TS)",
+          "kind": "run",
+          "status": "ok",
+          "exit": 0,
+          "stdout": "run=5,a,5\n--- distance2D ---\nfunction distance2D(p, scale = 1) {\n  return Math.hypot(p.x, p.y) * scale;\n}\n--- first ---\nfunction first(pair) {\n  return pair[0];\n}\n--- clamp ---\n(n, lo, hi) => Math.min(Math.max(n, lo), hi)\n",
+          "stdoutBytes": 222,
+          "stdoutSha256": "8c3bb7f5b7dc9d41e18500ec8e8d5c624ca52454aff65eaa9e149f503f2bb631",
+          "artifact": null,
+          "steps": [
+            {
+              "cmd": "bun run selfprint-strip.ts",
+              "exit": 0
+            }
+          ]
+        },
+        {
+          "id": "bun-build-node",
+          "label": "bun build --target=node",
+          "kind": "compile",
+          "status": "ok",
+          "exit": 0,
+          "stdout": "run=5,a,5\n--- distance2D ---\nfunction distance2D(p, scale = 1) {\n  return Math.hypot(p.x, p.y) * scale;\n}\n--- first ---\nfunction first(pair) {\n  return pair[0];\n}\n--- clamp ---\n(n, lo, hi) => Math.min(Math.max(n, lo), hi)\n",
+          "stdoutBytes": 222,
+          "stdoutSha256": "8c3bb7f5b7dc9d41e18500ec8e8d5c624ca52454aff65eaa9e149f503f2bb631",
+          "artifact": {
+            "file": "bun-build-node.mjs",
+            "bytes": 555,
+            "sha256": "f3c08a3c4c8254da5113102c8f3550f311d8cf96f782f10738faddfe8ececa6e"
+          },
+          "steps": [
+            {
+              "cmd": "bun build selfprint-strip.ts --target=node --outfile out/bun-build-node.mjs",
+              "exit": 0
+            },
+            {
+              "cmd": "node out/bun-build-node.mjs",
+              "exit": 0
+            }
+          ]
+        },
+        {
+          "id": "bun-build-node-min",
+          "label": "bun build --target=node --minify",
+          "kind": "compile",
+          "status": "ok",
+          "exit": 0,
+          "stdout": "run=5,a,5\n--- distance2D ---\nfunction r(n,t=1){return Math.hypot(n.x,n.y)*t}\n--- first ---\nfunction i(n){return n[0]}\n--- clamp ---\n(n,t,e)=>Math.min(Math.max(n,t),e)\n",
+          "stdoutBytes": 167,
+          "stdoutSha256": "d8382da007bfe9b3643f2c9218898985f44409b7e397b204a51e164977d7f758",
+          "artifact": {
+            "file": "bun-build-node-min.mjs",
+            "bytes": 333,
+            "sha256": "b4d1a2e18c9b7a0222b8f6182fce5848081a3097896b2bd0f5ed945397382472"
+          },
+          "steps": [
+            {
+              "cmd": "bun build selfprint-strip.ts --target=node --minify --outfile out/bun-build-node-min.mjs",
+              "exit": 0
+            },
+            {
+              "cmd": "node out/bun-build-node-min.mjs",
+              "exit": 0
+            }
+          ]
+        },
+        {
+          "id": "deno-run",
+          "label": "deno run (native TS)",
+          "kind": "run",
+          "status": "ok",
+          "exit": 0,
+          "stdout": "run=5,a,5\n--- distance2D ---\nfunction distance2D(p, scale = 1) {\n  return Math.hypot(p.x, p.y) * scale;\n}\n--- first ---\nfunction first(pair) {\n  return pair[0];\n}\n--- clamp ---\n(n, lo, hi)=>Math.min(Math.max(n, lo), hi)\n",
+          "stdoutBytes": 220,
+          "stdoutSha256": "142da6bc31089bf6b2e2bf447ae1c0793ede19cd4a1598776ca8ab6e022a2349",
+          "artifact": null,
+          "steps": [
+            {
+              "cmd": "deno run selfprint-strip.ts",
+              "exit": 0
+            }
+          ]
+        },
+        {
+          "id": "node-native",
+          "label": "node (native TS, strip-only)",
+          "kind": "run",
+          "status": "ok",
+          "exit": 0,
+          "stdout": "run=5,a,5\n--- distance2D ---\nfunction distance2D(p       , scale         = 1)         {\n  return Math.hypot(p.x, p.y) * scale;\n}\n--- first ---\nfunction first      (pair            )    {\n  return pair[0];\n}\n--- clamp ---\n(n        , lo        , hi        )         => Math.min(Math.max(n, lo), hi)\n",
+          "stdoutBytes": 298,
+          "stdoutSha256": "b187e6b24ca0c63649b03a070ebe4364ee8c8aefe4f9b2493f21debf46dc75a9",
+          "artifact": null,
+          "steps": [
+            {
+              "cmd": "node selfprint-strip.ts",
+              "exit": 0
+            }
+          ]
+        },
+        {
+          "id": "tsx-run",
+          "label": "tsx (esbuild loader)",
+          "kind": "run",
+          "status": "ok",
+          "exit": 0,
+          "stdout": "run=5,a,5\n--- distance2D ---\nfunction distance2D(p,scale=1){return Math.hypot(p.x,p.y)*scale}\n--- first ---\nfunction first(pair){return pair[0]}\n--- clamp ---\n(n,lo,hi)=>Math.min(Math.max(n,lo),hi)\n",
+          "stdoutBytes": 198,
+          "stdoutSha256": "e8661297f07d8dae990a7d1b7e4fa5fbd5209894da3e0e28d7947c485c283ddd",
+          "artifact": null,
+          "steps": [
+            {
+              "cmd": "tsx selfprint-strip.ts",
+              "exit": 0
+            }
+          ]
+        },
+        {
+          "id": "tsc-node",
+          "label": "tsc --target es2022",
+          "kind": "compile",
+          "status": "ok",
+          "exit": 0,
+          "stdout": "run=5,a,5\n--- distance2D ---\nfunction distance2D(p, scale = 1) {\n    return Math.hypot(p.x, p.y) * scale;\n}\n--- first ---\nfunction first(pair) {\n    return pair[0];\n}\n--- clamp ---\n(n, lo, hi) => Math.min(Math.max(n, lo), hi)\n",
+          "stdoutBytes": 226,
+          "stdoutSha256": "80fe212c26b7fb0518e673d93c401d7969ef444257d4d06a71a604939082968a",
+          "artifact": {
+            "file": "selfprint-strip.js",
+            "bytes": 568,
+            "sha256": "e132006b909a3dc8fa5ceee72e5f10522c9d4ac450ac8f5b375b3eff9702b8f8"
+          },
+          "steps": [
+            {
+              "cmd": "tsc selfprint-strip.ts --target es2022 --module esnext --outDir out",
+              "exit": 0
+            },
+            {
+              "cmd": "node out/selfprint-strip.js",
+              "exit": 0
+            }
+          ]
+        },
+        {
+          "id": "esbuild-node",
+          "label": "esbuild --target=es2022",
+          "kind": "compile",
+          "status": "ok",
+          "exit": 0,
+          "stdout": "run=5,a,5\n--- distance2D ---\nfunction distance2D(p, scale = 1) {\n  return Math.hypot(p.x, p.y) * scale;\n}\n--- first ---\nfunction first(pair) {\n  return pair[0];\n}\n--- clamp ---\n(n, lo, hi) => Math.min(Math.max(n, lo), hi)\n",
+          "stdoutBytes": 222,
+          "stdoutSha256": "8c3bb7f5b7dc9d41e18500ec8e8d5c624ca52454aff65eaa9e149f503f2bb631",
+          "artifact": {
+            "file": "esbuild-node.mjs",
+            "bytes": 539,
+            "sha256": "d778d0c1064488f7ec3ad466951af190dcc854fd5377ceb26adbef2adf89cd1b"
+          },
+          "steps": [
+            {
+              "cmd": "esbuild selfprint-strip.ts --outfile=out/esbuild-node.mjs --format=esm --target=es2022",
+              "exit": 0,
+              "stderr": "out/esbuild-node.mjs  539b \n\n⚡ Done in 3ms"
+            },
+            {
+              "cmd": "node out/esbuild-node.mjs",
+              "exit": 0
+            }
+          ]
+        },
+        {
+          "id": "esbuild-node-min",
+          "label": "esbuild --minify --target=es2022",
+          "kind": "compile",
+          "status": "ok",
+          "exit": 0,
+          "stdout": "run=5,a,5\n--- distance2D ---\nfunction r(n,t=1){return Math.hypot(n.x,n.y)*t}\n--- first ---\nfunction i(n){return n[0]}\n--- clamp ---\n(n,t,e)=>Math.min(Math.max(n,t),e)\n",
+          "stdoutBytes": 167,
+          "stdoutSha256": "d8382da007bfe9b3643f2c9218898985f44409b7e397b204a51e164977d7f758",
+          "artifact": {
+            "file": "esbuild-node-min.mjs",
+            "bytes": 339,
+            "sha256": "4374d725a2dc4e670cb1448095f4b77121e07d45986b5ed43a6d4b5b70f4863b"
+          },
+          "steps": [
+            {
+              "cmd": "esbuild selfprint-strip.ts --outfile=out/esbuild-node-min.mjs --format=esm --target=es2022 --minify",
+              "exit": 0,
+              "stderr": "out/esbuild-node-min.mjs  339b \n\n⚡ Done in 3ms"
+            },
+            {
+              "cmd": "node out/esbuild-node-min.mjs",
+              "exit": 0
+            }
+          ]
+        },
+        {
+          "id": "swc-node",
+          "label": "swc (.swcrc, es2022)",
+          "kind": "compile",
+          "status": "ok",
+          "exit": 0,
+          "stdout": "run=5,a,5\n--- distance2D ---\nfunction distance2D(p, scale = 1) {\n    return Math.hypot(p.x, p.y) * scale;\n}\n--- first ---\nfunction first(pair) {\n    return pair[0];\n}\n--- clamp ---\n(n, lo, hi)=>Math.min(Math.max(n, lo), hi)\n",
+          "stdoutBytes": 224,
+          "stdoutSha256": "c129f2a1c887c143677de08ca19ef06e6fc479f43491b4241925e17d3e25b716",
+          "artifact": {
+            "file": "swc-node.mjs",
+            "bytes": 792,
+            "sha256": "3fafa6fffed1068523bb2b546822efa9d694dd2510476590525c86cd66e25231"
+          },
+          "steps": [
+            {
+              "cmd": "swc selfprint-strip.ts -o out/swc-node.mjs --config-file .swcrc",
+              "exit": 0,
+              "stderr": "Successfully compiled 1 file with swc."
+            },
+            {
+              "cmd": "node out/swc-node.mjs",
+              "exit": 0
+            }
+          ]
+        },
+        {
+          "id": "babel-node",
+          "label": "babel preset-typescript",
+          "kind": "compile",
+          "status": "ok",
+          "exit": 0,
+          "stdout": "run=5,a,5\n--- distance2D ---\nfunction distance2D(p, scale = 1) {\n  return Math.hypot(p.x, p.y) * scale;\n}\n--- first ---\nfunction first(pair) {\n  return pair[0];\n}\n--- clamp ---\n(n, lo, hi) => Math.min(Math.max(n, lo), hi)\n",
+          "stdoutBytes": 222,
+          "stdoutSha256": "8c3bb7f5b7dc9d41e18500ec8e8d5c624ca52454aff65eaa9e149f503f2bb631",
+          "artifact": {
+            "file": "babel-node.mjs",
+            "bytes": 691,
+            "sha256": "afd10a56136e6e1920de5f9ea7b0f42e1cc1e88eb578cbfcc77a9e85b561c97a"
+          },
+          "steps": [
+            {
+              "cmd": "babel selfprint-strip.ts --out-file out/babel-node.mjs --extensions .ts --no-babelrc --presets /opt/toolchains/js/node_modules/@babel/preset-typescript",
+              "exit": 0
+            },
+            {
+              "cmd": "node out/babel-node.mjs",
+              "exit": 0
+            }
+          ]
+        }
+      ],
+      "equivalenceGroups": [
+        {
+          "sha256": "8c3bb7f5b7dc9d41e18500ec8e8d5c624ca52454aff65eaa9e149f503f2bb631",
+          "ids": [
+            "bun-run",
+            "bun-build-node",
+            "esbuild-node",
+            "babel-node"
+          ]
+        },
+        {
+          "sha256": "d8382da007bfe9b3643f2c9218898985f44409b7e397b204a51e164977d7f758",
+          "ids": [
+            "bun-build-node-min",
+            "esbuild-node-min"
+          ]
+        },
+        {
+          "sha256": "142da6bc31089bf6b2e2bf447ae1c0793ede19cd4a1598776ca8ab6e022a2349",
+          "ids": [
+            "deno-run"
+          ]
+        },
+        {
+          "sha256": "b187e6b24ca0c63649b03a070ebe4364ee8c8aefe4f9b2493f21debf46dc75a9",
+          "ids": [
+            "node-native"
+          ]
+        },
+        {
+          "sha256": "e8661297f07d8dae990a7d1b7e4fa5fbd5209894da3e0e28d7947c485c283ddd",
+          "ids": [
+            "tsx-run"
+          ]
+        },
+        {
+          "sha256": "80fe212c26b7fb0518e673d93c401d7969ef444257d4d06a71a604939082968a",
+          "ids": [
+            "tsc-node"
+          ]
+        },
+        {
+          "sha256": "c129f2a1c887c143677de08ca19ef06e6fc479f43491b4241925e17d3e25b716",
+          "ids": [
+            "swc-node"
+          ]
+        }
+      ],
+      "diffs": [
+        {
+          "base": "bun-run",
+          "other": "bun-build-node",
+          "identical": true,
+          "diff": ""
+        },
+        {
+          "base": "bun-run",
+          "other": "bun-build-node-min",
+          "identical": false,
+          "diff": "  run=5,a,5\n  --- distance2D ---\n- function distance2D(p, scale = 1) {\n-   return Math.hypot(p.x, p.y) * scale;\n- }\n+ function r(n,t=1){return Math.hypot(n.x,n.y)*t}\n  --- first ---\n- function first(pair) {\n-   return pair[0];\n- }\n+ function i(n){return n[0]}\n  --- clamp ---\n- (n, lo, hi) => Math.min(Math.max(n, lo), hi)\n+ (n,t,e)=>Math.min(Math.max(n,t),e)\n  "
+        },
+        {
+          "base": "bun-run",
+          "other": "deno-run",
+          "identical": false,
+          "diff": "  }\n  --- clamp ---\n- (n, lo, hi) => Math.min(Math.max(n, lo), hi)\n+ (n, lo, hi)=>Math.min(Math.max(n, lo), hi)\n  "
+        },
+        {
+          "base": "bun-run",
+          "other": "node-native",
+          "identical": false,
+          "diff": "  run=5,a,5\n  --- distance2D ---\n- function distance2D(p, scale = 1) {\n+ function distance2D(p       , scale         = 1)         {\n    return Math.hypot(p.x, p.y) * scale;\n  }\n  --- first ---\n- function first(pair) {\n+ function first      (pair            )    {\n    return pair[0];\n  }\n  --- clamp ---\n- (n, lo, hi) => Math.min(Math.max(n, lo), hi)\n+ (n        , lo        , hi        )         => Math.min(Math.max(n, lo), hi)\n  "
+        },
+        {
+          "base": "bun-run",
+          "other": "tsx-run",
+          "identical": false,
+          "diff": "  run=5,a,5\n  --- distance2D ---\n- function distance2D(p, scale = 1) {\n-   return Math.hypot(p.x, p.y) * scale;\n- }\n+ function distance2D(p,scale=1){return Math.hypot(p.x,p.y)*scale}\n  --- first ---\n- function first(pair) {\n-   return pair[0];\n- }\n+ function first(pair){return pair[0]}\n  --- clamp ---\n- (n, lo, hi) => Math.min(Math.max(n, lo), hi)\n+ (n,lo,hi)=>Math.min(Math.max(n,lo),hi)\n  "
+        },
+        {
+          "base": "bun-run",
+          "other": "tsc-node",
+          "identical": false,
+          "diff": "  --- distance2D ---\n  function distance2D(p, scale = 1) {\n-   return Math.hypot(p.x, p.y) * scale;\n+     return Math.hypot(p.x, p.y) * scale;\n  }\n  --- first ---\n  function first(pair) {\n-   return pair[0];\n+     return pair[0];\n  }\n  --- clamp ---"
+        },
+        {
+          "base": "bun-run",
+          "other": "esbuild-node",
+          "identical": true,
+          "diff": ""
+        },
+        {
+          "base": "bun-run",
+          "other": "esbuild-node-min",
+          "identical": false,
+          "diff": "  run=5,a,5\n  --- distance2D ---\n- function distance2D(p, scale = 1) {\n-   return Math.hypot(p.x, p.y) * scale;\n- }\n+ function r(n,t=1){return Math.hypot(n.x,n.y)*t}\n  --- first ---\n- function first(pair) {\n-   return pair[0];\n- }\n+ function i(n){return n[0]}\n  --- clamp ---\n- (n, lo, hi) => Math.min(Math.max(n, lo), hi)\n+ (n,t,e)=>Math.min(Math.max(n,t),e)\n  "
+        },
+        {
+          "base": "bun-run",
+          "other": "swc-node",
+          "identical": false,
+          "diff": "  --- distance2D ---\n  function distance2D(p, scale = 1) {\n-   return Math.hypot(p.x, p.y) * scale;\n+     return Math.hypot(p.x, p.y) * scale;\n  }\n  --- first ---\n  function first(pair) {\n-   return pair[0];\n+     return pair[0];\n  }\n  --- clamp ---\n- (n, lo, hi) => Math.min(Math.max(n, lo), hi)\n+ (n, lo, hi)=>Math.min(Math.max(n, lo), hi)\n  "
+        },
+        {
+          "base": "bun-run",
+          "other": "babel-node",
+          "identical": true,
+          "diff": ""
+        }
+      ]
+    }
+  ]
+}

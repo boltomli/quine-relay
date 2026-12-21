@@ -1,0 +1,295 @@
+{
+  "experiment": "toolchain-variants",
+  "image": "toolchain-variants:local",
+  "baseImage": "ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd",
+  "testedAt": "2026-12-21",
+  "wslcTest": {
+    "host": "Windows x64, wslc 3.1.0.0",
+    "platform": "linux/amd64 container built from experiments/toolchain-variants/Dockerfile",
+    "baseImage": "docker.m.daocloud.io/library/ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd",
+    "result": "build ok; default run: selfprint.ts 10/11 ok (node-native expected strip-only error), selfprint-strip.ts 11/11 ok; run-cpp.mjs 3/3 ok",
+    "mountTest": "bind-mount repo at /work + --out /work/experiments/toolchain-variants/results/{report.json,report-cpp.json}: ok, artifacts saved",
+    "testedAt": "2026-12-21"
+  },
+  "tools": [
+    {
+      "tool": "node",
+      "command": "node",
+      "source": "nodejs.org tarball (SHASUMS256.txt verified)",
+      "pinnedVersion": "v26.15.1",
+      "testedVersion": "v26.15.1",
+      "notes": "native TypeScript strip-only mode; no --experimental-transform-types"
+    },
+    {
+      "tool": "npm",
+      "command": "npm",
+      "source": "bundled with node",
+      "pinnedVersion": "v26.15.1",
+      "testedVersion": "11.21.3",
+      "notes": "installs JS/TS tools into /opt/toolchains/js"
+    },
+    {
+      "tool": "bun",
+      "command": "bun",
+      "source": "GitHub release zip (SHASUMS256.txt verified)",
+      "pinnedVersion": "bun-v1.5.0",
+      "testedVersion": "1.5.0",
+      "notes": "bun run executes TS natively; bun build --target=node; bunx wrapper in /opt/toolchains/bin (bunx --version prints 1.5.0)"
+    },
+    {
+      "tool": "deno",
+      "command": "deno",
+      "source": "GitHub release zip (.sha256sum verified)",
+      "pinnedVersion": "v2.9.9",
+      "testedVersion": "2.9.9 (V8 15.8.62.23-rusty, TypeScript 6.0.3)",
+      "notes": "deno run executes TS natively"
+    },
+    {
+      "tool": "zig",
+      "command": "zig",
+      "source": "ziglang.org tarball (sha256 pinned)",
+      "pinnedVersion": "0.17.1",
+      "testedVersion": "0.17.1",
+      "notes": "zig c++ used by C++ probe; zig cc reports clang version 22.1.8"
+    },
+    {
+      "tool": "tsc",
+      "command": "tsc",
+      "source": "npm typescript",
+      "pinnedVersion": "7.1.2",
+      "testedVersion": "7.1.2",
+      "notes": "type-checks and emits 4-space JS"
+    },
+    {
+      "tool": "esbuild",
+      "command": "esbuild",
+      "source": "npm esbuild",
+      "pinnedVersion": "0.28.2",
+      "testedVersion": "0.28.2",
+      "notes": "same binary backs tsx loader"
+    },
+    {
+      "tool": "swc",
+      "command": "swc",
+      "source": "npm @swc/core + @swc/cli",
+      "pinnedVersion": "1.16.32 / 0.8.2",
+      "testedVersion": "@swc/cli 0.8.2, @swc/core 1.16.32",
+      "notes": "reads .swcrc generated in temp workdir"
+    },
+    {
+      "tool": "tsx",
+      "command": "tsx",
+      "source": "npm tsx",
+      "pinnedVersion": "4.23.16",
+      "testedVersion": "4.23.16",
+      "notes": "esbuild-based loader with keepNames (__name injection); npm ls shows esbuild@0.28.2 deduped under tsx"
+    },
+    {
+      "tool": "babel",
+      "command": "babel",
+      "source": "npm @babel/core, @babel/cli, @babel/preset-typescript",
+      "pinnedVersion": "8.1.9 / 8.1.8 / 8.1.8",
+      "testedVersion": "8.1.8 (@babel/core 8.1.9)",
+      "notes": "preset resolved by absolute path in /opt/toolchains/js/node_modules"
+    },
+    {
+      "tool": "gcc/g++",
+      "command": "g++",
+      "source": "apt:gcc g++",
+      "pinnedVersion": "ubuntu:26.04",
+      "testedVersion": "15.2.0",
+      "notes": "C++ probe (std::source_location, typeid)"
+    },
+    {
+      "tool": "clang/clang++",
+      "command": "clang++",
+      "source": "apt:clang",
+      "pinnedVersion": "ubuntu:26.04",
+      "testedVersion": "21.1.8",
+      "notes": "C++ probe"
+    },
+    {
+      "tool": "tcc",
+      "command": "tcc",
+      "source": "apt:tcc",
+      "pinnedVersion": "ubuntu:26.04",
+      "testedVersion": "0.9.27",
+      "notes": "installed for C experiments; not exercised by current probes"
+    }
+  ],
+  "results": {
+    "report": "results/report.json",
+    "reportCpp": "results/report-cpp.json",
+    "artifacts": "results/artifacts/",
+    "selfprint": {
+      "probeSha256": "6733f42a2bd11a32fd01218b544db3e1916a185c7bf28ae2f9958e56dc2f8d49",
+      "equivalenceGroups": [
+        {
+          "sha256": "d07e4c11bbe1",
+          "ids": [
+            "bun-run",
+            "bun-build-node"
+          ]
+        },
+        {
+          "sha256": "ac742d6b7e13",
+          "ids": [
+            "bun-build-node-min"
+          ]
+        },
+        {
+          "sha256": "1889e6d935fe",
+          "ids": [
+            "deno-run"
+          ]
+        },
+        {
+          "sha256": "ab5f8a557c84",
+          "ids": [
+            "tsx-run"
+          ]
+        },
+        {
+          "sha256": "cbe45cf2a283",
+          "ids": [
+            "tsc-node"
+          ]
+        },
+        {
+          "sha256": "e808c2b29d22",
+          "ids": [
+            "esbuild-node"
+          ]
+        },
+        {
+          "sha256": "6e168a88e747",
+          "ids": [
+            "esbuild-node-min"
+          ]
+        },
+        {
+          "sha256": "ff8866855de2",
+          "ids": [
+            "swc-node"
+          ]
+        },
+        {
+          "sha256": "0e9f7f3d442d",
+          "ids": [
+            "babel-node"
+          ]
+        }
+      ],
+      "failed": [
+        {
+          "id": "node-native",
+          "error": "SyntaxError [ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX]: TypeScript enum is not supported in strip-only mode"
+        }
+      ]
+    },
+    "selfprintStrip": {
+      "probeSha256": "688edbe4217b29a4c70dfd618f09378ce94e93cdfe043b485a9a49eb3349617d",
+      "equivalenceGroups": [
+        {
+          "sha256": "8c3bb7f5b7dc",
+          "ids": [
+            "bun-run",
+            "bun-build-node",
+            "esbuild-node",
+            "babel-node"
+          ]
+        },
+        {
+          "sha256": "d8382da007bf",
+          "ids": [
+            "bun-build-node-min",
+            "esbuild-node-min"
+          ]
+        },
+        {
+          "sha256": "142da6bc3108",
+          "ids": [
+            "deno-run"
+          ]
+        },
+        {
+          "sha256": "b187e6b24ca0",
+          "ids": [
+            "node-native"
+          ]
+        },
+        {
+          "sha256": "e8661297f07d",
+          "ids": [
+            "tsx-run"
+          ]
+        },
+        {
+          "sha256": "80fe212c26b7",
+          "ids": [
+            "tsc-node"
+          ]
+        },
+        {
+          "sha256": "c129f2a1c887",
+          "ids": [
+            "swc-node"
+          ]
+        }
+      ]
+    },
+    "prettyCpp": {
+      "probeSha256": "2733b1d14cbd99bd63e4e5e6e8f7df8bac9802e4f6b11227909cb2dcadfeaf20",
+      "equivalenceGroups": [
+        {
+          "sha256": "be193f021d0c",
+          "ids": [
+            "gxx"
+          ]
+        },
+        {
+          "sha256": "2cb8a46620e8",
+          "ids": [
+            "clangxx",
+            "zig-cxx"
+          ]
+        }
+      ]
+    }
+  },
+  "cli": {
+    "name": "selfprint",
+    "version": "0.1.0",
+    "entry": "cli/selfprint.mjs",
+    "bakedPath": "/opt/selfprint/selfprint.mjs",
+    "wrapper": "/opt/toolchains/bin/selfprint",
+    "commands": [
+      "portrait",
+      "check",
+      "quine",
+      "list"
+    ],
+    "testedAt": "2026-12-21",
+    "smokeTest": "host 14/14 passed (2/11 pipelines available); container via bind mount 21/21 passed (11/11 pipelines available)",
+    "quineFixture": {
+      "file": "cli/test/fixtures/quine.js",
+      "bytes": 80,
+      "sha256": "40a257d2895786f5b93806cf17872c53f9ad86be99f723120517ad403dff6703",
+      "passedPipelines": [
+        "bun-run",
+        "bun-build-node",
+        "deno-run",
+        "node-native",
+        "tsx-run",
+        "tsc-node",
+        "esbuild-node",
+        "babel-node"
+      ],
+      "failedPipelines": [
+        "bun-build-node-min",
+        "esbuild-node-min",
+        "swc-node"
+      ]
+    }
+  }
+}

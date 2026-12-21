@@ -1,0 +1,11 @@
+ca-certificates
+curl
+xz-utils
+unzip
+gcc
+g++
+clang
+tcc
+make
+libc6-dev
+libatomic1
