@@ -32,7 +32,7 @@ embedUrl: "",   // ← 可选：可嵌入播放器地址；填了它就直接在
 
 工作流：`.github/workflows/pages.yml`（官方 Pages actions：`configure-pages` / `upload-pages-artifact` / `deploy-pages`）。
 
-- **自动**：推送 `site-v*` 标签（最新 `site-v5`）时，部署该 tag 指向的提交；发布 GitHub Release（`release: published`）时也会触发。
+- **自动**：推送 `site-v*` 标签（如 `site-v4`）时，部署该 tag 指向的提交；发布 GitHub Release（`release: published`）时也会触发。
 - **手动**：Actions → **Pages** → Run workflow（`workflow_dispatch`）。
 - 权限：`contents: read`、`pages: write`、`id-token: write`；`concurrency: pages` 不取消进行中的部署。
 - 站点地址：`https://<owner>.github.io/<repo>/`（项目站点；页面内全部使用相对路径，无需改 base）。
