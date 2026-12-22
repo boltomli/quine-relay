@@ -1,6 +1,6 @@
 # 系列站点（GitHub Pages）
 
-这个目录是视频系列的介绍站：系列介绍、视频卡片（视频 01 / 02 / 03 已填 B 站嵌入与外链，视频 02+ 仍为预留位）、原版机制与源码入口、四个可直接在浏览器播放的 HTML 分镜，以及资料链接。
+这个目录是视频系列的介绍站：系列介绍、视频卡片（01 / 02 / 03 已填 B 站嵌入与外链，04 / 05 成片已导出、链接留预留位；02+ 不再单独设条目）、原版机制与源码入口、四个可直接在浏览器播放的 HTML 分镜，以及资料链接。
 
 ## 目录
 
@@ -32,7 +32,7 @@ embedUrl: "",   // ← 可选：可嵌入播放器地址；填了它就直接在
 
 工作流：`.github/workflows/pages.yml`（官方 Pages actions：`configure-pages` / `upload-pages-artifact` / `deploy-pages`）。
 
-- **自动**：推送 `site-v*` 标签（最新 `site-v4`）时，部署该 tag 指向的提交；发布 GitHub Release（`release: published`）时也会触发。
+- **自动**：推送 `site-v*` 标签（最新 `site-v5`）时，部署该 tag 指向的提交；发布 GitHub Release（`release: published`）时也会触发。
 - **手动**：Actions → **Pages** → Run workflow（`workflow_dispatch`）。
 - 权限：`contents: read`、`pages: write`、`id-token: write`；`concurrency: pages` 不取消进行中的部署。
 - 站点地址：`https://<owner>.github.io/<repo>/`（项目站点；页面内全部使用相对路径，无需改 base）。
@@ -51,10 +51,12 @@ embedUrl: "",   // ← 可选：可嵌入播放器地址；填了它就直接在
 
 ## 页面内容来源
 
-- 视频 1 Uroboros（30 秒）、视频 2《128 层套娃》（126 秒 · 技术解说）、视频 02+ 长片分镜《在自打印里插进一种语言》（228 秒 · 视频 02 原版机制版 · 视频 03 前导）与视频 3 分镜《Chrono-Relay》（130 秒 · 年代重排 MVP）的 HTML 分镜：从 `video/uroboros/index.html`、`video/nested-dolls/index.html`、`video/insert-language/index.html`、`video/chrono-relay/index.html` 复制，并在构建时运行各自的 `extract-data.mjs` 重新生成 `data.js`（断言失败构建即失败）。
+- 站点收录 4 个可直接播放的 HTML 分镜（`site/build.mjs` 的 `SCENES`）：视频 1 Uroboros（30 秒）、视频 2《128 层套娃》（126 秒 · 技术解说）、视频 3《Chrono-Relay》（130 秒 · 年代重排 MVP）与视频 5《九重自画像 · Self-Print》（96 秒 · 工具链自画像）：从 `video/uroboros/index.html`、`video/nested-dolls/index.html`、`video/chrono-relay/index.html`、`video/selfprint/index.html` 复制，并在构建时运行各自的 `extract-data.mjs` 重新生成 `data.js`（断言失败构建即失败）。视频 02+《在自打印里插进一种语言》的分镜仍在仓库 `video/insert-language/`，但不再作为独立条目或场景上站，只在视频 03 的文案里作为前导出现。
 - 视频 2《128 层套娃》已发布到 B 站（`https://www.bilibili.com/video/BV1eQUHzoEzn/`）：卡片里同时填了 `embedUrl`（B 站播放器 iframe，点击封面后才加载，`autoplay=0` 不自动播放）与 `videoUrl`（外链），播放器下方附“在 B 站打开”；卡片场景指向 `scenes/nested-dolls/index.html`。
-- 视频 02+ 长片《在自打印里插进一种语言》（视频 02 原版机制版）仍是后续分镜（`episodes[2]` / `scenes/insert-language/index.html`），同时作为**视频 03《Chrono-Relay》具体实现的前导**（站点与视频 03 均标注）；视频链接与 embed 保留预留位，成片尚未导出。
-- 视频 3《Chrono-Relay》是「年代重排」的**玩法 MVP** 分镜（`episodes[3]` / `scenes/chrono-relay/index.html`）：**基准代码库为 `boltomli/quine-relay` 的 `plan/videos-and-remix` 分支**（上游 `mame/quine-relay`）；`demo/chrono-relay/` 的 12 语言年代闭环（C/AWK/C++/Perl/Bash/Python/JavaScript/Ruby/Go/Rust/TypeScript/Zig，本阶段不含 Swift），**唯一实现为不带共享表 Q 的 Q-free 环**（JS `f.toString()` 自打印生成器 3,243 B + 11 层字面包装，源码合计 59,131 B）；A 共享表 Q / C 纯字面嵌套 / D 原版 QR.rb / E 自读文件只在文档与分镜的「方案对比」章节对比表出现，demo 不再实现 Q 版；C/C++ 分别用 `gcc`/`g++`；实测 12 跳逐字节相等 + 第二圈一致；**7 章 130 秒**：先以视频 02+《插入一种语言》为前导（17–40 s），再用 A–E 方案对比表（40–61 s）进入 Q-free 机制与实测；成片含 130 秒程序化配乐（AAC 48 kHz 立体声），结尾预告含 PNG、PostScript、MIDI 与 XSLT/SVG；已发布到 B 站（`https://www.bilibili.com/video/BV1uyUpzHEGu/`）：卡片同时填了 `embedUrl`（B 站播放器 `https://player.bilibili.com/player.html?bvid=BV1uyUpzHEGu&page=1`，点击封面后才加载，打开页面不自动播放）与 `videoUrl`（外链），播放器下方附“在 B 站打开”；`scenes` 里的 Chrono-Relay 状态同步改为「分镜可播 · 已发布 B 站」。
+- 视频 02+《在自打印里插进一种语言》（视频 02 原版机制版、228 秒）已从 `episodes` 与 `scenes` 中移除独立条目（不再有专属卡片与场景链接），仅作为**视频 03《Chrono-Relay》具体实现的前导**保留在视频 03 的摘要与要点里；分镜源码仍在 `video/insert-language/`。
+- 视频 3《Chrono-Relay》是「年代重排」的**玩法 MVP** 分镜（`episodes` 中的 chrono-relay 条目 / `scenes/chrono-relay/index.html`）：**基准代码库为 `boltomli/quine-relay` 的 `plan/videos-and-remix` 分支**（上游 `mame/quine-relay`）；`demo/chrono-relay/` 的 12 语言年代闭环（C/AWK/C++/Perl/Bash/Python/JavaScript/Ruby/Go/Rust/TypeScript/Zig，本阶段不含 Swift），**唯一实现为不带共享表 Q 的 Q-free 环**（JS `f.toString()` 自打印生成器 3,243 B + 11 层字面包装，源码合计 59,131 B）；A 共享表 Q / C 纯字面嵌套 / D 原版 QR.rb / E 自读文件只在文档与分镜的「方案对比」章节对比表出现，demo 不再实现 Q 版；C/C++ 分别用 `gcc`/`g++`；实测 12 跳逐字节相等 + 第二圈一致；**7 章 130 秒**：先以视频 02+《插入一种语言》为前导（17–40 s），再用 A–E 方案对比表（40–61 s）进入 Q-free 机制与实测；成片含 130 秒程序化配乐（AAC 48 kHz 立体声），结尾预告含 PNG、PostScript、MIDI 与 XSLT/SVG；已发布到 B 站（`https://www.bilibili.com/video/BV1uyUpzHEGu/`）：卡片同时填了 `embedUrl`（B 站播放器 `https://player.bilibili.com/player.html?bvid=BV1uyUpzHEGu&page=1`，点击封面后才加载，打开页面不自动播放）与 `videoUrl`（外链），播放器下方附“在 B 站打开”；`scenes` 里的 Chrono-Relay 状态同步改为「分镜可播 · 已发布 B 站」。
+- 视频 4《换介质接力 · Media Relay》（134 秒 · 7 章 · 28 条字幕）是 8 棒花插环（JS 文本 → PostScript 文档 → Ruby → PHP/Piet PNG 图片 → Python 3 → XSLT 文档 → Perl 5 → Vala/MIDI/Velato 音频 → 回到 JS；Q-free，8/8 跳逐字节闭合 + 第二圈一致，源码合计 80,908 B）；成片 2026-12-22 用 `wslc` 重跑 `media-relay:local` 镜像后在宿主重新导出（`video/media-relay/out/media-relay-16x9.mp4`，134 s / 4,020 帧，H.264 + AAC 48 kHz 立体声 192 kbps，含程序化配乐与 92.0–98.5 s 的 MIDI 慢放真出声），**未发布**：`episodes` 里状态为「成片已导出 · 未发布」，`videoUrl` / `embedUrl` 留空、占位文案「视频链接预留位 · 成片已导出未发布」；分镜暂未上站（`extract-data.mjs` 依赖 gitignore 的 `demo/media-relay/run/` 产物与 `gs`，Pages CI 拿不到），卡片只给出仓库源码入口。
+- 视频 5《九重自画像 · Self-Print》（96 秒 · 6 章 · 29 条字幕 · 2,880 帧）是工具链自画像：同一份 `selfprint.ts`（1,357 B）交给 11 条工具链，10 成功 / 1 报错 / 9 组；真 quine 判定只针对 80 B 的 `quine.js`（8 PASS / 3 FAIL）；最后介绍零依赖 `selfprint` CLI。卡片场景指向 `scenes/selfprint/index.html`（`SCENES` 新增 `selfprint`），成片已导出、含程序化配乐但**未发布**：`videoUrl` / `embedUrl` 留空、占位文案「视频链接预留位 · 成片已导出未发布」，`scenes` 状态为「分镜可播 · 成片未发布」。
 - 叙事以仓库原版 `QR.rb` 的真实机制为主线（CodeGen 子类 + PREV 模板、inject 折叠 90 段模板、check 钩子与 run_check、ABBREV / Re-Pair / uroboros.txt 挖洞）；早期自造 Q 表四方案演示与旧 5 语言原型已清理（结论保留在 `plans/q-table-necessity.md`），不进站点主叙事；`demo/chrono-relay` 仅以独立玩法分镜出现，不冒充原版机制。
 - 视频 1《Uroboros》已发布到 B 站（`https://www.bilibili.com/video/BV1wVmZziEqT/`）：卡片里同时填了 `embedUrl`（B 站播放器 iframe，点击封面后才加载，`autoplay=0` 不自动播放）与 `videoUrl`（外链），播放器下方附“在 B 站打开”。
 - 页面里的仓库链接通过 `build-info.js` 里的 `ref`/`sha` 指向部署时的 tag 或分支。

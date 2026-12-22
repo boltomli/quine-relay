@@ -329,7 +329,7 @@
     "pdf": {
       "file": "demo/media-relay/run/media/02_qr.pdf",
       "bytes": 9857,
-      "sha256": "1b3bcbdcff2cd47ffb8d0cb9e991e615c0d6d3cb6f418400487c17c57241aae5"
+      "sha256": "71558cf473a55bf8797b197cfdd8f06e553805878e9843c1db788389982944bf"
     },
     "midi": {
       "file": "demo/media-relay/run/media/08_qr.mid",

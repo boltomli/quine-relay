@@ -89,35 +89,6 @@ window.QR_SERIES = {
       ]
     },
     {
-      no: "02+",
-      id: "insert-language",
-      kind: "长片 · 视频 02 原版机制版 · 视频 03 前导",
-      title: "在自打印里插进一种语言",
-      subtitle: "回到原版 QR.rb：环是套出来的，插入就是多写一个子类",
-      duration: "3:48（228 秒）· 5 章 · 1920×1080 / 30fps",
-      status: { label: "HTML 分镜可播 · 成片未导出", tone: "ready" },
-      summary: "回到原版 QR.rb 的真实机制：一个 13,664 字节的文件，91 个 CodeGen 子类、90 段带 PREV 洞的模板由 inject 从自引用种子折叠成 128 棒；每层先过 check 钩子、剥掉钩子、run_check 重放整条链；最后 ABBREV、Re-Pair 与 uroboros.txt 挖洞把 4.69 MB 压回 13.7 KB。本片同时作为视频 03《Chrono-Relay》具体实现的前导：先看原版怎么插入一种语言，再看本期怎么把顺序和实现一起换掉。",
-      points: [
-        "视频 03 前导：原版 QR.rb 用 90 段带 PREV 洞的模板套出 128 棒；插入一种语言只改「多一棒」，视频 03 改的是「顺序 + 实现」",
-        "每一棒 = 一段带 PREV 洞的模板；90 段模板由内向外折叠，91 个 CodeGen 子类覆盖 128 个语言文件/步",
-        "每层套 check[...] 钩子，写文件前剥掉，run_check 重放整条链；6 门真实 check 带行号与代码",
-        "插入一种语言 = 写一个 CodeGen 子类、多折叠一层、多过一道 check，再重算压缩；128 棒变 129 棒仍闭合"
-      ],
-      videoUrl: "",
-      embedUrl: "",
-      placeholder: "视频链接预留位 · 尚未导出成片",
-      scene: "scenes/insert-language/index.html",
-      sceneLabel: "浏览器内实时预览（228 秒 · 5 章）",
-      sourcePaths: [
-        "video/insert-language/index.html",
-        "video/insert-language/extract-data.mjs",
-        "video/insert-language/script.md",
-        "plans/video-02-nested-dolls.md",
-        "src/QR.rb.gen.rb",
-        "src/code-gen.rb"
-      ]
-    },
-    {
       no: "03",
       id: "chrono-relay",
       kind: "玩法 · 年代重排 MVP",
@@ -150,6 +121,65 @@ window.QR_SERIES = {
         "demo/chrono-relay/langs.mjs",
         "demo/chrono-relay/qfree.mjs",
         "demo/chrono-relay/run-qfree.mjs"
+      ]
+    },
+    {
+      no: "04",
+      id: "media-relay",
+      kind: "玩法 · 换介质接力",
+      title: "换介质接力",
+      subtitle: "Media Relay · 文本 ↔ 文档 / 图片 / 音频",
+      duration: "2:14（134 秒）· 7 章 · 1920×1080 / 30fps",
+      status: { label: "成片已导出 · 未发布", tone: "muted" },
+      summary: "把「一棒」从「文本语言打印下一棒源码」扩展为「文档 / 图片 / 声音各自携带下一棒程序，按该介质的方式执行后打印下一棒源码」，最后回到 JS 生成器闭合成环。8 棒花插环：JS 文本 → PostScript 文档 → Ruby → Piet PNG 图片 → Python 3 → XSLT 文档 → Perl 5 → Vala/MIDI/Velato 音频 → 回到 JS；Q-free 无共享表，8/8 跳逐字节闭合、第二圈一致，源码合计 80,908 B。",
+      points: [
+        "文档棒：02_qr.ps 既是程序也是打印页——gs -dNODISPLAY 逐字节打印 Ruby 源码，gs -sDEVICE=pdfwrite 排出 1 页 792×612 横版 02_qr.pdf（9,857 B）",
+        "图片棒：04_qr.php 生成 27728×128 真彩 Piet PNG（183,348 B），npiet 执行后打印 05_wrap.py（9,242 B）",
+        "音频棒：Vala → 08_qr.mid（569,186 B / 71,145 音符）→ Velato 执行打印回 01_gen.js；成片把开头 8 个字符的 72 个音符慢放重排成 6.5 秒真出声（92.0–98.5 s）",
+        "执行命令：gs + ruby + php/npiet + python3 + xsltproc + perl + valac/mono；134 秒成片含程序化配乐 + MIDI 慢放（-24.1 LUFS，21,972,812 B）"
+      ],
+      videoUrl: "",
+      embedUrl: "",
+      placeholder: "视频链接预留位 · 成片已导出未发布",
+      sceneLabel: "分镜暂未上站（在仓库 video/media-relay/）",
+      sourcePaths: [
+        "video/media-relay/index.html",
+        "video/media-relay/extract-data.mjs",
+        "video/media-relay/music.mjs",
+        "video/media-relay/midi-render.mjs",
+        "video/media-relay/mix-audio.mjs",
+        "video/media-relay/script.md",
+        "demo/media-relay/README.md",
+        "plans/media-relay-demo.md"
+      ]
+    },
+    {
+      no: "05",
+      id: "selfprint",
+      kind: "实验 · 工具链自画像",
+      title: "九重自画像",
+      subtitle: "Self-Print · 同一份 TypeScript 交给 11 条工具链",
+      duration: "1:36（96 秒）· 6 章 · 1920×1080 / 30fps",
+      status: { label: "HTML 分镜可播 · 成片未发布", tone: "ready" },
+      summary: "同一份 TypeScript 文件 selfprint.ts（1,357 B）交给 11 条工具链，不写一行探测代码：每条工具链只把 Function.prototype.toString() 看到的自己和正常运行时输出打印出来。10 条成功、1 条报错，输出分成 9 组；后半段划清边界——自画像探针不是 quine，真 quine 判定只针对 80 B 的 quine.js（8 PASS / 3 FAIL），最后落到零依赖的 selfprint CLI（portrait / check / quine / list）。",
+      points: [
+        "10 条成功、1 条报错（Node 原生 strip-only 不支持 enum），输出分成 9 组；Bun 的 run 与 build 逐字节相同（468 B）",
+        "差异来自转译与打印：tsc 4 空格并保留括号（510 B）、esbuild 字段后置（468 B）、swc 503 B、tsx 单行并注入 static{__name(...)}（410 B）、Babel 457 B，两条 minify 改名",
+        "可擦除版 selfprint-strip.ts 在 11 条管线全部成功（7 组）；Node 用等量空格补位（298 B）",
+        "自画像 ≠ quine：quine.js 80 B 单行，8/11 PASS、3 条 FAIL 均输在文本（78 B）",
+        "selfprint CLI 0.1.0 零依赖：portrait / check / quine / list，退出码 0 / 1 / 2；96 秒成片含程序化配乐"
+      ],
+      videoUrl: "",
+      embedUrl: "",
+      placeholder: "视频链接预留位 · 成片已导出未发布",
+      scene: "scenes/selfprint/index.html",
+      sceneLabel: "浏览器内实时预览（96 秒 · 6 章）",
+      sourcePaths: [
+        "video/selfprint/index.html",
+        "video/selfprint/extract-data.mjs",
+        "video/selfprint/music.mjs",
+        "video/selfprint/script.md",
+        "plans/video-05-selfprint.md"
       ]
     }
   ],
@@ -191,18 +221,18 @@ window.QR_SERIES = {
       status: { label: "可播", tone: "ready" }
     },
     {
-      id: "insert-language",
-      title: "在自打印里插进一种语言（228 秒 · 视频 02+ · 视频 03 前导）",
-      desc: "下一支技术解说的 HTML + Canvas 分镜，同时是视频 03《Chrono-Relay》具体实现的前导：5 章 228 秒——真实 QR.rb 文件卡、Rust/Scala 模板、inject 折叠 90 段模板、check 钩子与 run_check、写一个 CodeGen 子类、六门真实 check、4.69 MB 压回 13,664 字节的三道压缩、129 棒闭合；空格暂停、逐帧查看。",
-      href: "scenes/insert-language/index.html",
-      status: { label: "分镜可播 · 待出片", tone: "muted" }
-    },
-    {
       id: "chrono-relay",
       title: "Chrono-Relay（130 秒 · 年代重排 MVP）",
       desc: "12 语言 Q-free 年代环的 HTML + Canvas 分镜：7 章 130 秒——标题环、1972–2016 年代轴、视频 02+ 前导（插入一种语言）、A–E 方案对比表、JS 自打印生成器 + 11 层字面包装、Q-free 12 跳实测表、含 MIDI/声音的多媒体接力预告；成片带程序化配乐。",
       href: "scenes/chrono-relay/index.html",
       status: { label: "分镜可播 · 已发布 B 站", tone: "ready" }
+    },
+    {
+      id: "selfprint",
+      title: "九重自画像 · Self-Print（96 秒 · 工具链自画像）",
+      desc: "同一份 selfprint.ts 交给 11 条工具链的 HTML + Canvas 分镜：6 章 96 秒——3×3 九组输出、三条反作弊规则、11 条管线逐条点名、tsx / tsc / Node 指纹解读、quine.js 真 quine 边界（8 PASS / 3 FAIL）、selfprint CLI 与退出码；成片带程序化配乐，未发布。",
+      href: "scenes/selfprint/index.html",
+      status: { label: "分镜可播 · 成片未发布", tone: "muted" }
     }
   ],
 
@@ -217,6 +247,10 @@ window.QR_SERIES = {
     { label: "Chrono-Relay 实现说明、插入实验与实测", path: "demo/chrono-relay/README.md", kind: "blob" },
     { label: "Chrono-Relay 年代环规划（已实现 MVP）", path: "plans/chrono-relay-demo.md", kind: "blob" },
     { label: "视频 02 规划（原版机制版）", path: "plans/video-02-nested-dolls.md", kind: "blob" },
+    { label: "视频 04 分镜脚本（换介质接力 · Media Relay · 134 秒）", path: "video/media-relay/script.md", kind: "blob" },
+    { label: "Media Relay 玩法规划与 8 棒实测", path: "plans/media-relay-demo.md", kind: "blob" },
+    { label: "视频 05 分镜脚本（九重自画像 · Self-Print · 96 秒）", path: "video/selfprint/script.md", kind: "blob" },
+    { label: "视频 05 规划（九重自画像 · Self-Print）", path: "plans/video-05-selfprint.md", kind: "blob" },
     { label: "视频与玩法规划索引", path: "plans/README.md", kind: "blob" }
   ]
 };

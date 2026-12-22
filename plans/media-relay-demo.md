@@ -1,6 +1,6 @@
 # 换介质接力（Media Relay）— 新 demo 设计与视频 04 方案
 
-> **状态：P1–P4 已实现并实测通过（2026-12-20）；视频 04 分镜已导出并通过成片校验（修订版 134 s，未发布）。**
+> **状态：P1–P4 已实现并实测通过（2026-12-20）；视频 04 分镜已导出并通过成片校验（修订版 134 s，未发布）。2026-12-22 用 `wslc` 重跑 8 棒后重新导出成片（134 s，21,972,812 B，SHA-256 `c58f3ac5…`），并已上站卡片（分镜暂未上站）。**
 > 承接视频 03《Chrono-Relay》结尾预告「换介质接力：让图片、文档、声音都来传一棒」，四枚介质胶囊为 **PNG · Piet / PostScript / MIDI / XSLT·SVG**。
 > 基准代码库：**`boltomli/quine-relay` 的 `plan/videos-and-remix` 分支**（上游 `mame/quine-relay`，MIT License）。本文件只做规划，不改 `QR.rb`、`Makefile`、根 `Dockerfile`、`src/` 等任何仓库生成物，不含实现代码。
 > **已拍板（2026-12-20 修订）**：
@@ -237,7 +237,7 @@
 | --- | --- |
 | **P1 图片棒** | PHP 8.5.4 生成 27728×128 真彩 PNG（183,348 B；宽 = `strlen(05_wrap.py)*3+2`，高 128）→ `npiet` 执行，输出 = `05_wrap.py` 逐字节（9,242 B，sha256 `6c922322dbcb`）；php 1172 ms + npiet 125 ms，全部检查 OK |
 | **P2 音频棒** | Vala 0.56.18 编译 67 ms + MIDI 写入 8 ms → `08_qr.mid` 569,186 B（format 0 / 1 track / division 480 / track 长度 569,164 = 7905×72+4）→ mono 6.14.1 下 `Vlt.exe /s` 81 ms 编译、`08_qr.exe` 22 ms 输出 = `01_gen.js` 逐字节（7,905 B，sha256 `b9d0bb03cf32`），全部检查 OK |
-| **P3 8 棒环** | `run.mjs`：8/8 跳逐字节 OK + 第二圈一致（再打印 `02_qr.ps`，16,731 B，sha256 `75ed3aef0a71`）；`02_qr.pdf` = 单页 792×612 横版（9,857 B，sha256 `1b3bcbdcff2c`）；源码合计 80,908 B（01 `01_gen.js` 7,905 / 02 `02_qr.ps` 16,731 / 03 `03_wrap.rb` 10,657 / 04 `04_qr.php` 10,602 / 05 `05_wrap.py` 9,242 / 06 `06_qr.xslt` 8,720 / 07 `07_wrap.pl` 8,541 / 08 `08_qr.vala` 8,510） |
+| **P3 8 棒环** | `run.mjs`：8/8 跳逐字节 OK + 第二圈一致（再打印 `02_qr.ps`，16,731 B，sha256 `75ed3aef0a71`）；`02_qr.pdf` = 单页 792×612 横版（9,857 B，sha256 `71558cf473a5`（gs 的 `/ID` 每次随机，重跑后哈希会变；2026-12-22 重跑值））；源码合计 80,908 B（01 `01_gen.js` 7,905 / 02 `02_qr.ps` 16,731 / 03 `03_wrap.rb` 10,657 / 04 `04_qr.php` 10,602 / 05 `05_wrap.py` 9,242 / 06 `06_qr.xslt` 8,720 / 07 `07_wrap.pl` 8,541 / 08 `08_qr.vala` 8,510） |
 
 **踩坑与硬结论（已写进 Dockerfile / provision / 生成器）**：
 
@@ -280,11 +280,12 @@
 
 **成片校验**（脚本与 ffmpeg 测量，未经人耳试听）：
 
-- `ffprobe`：134.000000 s、22,370,183 B、总码率 1,335,533 bps；H.264 1920×1080 30 fps 4,020 帧（1,134,655 bps）；AAC 48 kHz 立体声 191,993 bps（6,283 帧）；SHA-256 `e7d81057c47605fdf04878c7dc76af034f37ede19e893957542d518f3898b246`。
+- `ffprobe`（2026-12-22 重新导出）：134.000000 s、21,972,812 B、总码率 1,311,809 bps；H.264 1920×1080 30 fps 4,020 帧（1,110,911 bps）；AAC 48 kHz 立体声 191,994 bps（6,283 帧）；SHA-256 `c58f3ac5187166935a94f2306059084d47fb8d031a1abefaf36256200e451dfa`。2026-12-20 旧导出为 22,370,183 B / 总码率 1,335,533 bps / 视频 1,134,655 bps / SHA-256 `e7d81057c476…`。
 - `ffmpeg -v error -i out/media-relay-16x9.mp4 -f null -` 全片解码无错误（退出码 0）。
 - 全片 `ebur128=peak=true`：-24.1 LUFS、LRA 5.0 LU、真峰值 -7.5 dBFS；分段 `volumedetect` 平均 / 峰值：0–10 s -25.5 / -7.5 dB，50–60 s -26.8 / -8.2 dB，55–65 s -27.5 / -13.9 dB，80–90 s -25.9 / -9.7 dB，92–98.5 s -20.6 / -7.5 dB（MIDI 慢放窗），99–104 s -27.0 / -15.7 dB，106–116 s -25.9 / -9.6 dB，124–134 s -26.3 / -11.6 dB。
 - 静帧抽检（`out/check/`）：C0（05.2 / 15.5 s）、C2（40.0 s）、C3（52.8 / 56.5 / 58.0 / 61.0 / 62.2 / 63.5 / 70.5 s；确认 61.0 s 仍在展示 `02_qr.pdf` 页图）、C4（88.0 / 90.0 / 92.8 s）、C5（108.5 / 119.0 s）、C6（128.6 / 131.0 s）以及成片抽帧（61.0 / 131.0 s）全部无重叠、无截断；C3 打印页停留拉长、C6 结尾胶囊与字幕已改为「先停在这里」，画面与字幕时间一致。
 - 配乐 `out/media-relay-bgm.wav` 134.000 s（25,728,044 B，SHA-256 `cad3cf45c90fc074090f65d46f97a68ea842893000b871576525208f98e70743`），92–98.5 s 留空（-69.6 dBFS）；混音 `out/media-relay-soundtrack.wav` 134.000 s（25,728,044 B，SHA-256 `1186af2cdcc50a2767080917ece34e32d2ce7bfada3f7feadc95599c33b24f8f`）；MIDI 慢放 `out/08_qr-midi.wav` 6.5 s（1,248,044 B，SHA-256 `3db9d370039d58fdbb3a145db2e43bfc73337e7b811ca0705f74af88142e6430`，未变）。
+- **2026-12-22 重新导出**（Windows 宿主 + `wslc`）：`wslc run --rm -v "D:\exp\quine-relay:/work" media-relay:local node demo/media-relay/run.mjs` 重跑 8 棒（8/8 OK + 第二圈 OK；PNG 与 MIDI 的 sha256 与快照一致，`02_qr.pdf` 9,857 B 但 gs 10.08.1 的 `/ID` 随机导致 PDF sha256 变为 `71558cf473a5…`，`run-snapshot.json` 的 `media.pdf.sha256` 已同步）；宿主重跑 `midi-render.mjs` / `music.mjs` / `mix-audio.mjs` / `extract-data.mjs` 全部通过，配乐、混音、MIDI 慢放 WAV 的 SHA-256 与上表完全一致；`render.mjs --music video/media-relay/out/media-relay-soundtrack.wav` → `DONE frames=4020 in 203.8s`，无 `PAGE ERRORS`。新成片：134.000000 s、21,972,812 B、总码率 1,311,809 bps、H.264 1920×1080 30 fps 4,020 帧（1,110,911 bps）+ AAC 48 kHz 立体声 191,994 bps（6,283 帧）、SHA-256 `c58f3ac5187166935a94f2306059084d47fb8d031a1abefaf36256200e451dfa`；`ebur128` -24.1 LUFS、LRA 5.0 LU、真峰值 -7.5 dBFS；`ffmpeg -v error -f null -` 退出码 0。
 - 成片、配乐、MIDI WAV、`data.js`、静帧均在 gitignore 范围；未发布，未打标签。
 
 ### 6.10 Windows 无 Docker Desktop：wslc 实测记录（2026-12-20）
