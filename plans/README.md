@@ -8,7 +8,7 @@
 - 当前状态（2026-12-21）：视频 5《九重自画像 · Self-Print》压缩为 96 秒版（96 秒 / 6 章 / 29 条字幕 / 2,880 帧），新增程序化配乐 `video/selfprint/music.mjs` 并导出带 AAC 音轨的成片（`out/selfprint-16x9.mp4`：2,880 帧 / 23,699,481 B / SHA-256 `dfdb7293fb42…`，AAC 192 kbps 48 kHz 立体声，-24.5 LUFS，**未发布**；成片与 WAV 不入库）。实验镜像、探针与 `selfprint` CLI 在 `experiments/toolchain-variants/`，已提交并推送到 `origin/plan/videos-and-remix`（commit `39f5d9c`）；视频 05 的 `video/selfprint/` 与 `plans/video-05-selfprint.md` 已提交并推送到同一分支
 - 当前状态（2026-12-21 · 站点）：视频 03《Chrono-Relay》已发布到 B 站（`https://www.bilibili.com/video/BV1uyUpzHEGu/`），`site/series.js` 填入 `videoUrl` 与 `embedUrl`、状态改为「已发布 · B 站」，站点推送并打标签 `site-v4`
 - 当前状态（2026-12-22 · 站点）：视频 02+《在自打印里插进一种语言》移除独立条目（仅作视频 03 前导文字）；新增视频 04《换介质接力 · Media Relay》卡片（成片已重新导出、未发布，分镜暂未上站）与视频 05《九重自画像 · Self-Print》卡片 + 分镜预览（未发布占位）；站点改动已推送（分支，未打标签）
-- 当前状态（2026-12-23 · 站点）：视频 04《换介质接力 · Media Relay》发布到 B 站（`https://www.bilibili.com/video/BV1LuUyzREBM/`），`site/series.js` 填入 `videoUrl` 与 `embedUrl`（`https://player.bilibili.com/player.html?bvid=BV1LuUyzREBM&page=1`）、状态改为「已发布 · B 站」，并统一全站文案（tagline / stats / about / thread / episodes / scenes / resources 与 `site/index.html` 静态说明）；站点改动已推送（分支，未打标签）
+- 当前状态（2026-12-23 · 站点）：视频 04《换介质接力 · Media Relay》发布到 B 站（`https://www.bilibili.com/video/BV1LuUyzREBM/`），`site/series.js` 填入 `videoUrl` 与 `embedUrl`（`https://player.bilibili.com/player.html?bvid=BV1LuUyzREBM&page=1`）、状态改为「已发布 · B 站」，并统一全站文案（tagline / stats / about / thread / episodes / scenes / resources 与 `site/index.html` 静态说明）；站点改动已推送并打标签 `site-v5`（指向 commit `5bdf5d1`）
 
 ## 文档索引
 
