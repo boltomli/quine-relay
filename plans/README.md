@@ -9,7 +9,7 @@
 - 当前状态（2026-12-21 · 站点）：视频 03《Chrono-Relay》已发布到 B 站（`https://www.bilibili.com/video/BV1uyUpzHEGu/`），`site/series.js` 填入 `videoUrl` 与 `embedUrl`、状态改为「已发布 · B 站」，站点推送并打标签 `site-v4`
 - 当前状态（2026-12-22 · 站点）：视频 02+《在自打印里插进一种语言》移除独立条目（仅作视频 03 前导文字）；新增视频 04《换介质接力 · Media Relay》卡片（成片已重新导出、未发布，分镜暂未上站）与视频 05《九重自画像 · Self-Print》卡片 + 分镜预览（未发布占位）；站点改动已推送（分支，未打标签）
 - 当前状态（2026-12-23 · 站点）：视频 04《换介质接力 · Media Relay》发布到 B 站（`https://www.bilibili.com/video/BV1LuUyzREBM/`），`site/series.js` 填入 `videoUrl` 与 `embedUrl`（`https://player.bilibili.com/player.html?bvid=BV1LuUyzREBM&page=1`）、状态改为「已发布 · B 站」，并统一全站文案（tagline / stats / about / thread / episodes / scenes / resources 与 `site/index.html` 静态说明）；站点改动已推送并打标签 `site-v5`（指向 commit `5bdf5d1`）
-- 当前状态（2026-12-23 · 站点，分镜上站）：视频 04《换介质接力 · Media Relay》分镜上站（`SCENES` 增 `media-relay`，卡片场景改为「浏览器内实时预览（134 秒 · 7 章）」，`scenes` 列表 5 个、状态「分镜可播 · 已发布 B 站」）；PNG 183,348 B / PDF 9,857 B / MIDI 569,186 B / PDF 页图 113,727 B / MIDI JSON 5,126 B 入库 `video/media-relay/fixtures/`，sha256 记在 `run-snapshot.json`，`extract-data.mjs` 不再依赖 `demo/media-relay/run/` 与 `gs`；站点改动已推送（分支，未打新标签；部署需新 tag 或手动触发 Pages）
+- 当前状态（2026-12-23 · 站点，分镜上站）：视频 04《换介质接力 · Media Relay》分镜上站（`SCENES` 增 `media-relay`，卡片场景改为「浏览器内实时预览（134 秒 · 7 章）」，`scenes` 列表 5 个、状态「分镜可播 · 已发布 B 站」）；PNG 183,348 B / PDF 9,857 B / MIDI 569,186 B / PDF 页图 113,727 B / MIDI JSON 5,126 B 入库 `video/media-relay/fixtures/`，sha256 记在 `run-snapshot.json`，`extract-data.mjs` 不再依赖 `demo/media-relay/run/` 与 `gs`；站点改动已推送并打标签 `site-v6`（指向 commit `3eb45c6`）
 
 ## 文档索引
 
