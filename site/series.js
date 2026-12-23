@@ -143,7 +143,8 @@ window.QR_SERIES = {
       videoUrl: "https://www.bilibili.com/video/BV1LuUyzREBM/",
       embedUrl: "https://player.bilibili.com/player.html?bvid=BV1LuUyzREBM&page=1",
       placeholder: "",
-      sceneLabel: "分镜未上站（仓库 video/media-relay/）",
+      scene: "scenes/media-relay/index.html",
+      sceneLabel: "浏览器内实时预览（134 秒 · 7 章）",
       sourcePaths: [
         "video/media-relay/index.html",
         "video/media-relay/extract-data.mjs",
@@ -227,6 +228,13 @@ window.QR_SERIES = {
       title: "Chrono-Relay（130 秒 · 玩法）",
       desc: "视频 03《Chrono-Relay》的 HTML + Canvas 分镜：7 章 130 秒——标题环、1972–2016 年代轴、前导分镜《在自打印里插进一种语言》、A–E 方案对比表、JS 自打印生成器 + 11 层字面包装、Q-free 12 跳实测表、多媒体接力预告；成片带程序化配乐。",
       href: "scenes/chrono-relay/index.html",
+      status: { label: "分镜可播 · 已发布 B 站", tone: "ready" }
+    },
+    {
+      id: "media-relay",
+      title: "换介质接力 · Media Relay（134 秒 · 玩法）",
+      desc: "视频 04《换介质接力 · Media Relay》的 HTML + Canvas 分镜：7 章 134 秒——Piet PNG 冷开场（整图 + 480 px 放大）、原版介质盘点、8 棒花插环、前四棒实测（PostScript 打印页 + Piet PNG 逐列字节）、后四棒实测（Vala MIDI + 开头 8 字符慢放重排真出声）、闭环与第二圈、收尾（先停在这里）；成片带程序化配乐。",
+      href: "scenes/media-relay/index.html",
       status: { label: "分镜可播 · 已发布 B 站", tone: "ready" }
     },
     {

@@ -32,7 +32,7 @@ function git(args) {
   }
 }
 
-const SCENES = ['uroboros', 'nested-dolls', 'chrono-relay', 'selfprint'];
+const SCENES = ['uroboros', 'nested-dolls', 'chrono-relay', 'media-relay', 'selfprint'];
 
 // 1. regenerate scene data.js from the repository sources
 for (const scene of SCENES) {
@@ -87,6 +87,7 @@ const REQUIRED = [
   'scenes/uroboros/index.html', 'scenes/uroboros/data.js',
   'scenes/nested-dolls/index.html', 'scenes/nested-dolls/data.js',
   'scenes/chrono-relay/index.html', 'scenes/chrono-relay/data.js',
+  'scenes/media-relay/index.html', 'scenes/media-relay/data.js',
   'scenes/selfprint/index.html', 'scenes/selfprint/data.js'
 ];
 let checkedBytes = 0;

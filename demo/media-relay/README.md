@@ -126,4 +126,4 @@ node demo/media-relay/probe.mjs p2   # 音频棒：Vala 写 MIDI -> Vlt.exe 编�
 
 ## 视频素材要求（P4，已完成）
 
-`plans/media-relay-demo.md` 5.1 节约定：`04_qr.png` 要在成片里整图 / 放大展示（冷开场用 `npiet 04_qr.png` 打印 Python 代码）；`08_qr.mid` 除了音符渲染，**必须真的出声**（用 `video/media-relay/midi-render.mjs` 解析 MIDI 合成 WAV 混入成片，备选 `timidity` / `fluid-synth`）。本 demo 已把介质文件稳定产出在 `run/media/` 下：视频 04 的 P4 阶段直接取用 `04_qr.png` 与 `08_qr.mid`，并把 `02_qr.pdf` 栅格化成浅色横版单页放进 C3（第 02 棒）展示。
+`plans/media-relay-demo.md` 5.1 节约定：`04_qr.png` 要在成片里整图 / 放大展示（冷开场用 `npiet 04_qr.png` 打印 Python 代码）；`08_qr.mid` 除了音符渲染，**必须真的出声**（用 `video/media-relay/midi-render.mjs` 解析 MIDI 合成 WAV 混入成片，备选 `timidity` / `fluid-synth`）。本 demo 已把介质文件稳定产出在 `run/media/` 下：视频 04 的 P4 阶段直接取用 `04_qr.png` 与 `08_qr.mid`，并把 `02_qr.pdf` 栅格化成浅色横版单页放进 C3（第 02 棒）展示；站点构建所用的入库副本在 `video/media-relay/fixtures/`（sha256 记在 `video/media-relay/run-snapshot.json`）。

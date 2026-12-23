@@ -1,6 +1,6 @@
 # 换介质接力（Media Relay）— 新 demo 设计与视频 04 方案
 
-> **状态：P1–P4 已实现并实测通过（2026-12-20）；视频 04 分镜已导出并通过成片校验（修订版 134 s，已发布到 B 站 BV1LuUyzREBM）。2026-12-22 用 `wslc` 重跑 8 棒后重新导出成片（134 s，21,972,812 B，SHA-256 `c58f3ac5…`）；已上站卡片并填 B 站 embed 与外链（分镜暂未上站）。**
+> **状态：P1–P4 已实现并实测通过（2026-12-20）；视频 04 分镜已导出并通过成片校验（修订版 134 s，已发布到 B 站 BV1LuUyzREBM）。2026-12-22 用 `wslc` 重跑 8 棒后重新导出成片（134 s，21,972,812 B，SHA-256 `c58f3ac5…`）；已上站卡片并填 B 站 embed 与外链，分镜已上站（`scenes/media-relay/index.html`）。**
 > 承接视频 03《Chrono-Relay》结尾预告「换介质接力：让图片、文档、声音都来传一棒」，四枚介质胶囊为 **PNG · Piet / PostScript / MIDI / XSLT·SVG**。
 > 基准代码库：**`boltomli/quine-relay` 的 `plan/videos-and-remix` 分支**（上游 `mame/quine-relay`，MIT License）。本文件只做规划，不改 `QR.rb`、`Makefile`、根 `Dockerfile`、`src/` 等任何仓库生成物，不含实现代码。
 > **已拍板（2026-12-20 修订）**：
@@ -286,7 +286,7 @@
 - 静帧抽检（`out/check/`）：C0（05.2 / 15.5 s）、C2（40.0 s）、C3（52.8 / 56.5 / 58.0 / 61.0 / 62.2 / 63.5 / 70.5 s；确认 61.0 s 仍在展示 `02_qr.pdf` 页图）、C4（88.0 / 90.0 / 92.8 s）、C5（108.5 / 119.0 s）、C6（128.6 / 131.0 s）以及成片抽帧（61.0 / 131.0 s）全部无重叠、无截断；C3 打印页停留拉长、C6 结尾胶囊与字幕已改为「先停在这里」，画面与字幕时间一致。
 - 配乐 `out/media-relay-bgm.wav` 134.000 s（25,728,044 B，SHA-256 `cad3cf45c90fc074090f65d46f97a68ea842893000b871576525208f98e70743`），92–98.5 s 留空（-69.6 dBFS）；混音 `out/media-relay-soundtrack.wav` 134.000 s（25,728,044 B，SHA-256 `1186af2cdcc50a2767080917ece34e32d2ce7bfada3f7feadc95599c33b24f8f`）；MIDI 慢放 `out/08_qr-midi.wav` 6.5 s（1,248,044 B，SHA-256 `3db9d370039d58fdbb3a145db2e43bfc73337e7b811ca0705f74af88142e6430`，未变）。
 - **2026-12-22 重新导出**（Windows 宿主 + `wslc`）：`wslc run --rm -v "D:\exp\quine-relay:/work" media-relay:local node demo/media-relay/run.mjs` 重跑 8 棒（8/8 OK + 第二圈 OK；PNG 与 MIDI 的 sha256 与快照一致，`02_qr.pdf` 9,857 B 但 gs 10.08.1 的 `/ID` 随机导致 PDF sha256 变为 `71558cf473a5…`，`run-snapshot.json` 的 `media.pdf.sha256` 已同步）；宿主重跑 `midi-render.mjs` / `music.mjs` / `mix-audio.mjs` / `extract-data.mjs` 全部通过，配乐、混音、MIDI 慢放 WAV 的 SHA-256 与上表完全一致；`render.mjs --music video/media-relay/out/media-relay-soundtrack.wav` → `DONE frames=4020 in 203.8s`，无 `PAGE ERRORS`。新成片：134.000000 s、21,972,812 B、总码率 1,311,809 bps、H.264 1920×1080 30 fps 4,020 帧（1,110,911 bps）+ AAC 48 kHz 立体声 191,994 bps（6,283 帧）、SHA-256 `c58f3ac5187166935a94f2306059084d47fb8d031a1abefaf36256200e451dfa`；`ebur128` -24.1 LUFS、LRA 5.0 LU、真峰值 -7.5 dBFS；`ffmpeg -v error -f null -` 退出码 0。
-- 成片、配乐、MIDI WAV、`data.js`、静帧均在 gitignore 范围；已发布到 B 站（`https://www.bilibili.com/video/BV1LuUyzREBM/`），站点已填 `videoUrl` / `embedUrl`，未打标签。
+- 成片、配乐、MIDI WAV、`data.js`、静帧均在 gitignore 范围；已发布到 B 站（`https://www.bilibili.com/video/BV1LuUyzREBM/`），站点已填 `videoUrl` / `embedUrl` 并上站分镜（`video/media-relay/fixtures/` 入库 5 个文件，sha256 记在 `run-snapshot.json`；`extract-data.mjs` 不依赖 `demo/media-relay/run/` 与 `gs`），未打标签。
 
 ### 6.10 Windows 无 Docker Desktop：wslc 实测记录（2026-12-20）
 

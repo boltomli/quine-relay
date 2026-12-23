@@ -371,6 +371,7 @@ export function buildMidiReport(midi, renderedSlow, slowNotes) {
 
 async function main() {
   let midiPath = path.join(root, 'demo', 'media-relay', 'run', 'media', '08_qr.mid');
+  if (!fs.existsSync(midiPath)) midiPath = path.join(here, 'fixtures', '08_qr.mid');
   let outWav = path.join(here, 'out', '08_qr-midi.wav');
   let outJson = path.join(here, 'out', '08_qr-midi.json');
   const argv = process.argv.slice(2);

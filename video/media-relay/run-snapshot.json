@@ -322,19 +322,29 @@
   ],
   "media": {
     "png": {
-      "file": "demo/media-relay/run/media/04_qr.png",
+      "file": "video/media-relay/fixtures/04_qr.png",
       "bytes": 183348,
       "sha256": "05d15f4ef4f61221d75c3d1c2abf9a1e95ac60037797f28eb822a52f96a4616b"
     },
     "pdf": {
-      "file": "demo/media-relay/run/media/02_qr.pdf",
+      "file": "video/media-relay/fixtures/02_qr.pdf",
       "bytes": 9857,
       "sha256": "71558cf473a55bf8797b197cfdd8f06e553805878e9843c1db788389982944bf"
     },
     "midi": {
-      "file": "demo/media-relay/run/media/08_qr.mid",
+      "file": "video/media-relay/fixtures/08_qr.mid",
       "bytes": 569186,
       "sha256": "7750d37a0d55ee8a46a9a904a83143af2f6df8bbb5a94ee60e5dd4e080bd0bc2"
+    },
+    "page": {
+      "file": "video/media-relay/fixtures/02_qr-page.png",
+      "bytes": 113727,
+      "sha256": "9c9ac9d542b2ec1f3b94a8d1be15c90f3da7da6970023dd7b80e0a26ebb1c96e"
+    },
+    "midiJson": {
+      "file": "video/media-relay/fixtures/08_qr-midi.json",
+      "bytes": 5126,
+      "sha256": "dc7e5364cb6ef96f31d523212b17f035c7cb40f3c2f41dd8081554121dc6f9d3"
     }
   }
 }

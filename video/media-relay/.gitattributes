@@ -1,0 +1,4 @@
+fixtures/*.png binary
+fixtures/*.pdf binary
+fixtures/*.mid binary
+fixtures/*.json text eol=lf

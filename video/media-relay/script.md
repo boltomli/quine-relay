@@ -12,14 +12,14 @@
 | 时长 / 画幅 / 帧率 | 134.000 s（4,020 帧）· 1920×1080 · 30 fps |
 | 章节 | 7 章（C0 冷开场 0–18 / C1 介质盘点 18–34 / C2 8 棒花插环 34–50 / C3 实测 01–04 50–80 / C4 实测 05–08 · MIDI 80–106 / C5 闭环与第二圈 106–122 / C6 收尾 122–134） |
 | 字幕 | 烧录画面内两行中文字幕 28 条；另生成 `out/media-relay.srt`（28 条，3,792 B）供后期对位 |
-| 数据 | `extract-data.mjs` 读取 `run-snapshot.json` 并动态 import `demo/media-relay/media-relay.mjs` 复算生成器，逐跳核对 8 棒字节/sha256 与第二圈，逐列核对 PNG 9242 列高度等于 `05_wrap.py` 字节、核对 `02_qr.pdf` 为单页 792×612 并用 `gs` 栅格化为 1760×1360 页图、核对 MIDI 71,145 个音符与每字符 9 音音高公式、核对开头 8 个字符的慢放音序与 195 帧 RMS、核对 `src/code-gen.rb` 类行号，生成 `data.js`（`window.MR`，413,012 B，含 PNG 与 PDF 页图 data URL）与 SRT（宿主需有 `gs` 用于把 `02_qr.pdf` 栅格化）；`data.js` / `out/` 被 gitignore |
+| 数据 | `extract-data.mjs` 读取 `run-snapshot.json` 与 `fixtures/` 入库的载体、派生文件，并动态 import `demo/media-relay/media-relay.mjs` 复算生成器，逐跳核对 8 棒字节/sha256 与第二圈，逐列核对 PNG 9242 列高度等于 `05_wrap.py` 字节、核对 `02_qr.pdf` 为单页 792×612 与 `fixtures/02_qr-page.png` 页图 1760×1360（`gs` 预生成并入库）、核对 MIDI 71,145 个音符与每字符 9 音音高公式、核对开头 8 个字符的慢放音序与 195 帧 RMS、核对 `src/code-gen.rb` 类行号，生成 `data.js`（`window.MR`，413,025 B，含 PNG 与 PDF 页图 data URL）与 SRT；构建站点不需要 `demo/media-relay/run/` 或宿主 `gs`；`data.js` / `out/` 被 gitignore |
 | 预览 | 打开 `index.html` 直接实时播放：空格暂停/播放，左右方向键逐帧，底部进度条拖动；`?export=1` 为确定性导出模式 |
 | 渲染脚本 | `render.mjs`：Chromium/Chrome/Edge（CDP）逐帧取图 → ffmpeg H.264 MP4；`--music <wav>` 同时封装 AAC 音轨；`--stills` 抽 PNG 静帧到 `out/check/` |
 | MIDI 解析与合成 | `midi-render.mjs`：解析 `08_qr.mid`（SMF format 0 / 1 track / division 480 / tempo 500000，全量 71,145 音符）；取开头 8 个字符（`f=(dump)`，72 个音符）做慢放重排：每 75 ms 一个音、字符间 100 ms、尾部自然衰减，bell 音色 + 微失谐/颤音 + 立体声 spread + 短 Schroeder 混响，合成 `out/08_qr-midi.wav`（48 kHz 立体声 16-bit，1,248,044 B，6.5 s，峰值 0.42，整体 RMS -21.65 dBFS），并写 `out/08_qr-midi.json`（含 `slow` 72 音符时间表与 195 帧逐帧 RMS） |
 | 配乐 | `out/media-relay-bgm.wav`：134.000 s · 48 kHz · 16-bit 立体声 · 25,728,044 B · SHA-256 `cad3cf45c90fc074090f65d46f97a68ea842893000b871576525208f98e70743`；由 `music.mjs` 纯程序化合成（振荡器 + 噪声 + Schroeder 混响），确定性、无外部素材；92–98.5 s 完全留空 |
 | 混音 | `mix-audio.mjs`：把 MIDI 慢放 6.5 s 放进 92.000–98.500 s（10 ms 淡入 / 80 ms 淡出），BGM 在该窗 ducking ×0.55 → `out/media-relay-soundtrack.wav`（134.000 s · 48 kHz · 16-bit 立体声 · 25,728,044 B · SHA-256 `1186af2cdcc50a2767080917ece34e32d2ce7bfada3f7feadc95599c33b24f8f`） |
 | 成片 | `out/media-relay-16x9.mp4`：134.000 s · 1920×1080 · 30 fps · 4,020 帧 · H.264 + AAC 192 kbps / 48 kHz / 立体声 · 21,972,812 B · SHA-256 `c58f3ac5187166935a94f2306059084d47fb8d031a1abefaf36256200e451dfa`（2026-12-22 在 Windows 宿主用 `wslc` 重跑 `media-relay:local` 后在宿主重新导出；未入库；已发布到 B 站 `https://www.bilibili.com/video/BV1LuUyzREBM/`）；校验记录见第 8 节 |
-| 数据快照裁剪 | `trim-snapshot.mjs`：把 `demo/media-relay/run/report.json` 裁剪为 committed `run-snapshot.json`（8 棒字节/耗时/sha256、第二圈、PDF 校验、PNG/PDF/MIDI 媒体文件大小与 sha256） |
+| 数据快照裁剪 | `trim-snapshot.mjs`：把 `demo/media-relay/run/report.json` 裁剪为 committed `run-snapshot.json`（8 棒字节/耗时/sha256、第二圈、PDF 校验），并把 `04_qr.png` / `02_qr.pdf` / `08_qr.mid`、`gs` 栅格化的 `02_qr-page.png` 与 `out/08_qr-midi.json` 写入 `video/media-relay/fixtures/`，记录字节数与 sha256 |
 
 ## 2. 冷开场：一张图打印出代码（C0，0–18 s）
 
@@ -58,8 +58,8 @@
 - 8 棒 `bytes` / `sha256` 与 `buildMediaRelayGenerator()` 逐项一致；第 8 棒输出字节与第 1 棒源文件相等；第二圈 `lap2.match === true` 且目标为 `02_qr.ps`。
 - 生成器 7,905 B；8 棒源码合计 80,908 B、范围 7,905–16,731 B 自洽。
 - PNG：解析 IHDR/IDAT 并 unfilter，断言 8-bit 真彩、27728×128；宽 = 9242×3+2；逐列（9242 列，像素列步长 3×3 字节）校验列高等于 `05_wrap.py` 对应字节；前 11 字节写入 `columnsFirst`。
-- PDF：核对快照 `/MediaBox [0 0 792 612]`、单页、`%PDF-` 头与 `%%EOF` 尾、9,857 B 与 sha256；用宿主 `gs` 把 `02_qr.pdf` 栅格化为 `out/02_qr-page.png`（1760×1360）并解码尺寸，页面图以 data URL 写入 `data.js`。
-- MIDI：解析 SMF 头，断言 format 0、1 track、division 480；note-on 数 71,145；逐音符核对 9 音音高公式与 ticks 0..71,144（每个 tick 1 音，即 960 音符/秒）；读取 `out/08_qr-midi.json` 的 `slow`（8 字符、72 音符、0.075 s 间隔、组间 0.10 s、组内 0.775 s、总长 6.5 s、峰值 0.42）与 195 帧 RMS（6.5 s × 30 fps）。
+- PDF：核对快照 `/MediaBox [0 0 792 612]`、单页、`%PDF-` 头与 `%%EOF` 尾、9,857 B 与 sha256；读取 `fixtures/02_qr-page.png`（`gs` 栅格化，1760×1360，113,727 B，sha256 记在快照）并解码尺寸，页面图以 data URL 写入 `data.js`。
+- MIDI：解析 SMF 头，断言 format 0、1 track、division 480；note-on 数 71,145；逐音符核对 9 音音高公式与 ticks 0..71,144（每个 tick 1 音，即 960 音符/秒）；读取 `fixtures/08_qr-midi.json` 的 `slow`（8 字符、72 音符、0.075 s 间隔、组间 0.10 s、组内 0.775 s、总长 6.5 s、峰值 0.42）与 195 帧 RMS（6.5 s × 30 fps）。
 - `src/code-gen.rb` 中 4 个介质类名行号逐一断言（PostScript 141、PHP_Piet 166、XSLT 1458、Vala_Velato 1571）。
 - `D.chapters.length === 7`、`D.subs.length === 28`、`D.duration === 134`、`D.midiPlay === 6.5`。
 - 任一断言失败脚本以非零退出码结束，不写出 `data.js` / SRT。
@@ -131,7 +131,7 @@
 
 **成片校验记录（2026-12-22 重新导出）**（均为脚本与 ffmpeg 测量，未经人耳试听）：
 
-- 重新导出流程：`wslc run --rm -v "D:\exp\quine-relay:/work" media-relay:local node demo/media-relay/run.mjs`（8/8 跳 + 第二圈 OK）→ `node video/media-relay/midi-render.mjs` → `music.mjs` → `mix-audio.mjs` → `extract-data.mjs` → `render.mjs --music video/media-relay/out/media-relay-soundtrack.wav`（`DONE frames=4020 in 203.8s`，无 `PAGE ERRORS`）。宿主 `gs` 为 10.08.1：`02_qr.pdf` 字节数仍为 9,857 B，但 gs 的 `/ID` 每次随机，PDF 整体 sha256 随之变化（`71558cf473a5…`），`run-snapshot.json` 的 `media.pdf.sha256` 已同步更新；PNG（`05d15f4ef4f6…`）与 MIDI（`7750d37a0d55…`）哈希不变，配乐/混音/MIDI 慢放 WAV 的 SHA-256 与 2026-12-20 记录完全一致。
+- 重新导出流程：`wslc run --rm -v "D:\exp\quine-relay:/work" media-relay:local node demo/media-relay/run.mjs`（8/8 跳 + 第二圈 OK）→ `node video/media-relay/midi-render.mjs` → `node video/media-relay/trim-snapshot.mjs`（刷新 `fixtures/` 与 `run-snapshot.json`，这一步需要宿主 `gs`）→ `music.mjs` → `mix-audio.mjs` → `extract-data.mjs` → `render.mjs --music video/media-relay/out/media-relay-soundtrack.wav`（`DONE frames=4020 in 203.8s`，无 `PAGE ERRORS`）。宿主 `gs` 为 10.08.1：`02_qr.pdf` 字节数仍为 9,857 B，但 gs 的 `/ID` 每次随机，PDF 整体 sha256 随之变化（`71558cf473a5…`），`run-snapshot.json` 的 `media.pdf.sha256` 已同步更新；PNG（`05d15f4ef4f6…`）与 MIDI（`7750d37a0d55…`）哈希不变，配乐/混音/MIDI 慢放 WAV 的 SHA-256 与 2026-12-20 记录完全一致。
 - `ffprobe`：容器时长 134.000000 s、21,972,812 B、总码率 1,311,809 bps；视频 H.264 1920×1080、30/1、4,020 帧、1,110,911 bps；音频 AAC 48 kHz 立体声、191,994 bps、6,283 帧；SHA-256 `c58f3ac5187166935a94f2306059084d47fb8d031a1abefaf36256200e451dfa`。（2026-12-20 旧导出：22,370,183 B、总码率 1,335,533 bps、视频 1,134,655 bps、SHA-256 `e7d81057c476…`，已由本次重导出替换。）
 - `ffmpeg -v error -i out/media-relay-16x9.mp4 -f null -`：全片解码无错误（退出码 0）。
 - 全片 `ebur128=peak=true`：Integrated **-24.1 LUFS**、LRA 5.0 LU、真峰值 **-7.5 dBFS**。

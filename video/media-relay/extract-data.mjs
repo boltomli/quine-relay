@@ -3,17 +3,21 @@
 // Reads:
 //   - video/media-relay/run-snapshot.json          (trimmed real run from demo/media-relay)
 //   - demo/media-relay/media-relay.mjs             (deterministic Q-free generator, recomputed here)
-//   - demo/media-relay/run/media/04_qr.png         (Piet PNG carrier, decoded + base64)
-//   - demo/media-relay/run/media/08_qr.mid         (MIDI carrier, parsed here)
-//   - video/media-relay/out/08_qr-midi.json        (RMS frames from midi-render.mjs)
+//   - video/media-relay/fixtures/04_qr.png         (Piet PNG carrier, decoded + base64)
+//   - video/media-relay/fixtures/02_qr.pdf         (PostScript printed page, 1 page 792x612)
+//   - video/media-relay/fixtures/02_qr-page.png    (gs raster of the PDF page, embedded as base64)
+//   - video/media-relay/fixtures/08_qr.mid         (MIDI carrier, parsed here)
+//   - video/media-relay/fixtures/08_qr-midi.json   (RMS frames + slow notes from midi-render.mjs)
 //   - src/code-gen.rb                              (line numbers of the medium classes)
+//
+// Carriers and derived files live in fixtures/ and are recorded in run-snapshot.json
+// (path + bytes + sha256), so this script needs neither demo/media-relay/run/ nor gs.
 //
 // Writes video/media-relay/data.js (window.MR) and video/media-relay/out/media-relay.srt.
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
-import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseMidi } from './midi-render.mjs';
 import { FPS, DURATION, CHAPTERS, MIDI_PLAY, MIDI_WINDOW, MIDI_SLOW, CUES } from './timeline.mjs';
@@ -22,6 +26,11 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..', '..');
 function assert(cond, msg) { if (!cond) { console.error('ASSERT FAILED:', msg); process.exit(1); } }
 function sha256(buf) { return crypto.createHash('sha256').update(buf).digest('hex'); }
+function assetPath(rel, hint) {
+  const p = path.join(root, rel);
+  if (!fs.existsSync(p)) { console.error('ASSERT FAILED: missing ' + rel + ' — ' + hint); process.exit(1); }
+  return p;
+}
 
 const snap = JSON.parse(fs.readFileSync(path.join(here, 'run-snapshot.json'), 'utf8'));
 const dsMod = await import(pathToFileURL(path.join(root, 'demo', 'media-relay', 'media-relay.mjs')).href);
@@ -101,8 +110,7 @@ const sourceMax = Math.max.apply(null, snap.sizes.map(function (s) { return s.by
 assert(sourceMin === 7905 && sourceMax === 16731, 'source range ' + sourceMin + '-' + sourceMax);
 
 // --- 2. Piet PNG carrier: decode, verify column heights, embed as data URL ---
-const pngPath = path.join(root, snap.media.png.file);
-assert(fs.existsSync(pngPath), 'missing PNG ' + pngPath);
+const pngPath = assetPath(snap.media.png.file, 'tracked fixture (run trim-snapshot.mjs)');
 const pngBuf = fs.readFileSync(pngPath);
 assert(pngBuf.length === snap.media.png.bytes, 'png bytes ' + pngBuf.length);
 assert(sha256(pngBuf) === snap.media.png.sha256, 'png sha');
@@ -175,8 +183,7 @@ for (let c = 0; c < 11; c++) {
 }
 
 // --- 2b. PostScript printed page: 02_qr.pdf from gs -sDEVICE=pdfwrite ---
-const pdfPath = path.join(root, snap.media.pdf.file);
-assert(fs.existsSync(pdfPath), 'missing PDF ' + pdfPath);
+const pdfPath = assetPath(snap.media.pdf.file, 'tracked fixture (run trim-snapshot.mjs)');
 const pdfBuf = fs.readFileSync(pdfPath);
 assert(pdfBuf.length === snap.media.pdf.bytes, 'pdf bytes ' + pdfBuf.length);
 assert(sha256(pdfBuf) === snap.media.pdf.sha256, 'pdf sha');
@@ -184,17 +191,15 @@ const pdfCheck = snap.hops[1].pdfCheck;
 assert(pdfCheck && pdfCheck.header && pdfCheck.eof, 'pdf header/eof');
 assert(pdfCheck.pages === 1 && pdfCheck.singlePage, 'pdf single page');
 assert(pdfCheck.width === 792 && pdfCheck.height === 612 && pdfCheck.landscape, 'pdf landscape 792x612');
-const pagePath = path.join(here, 'out', '02_qr-page.png');
-fs.mkdirSync(path.dirname(pagePath), { recursive: true });
-const gr = spawnSync('gs', ['-q', '-dNOPAUSE', '-dBATCH', '-sDEVICE=png16m', '-r160', '-dFirstPage=1', '-dLastPage=1', '-sOutputFile=' + pagePath, pdfPath], { encoding: 'utf8' });
-assert(!gr.error && gr.status === 0, 'gs rasterize failed: ' + (gr.error ? String(gr.error) : String(gr.stderr || '').slice(0, 300)));
+const pagePath = assetPath(snap.media.page.file, 'tracked fixture (run trim-snapshot.mjs)');
 const pageBuf = fs.readFileSync(pagePath);
+assert(pageBuf.length === snap.media.page.bytes, 'page png bytes ' + pageBuf.length);
+assert(sha256(pageBuf) === snap.media.page.sha256, 'page png sha');
 const pagePng = decodePng(pageBuf);
 assert(pagePng.width === 1760 && pagePng.height === 1360, 'page png dims ' + pagePng.width + 'x' + pagePng.height);
 
 // --- 3. MIDI carrier: parse, verify the 9-notes-per-char encoding, RMS frames ---
-const midiPath = path.join(root, snap.media.midi.file);
-assert(fs.existsSync(midiPath), 'missing MIDI ' + midiPath);
+const midiPath = assetPath(snap.media.midi.file, 'tracked fixture (run trim-snapshot.mjs)');
 const midiBuf = fs.readFileSync(midiPath);
 assert(midiBuf.length === snap.media.midi.bytes, 'midi bytes ' + midiBuf.length);
 assert(sha256(midiBuf) === snap.media.midi.sha256, 'midi sha');
@@ -242,9 +247,11 @@ for (let ci = 0; ci < MIDI_SLOW.chars; ci++) {
 assert(slowNotes.length === MIDI_SLOW.chars * 9, 'slow notes ' + slowNotes.length);
 assert(slowNotes[slowNotes.length - 1].t < MIDI_PLAY, 'last slow note outside window');
 
-const midiJsonPath = path.join(here, 'out', '08_qr-midi.json');
-assert(fs.existsSync(midiJsonPath), 'missing out/08_qr-midi.json — run midi-render.mjs first');
-const midiJson = JSON.parse(fs.readFileSync(midiJsonPath, 'utf8'));
+const midiJsonPath = assetPath(snap.media.midiJson.file, 'tracked fixture (run midi-render.mjs, then trim-snapshot.mjs)');
+const midiJsonBuf = fs.readFileSync(midiJsonPath);
+assert(midiJsonBuf.length === snap.media.midiJson.bytes, 'midi json bytes ' + midiJsonBuf.length);
+assert(sha256(midiJsonBuf) === snap.media.midiJson.sha256, 'midi json sha');
+const midiJson = JSON.parse(midiJsonBuf.toString('utf8'));
 assert(midiJson.noteCount === 71145 && midiJson.division === 480 && midiJson.format === 0 && midiJson.tracks === 1, 'midi json facts');
 assert(Math.abs(midiJson.duration - 74.109375) < 1e-6, 'midi duration ' + midiJson.duration);
 assert(midiJson.slow && midiJson.slow.chars === MIDI_SLOW.chars && midiJson.slow.noteCount === slowNotes.length, 'midi slow json');

@@ -141,7 +141,7 @@ node video/chrono-relay/extract-data.mjs       # 断言并生成 data.js / SRT
 node video/chrono-relay/render.mjs --stills 2.5,8.0,14.5,19.5,23.0,27.0,30.0,36.5,43.5,52.0,63.0,71.0,77.0,85.0,91.0,100.0,113.5,120.0
 node video/chrono-relay/music.mjs              # 合成配乐 -> out/chrono-relay-bgm.wav
 node video/chrono-relay/render.mjs --music video/chrono-relay/out/chrono-relay-bgm.wav --out video/chrono-relay/out/chrono-relay-16x9.mp4
-node site/build.mjs                            # 重建站点并重跑四个场景的 extract-data.mjs
+node site/build.mjs                            # 重建站点并重跑五个场景的 extract-data.mjs
 ```
 
 已执行的检查（2026-12-20）：`doctor.mjs` 全部 11 个命令 OK（C/C++ 检查 `gcc`/`g++`）；`run-qfree.mjs` exit 0、12/12 + 第二圈 OK（约 3 s）；`extract-data.mjs` 输出 `OK chrono-relay: 12 languages, 12 qfree hops, generator=3243B, total=59131B, source 3243-6961B, schemes=5, chapters=7, subs=26`；抽帧确认 C0/C1/C2 前导/C3 对比/C4 机制与阶梯/C5 实测/C6 收尾 画面无截断/重叠；`music.mjs` 130.000 s、19 个同步点 jump 全为正；成片经 ffprobe 核对：视频 H.264 1920×1080 30 fps 3,900 帧 130.000 s，音频 AAC 48 kHz 立体声 130.000 s，`ffmpeg -v error -i ... -f null -` 全片解码无错误，AAC 音轨 -24.7 LUFS / LRA 2.5 / 真峰值 -7.5 dBFS；`site/build.mjs` 通过（15 files checked，ref=plan/videos-and-remix）。
