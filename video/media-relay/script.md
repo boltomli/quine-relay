@@ -2,7 +2,7 @@
 
 对应规划：`plans/media-relay-demo.md`；对应实现：`demo/media-relay/`（**8 棒花插环**：JS 文本 → PostScript 文档 → Ruby 文本 → PHP/Piet PNG 图片 → Python 3 文本 → XSLT 文档 → Perl 5 文本 → Vala/MIDI/Velato 音频 → 回到 JS）。**基准代码库：`boltomli/quine-relay` 的 `plan/videos-and-remix` 分支**（上游 `mame/quine-relay`，MIT License）。本目录是视频分镜产物，不改 `QR.rb`、`src/` 等仓库生成物。
 
-**本版说明**：视频 04 按 5.1 素材硬要求制作——开篇切入 Piet PNG（整图细条 + 480 像素放大，讲清「每列 3 像素宽、列高 = 一个字节」）；C3 第 02 棒（停留 55.0–61.7 s，较上一版多停 1.5 s）改成展示同一份 `02_qr.ps` 的两条输出：左侧卡片列 `gs -dNODISPLAY -q`（逐字节打印 Ruby 源码到 stdout）与 `gs -sDEVICE=pdfwrite`（打成 1 页 792×612 浅色横版 `02_qr.pdf`），右侧把 gs 真打出的页面整张放上屏幕（页眉、8 棒环、整份 payload 与红色 `PRINTED BY gs` 印章）；C3 进入第 4 棒时再次展示 Piet PNG 整图与放大，并逐列标出前 11 个字节；第 8 棒 MIDI 既做钢琴卷轴/音高分布/WAV 电平渲染，也在成片里**真的出声**（`midi-render.mjs` 解析 `08_qr.mid`，把开头 8 个字符的 72 个真实音符慢放重排成柔和音色的 6.5 秒 WAV，混入 92.0–98.5 s 窗口）；整片 134 秒（2:14）、7 章 28 条字幕，程序化配乐 + MIDI 慢放重排。开头直接入题，结尾不预告后续（先停在这里）；「执行命令」不称「运行时」；C/C++ 用 `gcc`/`g++`。成片导出到 `out/media-relay-16x9.mp4`（未入库，未发布）。
+**本版说明**：视频 04 按 5.1 素材硬要求制作——开篇切入 Piet PNG（整图细条 + 480 像素放大，讲清「每列 3 像素宽、列高 = 一个字节」）；C3 第 02 棒（停留 55.0–61.7 s，较上一版多停 1.5 s）改成展示同一份 `02_qr.ps` 的两条输出：左侧卡片列 `gs -dNODISPLAY -q`（逐字节打印 Ruby 源码到 stdout）与 `gs -sDEVICE=pdfwrite`（打成 1 页 792×612 浅色横版 `02_qr.pdf`），右侧把 gs 真打出的页面整张放上屏幕（页眉、8 棒环、整份 payload 与红色 `PRINTED BY gs` 印章）；C3 进入第 4 棒时再次展示 Piet PNG 整图与放大，并逐列标出前 11 个字节；第 8 棒 MIDI 既做钢琴卷轴/音高分布/WAV 电平渲染，也在成片里**真的出声**（`midi-render.mjs` 解析 `08_qr.mid`，把开头 8 个字符的 72 个真实音符慢放重排成柔和音色的 6.5 秒 WAV，混入 92.0–98.5 s 窗口）；整片 134 秒（2:14）、7 章 28 条字幕，程序化配乐 + MIDI 慢放重排。开头直接入题，结尾不预告后续（先停在这里）；「执行命令」不称「运行时」；C/C++ 用 `gcc`/`g++`。成片导出到 `out/media-relay-16x9.mp4`（未入库；已发布到 B 站 `https://www.bilibili.com/video/BV1LuUyzREBM/`）。
 
 ## 1. 本版规格
 
@@ -18,7 +18,7 @@
 | MIDI 解析与合成 | `midi-render.mjs`：解析 `08_qr.mid`（SMF format 0 / 1 track / division 480 / tempo 500000，全量 71,145 音符）；取开头 8 个字符（`f=(dump)`，72 个音符）做慢放重排：每 75 ms 一个音、字符间 100 ms、尾部自然衰减，bell 音色 + 微失谐/颤音 + 立体声 spread + 短 Schroeder 混响，合成 `out/08_qr-midi.wav`（48 kHz 立体声 16-bit，1,248,044 B，6.5 s，峰值 0.42，整体 RMS -21.65 dBFS），并写 `out/08_qr-midi.json`（含 `slow` 72 音符时间表与 195 帧逐帧 RMS） |
 | 配乐 | `out/media-relay-bgm.wav`：134.000 s · 48 kHz · 16-bit 立体声 · 25,728,044 B · SHA-256 `cad3cf45c90fc074090f65d46f97a68ea842893000b871576525208f98e70743`；由 `music.mjs` 纯程序化合成（振荡器 + 噪声 + Schroeder 混响），确定性、无外部素材；92–98.5 s 完全留空 |
 | 混音 | `mix-audio.mjs`：把 MIDI 慢放 6.5 s 放进 92.000–98.500 s（10 ms 淡入 / 80 ms 淡出），BGM 在该窗 ducking ×0.55 → `out/media-relay-soundtrack.wav`（134.000 s · 48 kHz · 16-bit 立体声 · 25,728,044 B · SHA-256 `1186af2cdcc50a2767080917ece34e32d2ce7bfada3f7feadc95599c33b24f8f`） |
-| 成片 | `out/media-relay-16x9.mp4`：134.000 s · 1920×1080 · 30 fps · 4,020 帧 · H.264 + AAC 192 kbps / 48 kHz / 立体声 · 21,972,812 B · SHA-256 `c58f3ac5187166935a94f2306059084d47fb8d031a1abefaf36256200e451dfa`（2026-12-22 在 Windows 宿主用 `wslc` 重跑 `media-relay:local` 后在宿主重新导出；未入库，未发布）；校验记录见第 8 节 |
+| 成片 | `out/media-relay-16x9.mp4`：134.000 s · 1920×1080 · 30 fps · 4,020 帧 · H.264 + AAC 192 kbps / 48 kHz / 立体声 · 21,972,812 B · SHA-256 `c58f3ac5187166935a94f2306059084d47fb8d031a1abefaf36256200e451dfa`（2026-12-22 在 Windows 宿主用 `wslc` 重跑 `media-relay:local` 后在宿主重新导出；未入库；已发布到 B 站 `https://www.bilibili.com/video/BV1LuUyzREBM/`）；校验记录见第 8 节 |
 | 数据快照裁剪 | `trim-snapshot.mjs`：把 `demo/media-relay/run/report.json` 裁剪为 committed `run-snapshot.json`（8 棒字节/耗时/sha256、第二圈、PDF 校验、PNG/PDF/MIDI 媒体文件大小与 sha256） |
 
 ## 2. 冷开场：一张图打印出代码（C0，0–18 s）
